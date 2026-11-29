@@ -51,6 +51,16 @@
    "what": "np.indices의 축 순서",
    "url": "https://numpy.org/doc/stable/reference/generated/numpy.indices.html",
    "checked": "2026-11-13"
+  },
+  {
+   "what": "a2e · 기하학적 변환 과제 셀 10~11. 문서 네 모서리의 대응 좌표와 출력 이미지 크기",
+   "url": "https://colab.research.google.com/drive/1IJ_wZyzKhGWtoDKPILcNKvor-vCEY5oh#scrollTo=7g_EHnT3BKDF",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a2e · 기하학적 변환 응용 실습 셀 60~65. 네 점으로 투시 변환 행렬을 구하고 지정한 크기로 문서 펼치기",
+   "url": "https://colab.research.google.com/drive/1yIXIWXEKalKIK8HaTghBGNAlzoZ8osLz#scrollTo=Te6PoIz14Gpx",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

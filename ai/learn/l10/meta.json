@@ -98,6 +98,16 @@
       "what": "배치 평균 손실의 가중치와 제외 표본 처리",
       "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
       "checked": "2026-11-14"
+    },
+    {
+      "what": "다중 분류 강의 PDF 5쪽의 MNIST 모델은 한 이미지의 픽셀 784개를 입력으로 받아 숫자별 점수 열 개를 냅니다.",
+      "url": "https://drive.google.com/file/d/13uZrGk-N91wYGIlfUG-X1aVXfQbyZ6ar/view",
+      "checked": "2026-11-29"
+    },
+    {
+      "what": "손글씨 분류 실습 셀 4에서는 8×8 이미지를 특징 64개로 펼친 자료를 읽습니다. 셀 8에서는 훈련 자료로 표준화 기준을 구합니다.",
+      "url": "https://drive.google.com/file/d/1Z-e3pbcOMUM5xaxg1CdUPFLJU2NW9jxc/view",
+      "checked": "2026-11-29"
     }
   ],
   "credits": [],

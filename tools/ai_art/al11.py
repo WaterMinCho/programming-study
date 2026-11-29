@@ -271,10 +271,22 @@ def precision_counts():
 
 @figure("a11f-33", *SIZE)
 def one_reference():
-    s = sheet("두 예측이 같은 정답을 가리킬 때", PURPLE)
-    for y, label in ((155, "높은 점수의 예측"), (321, "낮은 점수의 예측")):
-        badge(s, 82, y, 350, label, RED_D, RED_L)
-        arrow(s, (452, y + 35), (695, 273), PURPLE_D)
-    badge(s, 715, 237, 235, "정답 4번")
-    center(s, 520, 508, "한 정답을 한 번만 연결합니다.", 38)
+    s = sheet("같은 공을 두 번 검출하면", PURPLE)
+    center(s, 520, 119, "실선은 정답 4번  ·  점선은 이번 예측  ·  IoU 기준 0.50", 30)
+    for x, title, overlap, score, result in (
+        (180, "이미지 분류", None, None, "종류는 공"),
+        (520, "첫 번째 예측", 0.85, "0.94", "정답 4번과 연결"),
+        (860, "두 번째 예측", 0.70, "0.76", "이미 연결됨 · 오탐"),
+    ):
+        center(s, x, 179, title, 37, INK, True)
+        ball = (x - 64, 207, x + 64, 335)
+        s.d.ellipse(tuple(v * s.ss for v in ball), fill=PURPLE_L, outline=PURPLE_D, width=3 * s.ss)
+        if overlap is not None:
+            # 높이를 고정하고 정답 안에서 예측의 너비만 줄여 표시한 IoU와 맞춤.
+            outline(s, ball, BLUE_D, width=5)
+            half_width = 64 * overlap
+            outline(s, (x - half_width, 207, x + half_width, 335), RED_D, (12, 9), width=6)
+            center(s, x, 376, f"점수 {score}", 34)
+            center(s, x, 423, f"IoU {overlap:.2f}", 34)
+        center(s, x, 496, result, 32, RED_D if overlap == 0.70 else INK, True)
     return s.image()

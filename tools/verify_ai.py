@@ -1846,6 +1846,37 @@ def _mixed_mock_problems(entry, meta, items, sources):
                                         (("kind", {"blank": 16, "choice": 16}), ("level", {1: 8, 2: 16, 3: 8})))
 
 
+# 같은 지문 안의 그림·코드는 참조할 수 있음. 다른 문제의 번호나 풀이 결과에 기대는 표현을 찾음.
+OTHER_QUESTION = re.compile(
+    r"(?:앞선|앞의|바로\s*앞|직전|이전|위의|아래의|앞|위|뒤)\s*(?:문제|문항)\s*(?:에서|의|처럼|와|과|를|에|로)"
+    r"|(?:제\s*)?\d+\s*번\s*(?:문제|문항)\s*(?:에서|의|처럼|와|과|를|에|로)"
+    r"|(?:위|앞)\s*\d+\s*번에서"
+    r"|(?<![\w.])\d+\s*번에서\s*(?:쓴|구한|작성한|계산한|고른|사용한|나온|다룬)"
+)
+
+
+def _coursework_problems(label, items):
+    """교안과 과제의 기초 개념을 묻는 독립 문항 구성을 확인함."""
+    out = []
+    short_answers = 0
+    for item in items:
+        cid = item["id"]
+        if item["kind"] == "blank":
+            short_answers += 1
+            if len(item.get("blanks") or ()) != 1:
+                out.append(f"{cid}의 기초 단답형에서는 한 가지만 묻습니다.")
+        elif item["kind"] != "choice" or item.get("multi"):
+            out.append(f"{cid}는 보기 하나를 고르거나 답 하나를 쓰는 문항이어야 합니다.")
+        if item.get("level") not in (1, 2):
+            out.append(f"{cid}의 기초 회차에는 수업 개념이나 한 단계 적용 문항을 넣으세요.")
+        prompts = [item["stem"]] + [option["text"] for option in item.get("options", [])]
+        if any(OTHER_QUESTION.search(unicodedata.normalize("NFC", text)) for text in prompts):
+            out.append(f"{cid}에서 참조하는 다른 문제의 조건이나 코드를 이 지문에 적으세요.")
+    if short_answers * 100 > len(items) * 15:
+        out.append(f"{label}의 단답형 비율이 15%를 넘습니다.")
+    return out
+
+
 def _all_lesson_mock_problems(entry, meta, items, sources):
     """모든 차시 회차의 문항 수, format·kind·level 수, 코드 작성 level 수, 문항 ID, 차시 배분,
     빠진 공개 차시, round_set을 대조함. 초안도 검사함."""
@@ -1880,14 +1911,19 @@ def _all_lesson_mock_problems(entry, meta, items, sources):
         blueprint = {}
     rules = ALL_LESSON_RULES.get(revision)
     registered = rules is not None
-    if not registered:
+    coursework = revision in mixed_mock.COURSEWORK_REVISIONS
+    if not registered and not coursework:
         out.append(f"{label}의 blueprint_revision에 format·level 배분이 등록되지 않았습니다.")
         rules = {"format": {}, "level": {}, "code_level": {}}
-    kinds = collections.Counter()
-    for name, number in rules["format"].items():
-        kinds[FORMAT_KINDS[name]] += number
-    out += _mixed_shared_problems(entry, meta, items, sources, contract, blueprint,
-                                  (("kind", dict(kinds)), ("format", rules["format"]), ("level", rules["level"])))
+    if coursework:
+        counts = ()
+        out += _coursework_problems(label, items)
+    else:
+        kinds = collections.Counter()
+        for name, number in rules["format"].items():
+            kinds[FORMAT_KINDS[name]] += number
+        counts = (("kind", dict(kinds)), ("format", rules["format"]), ("level", rules["level"]))
+    out += _mixed_shared_problems(entry, meta, items, sources, contract, blueprint, counts)
     code_levels = collections.Counter(item["level"] for item in items if item["kind"] == "code" and type(item.get("level")) is int)
     if registered and code_levels != rules["code_level"]:
         wanted = ", ".join("level %d %d개" % pair for pair in sorted(rules["code_level"].items()))

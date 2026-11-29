@@ -36,9 +36,19 @@
    "checked": "2026-11-23"
   },
   {
-   "what": "큐브 회전 방향 분류 노트북의 학습 반복 횟수(5단계, 셀 9)",
+   "what": "a9f · 큐브 실습 셀 5~7의 x축 45° 기울기·y축 ±10° 회전·정점의 x와 z 투영 및 저장 프레임과 셀 9의 학습 반복 횟수 (첫 셀은 0번)",
    "url": "https://drive.google.com/file/d/1_C6PsdX3By3TAs23dlvY-DCt2Es8H9Rl/view",
-   "checked": "2026-11-24"
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a9c · Tiny NeRF 셀 12에서 앞 구간까지의 누적곱을 한 칸 옮기고 첫 값을 1로 둔 뒤 각 점의 불투명도를 곱하는 계산 (첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1ybHnmHXdJXFYW2V6nUy1sgYSH9vrP4UR",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a9c · 3D 렌더링 핵심 이론 셀 18~20의 배타적 누적곱과 셀 24~25의 광선별 샘플 간격 (첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1aHWmX7BnWpsGUnLMh8_v2ZJcy7zx9Juo",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

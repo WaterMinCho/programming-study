@@ -19,6 +19,11 @@
  "credits": [],
  "sources": [
   {
+   "what": "a13d · 망막 사진 분할 연습. dataset 아래 이미지 481개와 repository 아래 124개를 파일 내용으로 대조했습니다. 두 경로에 같은 사진이 있고, 파일 대조만으로 환자를 구별할 수 없습니다.",
+   "url": "https://drive.google.com/drive/folders/10PrrJrvtw4nfKDbp40T3qb_3QxFKdTiR",
+   "checked": "2026-11-29"
+  },
+  {
    "what": "a13a · SSD 교안 3~7쪽의 다중 특징 맵과 기본 상자, 8쪽의 맵별 개수를 세는 방식, 9쪽의 클래스 점수와 보정값 네 개",
    "url": "https://drive.google.com/file/d/1kc03E-AeTT7XIQGJRZd8V5peHbYly_0r/view#page=3",
    "checked": "2026-11-29"
@@ -64,7 +69,7 @@
    "checked": "2026-11-29"
   },
   {
-   "what": "a13d · 의료 기초 셀 3 DICOM 구조 설명, 7 회색 3채널·ImageNet 정규화와 훈련·평가 변환, 8~9 이미지 읽기와 훈련·테스트용 변환 연결 (노트북의 맨 첫 셀은 0번)",
+   "what": "a13d · 의료 기초 셀 3 DICOM 구조 설명, 7 회색 3채널·ImageNet 정규화와 훈련·평가 변환, 8~9 이미지 읽기와 훈련·테스트용 변환, 11~12 ResNet18 마지막 분류층 교체와 두 클래스 점수로 손실을 구해 가중치를 갱신하는 과정 (노트북의 맨 첫 셀은 0번)",
    "url": "https://colab.research.google.com/drive/1TOIsZs-C0b8UsExZBLugav0af7dr8yFc",
    "checked": "2026-11-29"
   },

@@ -36,9 +36,9 @@
    "checked": "2026-11-25"
   },
   {
-   "what": "실습 03의 PennFudan 데이터셋·헤드 교체·학습과 평가",
+   "what": "실습 03 셀 2의 마스크에서 만든 정답 박스와 이미지에만 적용한 변환, 셀 3·5의 훈련용 무작위 좌우 반전과 검증용 변환, 셀 9의 헤드 교체 및 셀 12~13의 학습과 평가 (첫 셀은 0번)",
    "url": "https://colab.research.google.com/drive/1zYqwB2CZJRWpG1CRtEJjBFb3BjORMmbT",
-   "checked": "2026-11-25"
+   "checked": "2026-11-29"
   },
   {
    "what": "과제 문항 1~6의 검출·평가·IoU·NMS·모델 설정",
