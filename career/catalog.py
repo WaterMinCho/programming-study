@@ -208,7 +208,7 @@ def _roles(raw):
         _date(source.get("published_date"))
         _text(source["summary"])
     industry_ids = {item["id"] for item in industries}
-    product_ids = {item["id"] for item in products}
+    product_industries = {item["id"]: set(_items(item["industry_ids"])) for item in products}
     source_ids = {item["id"] for item in sources}
     node_ids = {goal["goal_id"]: {node["node_id"] for node in goal["nodes"]} for goal in goals}
     for item in industries:
@@ -222,9 +222,13 @@ def _roles(raw):
             _text(role[key])
         for key in ("inputs", "tasks", "outputs"):
             _items(role[key])
-        for key, allowed in (("industry_ids", industry_ids), ("product_ids", product_ids), ("source_ids", source_ids)):
+        for key, allowed in (("industry_ids", industry_ids), ("product_ids", product_industries.keys()), ("source_ids", source_ids)):
             if not set(_items(role[key])) <= allowed:
                 raise CatalogError("직무와 출처의 연결을 확인하지 못했습니다.")
+        role_industries = set(role["industry_ids"])
+        overlaps = [product_industries[key] & role_industries for key in role["product_ids"]]
+        if not overlaps or not all(overlaps) or set().union(*overlaps) != role_industries:
+            raise CatalogError("직무가 속한 산업과 제품 예시가 서로 맞지 않습니다.")
         for link in role["goal_links"]:
             if link["goal_id"] not in GOAL_IDS or link["relation"] not in RELATION_LABELS:
                 raise CatalogError("직무와 기존 목표의 연결을 확인하지 못했습니다.")
