@@ -1,8 +1,8 @@
 {
  "format": 1,
- "writer": "복수 정답 연습 연결",
- "resolver": "새 연습과 노트 대조",
- "reviewer": "학습 문장 검토",
+ "writer": "출제 1",
+ "resolver": "재풀이 2",
+ "reviewer": "검토 4",
  "files": {
   "assets/a7a-1.gif": "7d3c5c3283d31ed0e8ebd3e8c5b8d5c994132a2b39eace7acd9e084cb7dfc450",
   "assets/a7a-2.png": "153ed0b7347aee920edd82914428d582e075e77f968b74f0f59831f8c369c75b",
@@ -43,11 +43,12 @@
   "assets/a7g-1.gif": "f667a7e9a3ca841321e841a63229cac382f3598890b4d52999b3e6f350ff44a5",
   "assets/a7g-2.png": "d2f14acd8fbc5976ca7e2272a620a7d5183305a2ec679ed92402dc7475e9b2f5",
   "assets/a7g-3.png": "c6a43168a26fadf5cde703dc61534257ed0d4b138eb76501738ffca0c0686676",
-  "meta.json": "1ac2dd62cbe2925c48cfa98c24379505a028a27fd4b6de376d30ed91a98e517d",
-  "page.md": "69200822517758f7c08328124c419818df8f953e30201c0c0e372714646abd6b"
+  "meta.json": "67048663c8fe9c59245d24f71e4f899d43c60b2828eb5bd70dbc4de6aad53e71",
+  "page.md": "865efb4b1c6489d6aa4e9df8bdbf73e7c290e8597660dc422715fcb0b07f3b88"
  },
  "findings": [
   "입력값을 바꾼 심화 물음을 정답 없이 다시 풀고 그림의 값과 구분되는지 확인했음.",
-  "기존 외울 것 설명에 새 복수 정답 문항 번호를 연결함. 본문·기존 답은 유지함."
+  "기존 외울 것 설명에 새 복수 정답 문항 번호를 연결함. 본문·기존 답은 유지함.",
+  "공유 교안 및 실습의 관련 쪽·셀과 수정한 설명을 대조함. 계산 예와 기존 학습 단원 연결을 다시 확인함."
  ]
 }

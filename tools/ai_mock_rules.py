@@ -6,6 +6,7 @@ import fractions
 import re
 import unicodedata
 
+from aiprep import mixed_mock
 
 LESSON_COUNTS = {
     "m1": (1, 2, 2, 4, 2, 2, 2, 3, 2, 4, 3, 3, 0, 0, 0, 0, 0),
@@ -62,6 +63,9 @@ PINNED_BLUEPRINTS["all32-applied13-v1"] = {
     **{f"i{n:02d}": 1 for n in range(1, 18)},
     **{f"a{n:02d}": 1 for n in range(1, 14)}, "a12": 2, "a13": 2,
 }
+for revision, previous in mixed_mock.COURSEWORK_REVISIONS.items():
+    PINNED_BLUEPRINTS[revision] = PINNED_BLUEPRINTS[previous]
+
 LESSON_CAP = 4
 TOKEN = re.compile(r"\d+(?:\.\d+)?(?:e[+-]?\d+)?|[^\W\d]\w*", re.UNICODE)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s]*)\s*$")

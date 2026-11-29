@@ -34,6 +34,21 @@ CONTRACTS = {"mixed32-blueprint-v1": _MIXED32, "mixed32-transfer-v1": _MIXED32, 
              "all32-applied13-v1": {"count": 32, "minutes": 60, "course_counts": {"intro": 17, "app": 15}, "all_lessons": True, "app_through": 13},
 }
 
+# 기초 회차도 이전과 같은 차시 범위와 시간을 사용함.
+COURSEWORK_REVISIONS = {
+    "coursework-m11-v1": "all52-v1",
+    "coursework-m12-v1": "all52-v1",
+    "coursework-m13-v1": "all52-v1",
+    "coursework-m14-v1": "all56-applied12-v1",
+    "coursework-m15-v1": "all57-applied12-v1",
+    "coursework-m16-v1": "all37-applied12-v1",
+    "coursework-m17-v1": "all48-applied13-v1",
+    "coursework-m18-v1": "all34-applied13-v1",
+    "coursework-m19-v1": "all32-applied13-v1",
+}
+for revision, previous in COURSEWORK_REVISIONS.items():
+    CONTRACTS[revision] = CONTRACTS[previous]
+
 
 def candidate(spec):
     return spec.get("id") in PUBLISHED_IDS or spec.get("scope") == "mixed"

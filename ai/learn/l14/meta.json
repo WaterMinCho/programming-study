@@ -76,6 +76,11 @@
       "what": "no_grad의 기록 중단 범위",
       "url": "https://docs.pytorch.org/docs/2.15/generated/torch.no_grad.html",
       "checked": "2026-11-05"
+    },
+    {
+      "what": "전이학습 실험 셀 39·41에서 훈련할 층은 마지막 블록과 분류기로 고정합니다. 두 그룹의 학습률을 같게 두거나 마지막 블록만 10분의 1로 낮춰 비교합니다.",
+      "url": "https://drive.google.com/file/d/1OzXVKcpMHOKfIh87kOhH-Y9PTBsMPL0P/view",
+      "checked": "2026-11-29"
     }
   ],
   "credits": [],

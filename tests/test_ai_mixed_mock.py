@@ -547,9 +547,8 @@ class MixedMockTest(unittest.TestCase):
                 current, _ = load_items(str(root), specs[mid], lessons)
                 self.assertEqual(count, old_spec['count'])
                 self.assertEqual(2, sum(item['lesson'] == new_lesson for item in current.values()))
-                for key, old in old_items.items():
-                    for field in ('stem', 'explain', 'blanks', 'options'):
-                        self.assertEqual(old.get(field), current[key].get(field))
+                meta = study.read_json(root / 'mocks' / mid / 'meta.json')
+                self.assertTrue((old_items.keys() - current.keys()).issubset(meta['retired_items']))
 
                 home = str(self.root / ('pre-' + new_lesson + '-' + mid))
                 session = service.AiSession('synthetic', home=home, root=str(root), course='app')
@@ -558,6 +557,7 @@ class MixedMockTest(unittest.TestCase):
                 session.record.append(start, at=(now - datetime.timedelta(minutes=1)).isoformat())
                 exam = session.start_mock(mid, clock=lambda: now)
                 self.assertEqual(fingerprint, exam.fingerprint)
+                self.assertEqual(old_items, exam.items)
                 self.assertEqual(count, len(exam.draft['order']))
                 cid, item = next((key, old) for key, old in old_items.items() if old['kind'] == 'blank')
                 exam.save_answer([blank['answer'][0] for blank in item['blanks']], cid)
@@ -570,7 +570,7 @@ class MixedMockTest(unittest.TestCase):
                 result = another.start_mock(mid, clock=lambda: now)
                 self.assertEqual(fingerprint, result.fingerprint)
                 self.assertEqual(item['explain'], result.items[cid]['explain'])
-                self.assertEqual(len(current), len(another.start_mock(mid, repeat=True).items))
+                self.assertEqual(current, another.start_mock(mid, repeat=True).items)
 
     def check_actual_snapshots(self, mid):
         source=Path(__file__).resolve().parents[1]/'ai'

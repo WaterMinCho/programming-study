@@ -59,5 +59,30 @@
   "intro": 17,
   "app": 15
  },
- "blueprint_revision": "all32-applied13-v1"
+ "blueprint_revision": "coursework-m19-v1",
+ "retired_items": [
+  "m19-01",
+  "m19-03",
+  "m19-05",
+  "m19-09",
+  "m19-10",
+  "m19-11",
+  "m19-12",
+  "m19-13",
+  "m19-14",
+  "m19-16",
+  "m19-17",
+  "m19-18",
+  "m19-20",
+  "m19-22",
+  "m19-23",
+  "m19-26",
+  "m19-28",
+  "m19-29",
+  "m19-31",
+  "m19-32"
+ ],
+ "resume_wording": [
+  "37ed88d8f89ca2dc3b734e22549c53a57734479c8dfee6fac808d59407d6c047"
+ ]
 }

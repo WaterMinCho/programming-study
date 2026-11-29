@@ -19,9 +19,14 @@
  "credits": [],
  "sources": [
   {
-   "what": "실습 01의 YOLOv8 입력과 예측 결과",
+   "what": "a12a · 객체검출 교안 15·37쪽의 YOLOv5 기준 상자와 YOLOv8 앵커 프리 방식 비교, 32~33쪽의 YOLOv10 학습 시 두 할당 방식과 추론 시 중복 처리",
+   "url": "https://drive.google.com/file/d/1yObS0lD0SS52CxDBFdtfI6_CrTXQfwp9/view#page=15",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a12a·b · 실습 01 셀 2에서 YOLOv8 검출 모델을 선택하고 셀 11에서 기본 설정으로 추론한 뒤 셀 15에서 conf만 바꿔 결과를 비교함 (첫 셀은 0번)",
    "url": "https://colab.research.google.com/drive/1mkUGQJetnIMwKIpEXItRVZBaufsI4R2s",
-   "checked": "2026-11-26"
+   "checked": "2026-11-29"
   },
   {
    "what": "실습 02의 추론·데이터 변환·분할·학습 로그",
@@ -44,9 +49,9 @@
    "checked": "2026-11-26"
   },
   {
-   "what": "사진별 Results와 boxes",
+   "what": "사진별 Results와 boxes, conf와 iou의 용도, agnostic_nms가 꺼진 기본 설정에서 같은 클래스끼리 후보를 비교하는 동작",
    "url": "https://docs.ultralytics.com/modes/predict/",
-   "checked": "2026-11-26"
+   "checked": "2026-11-29"
   },
   {
    "what": "검출용 데이터 설정과 라벨 형식",
@@ -57,6 +62,11 @@
    "what": "검출 손실 구현",
    "url": "https://docs.ultralytics.com/reference/utils/loss/",
    "checked": "2026-11-26"
+  },
+  {
+   "what": "객체 검출 후처리에서 점수·IoU·클래스 통합 여부를 NMS에 전달하는 공식 구현",
+   "url": "https://docs.ultralytics.com/reference/models/yolo/detect/predict/#ultralytics.models.yolo.detect.predict.DetectionPredictor.postprocess",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

@@ -1627,7 +1627,7 @@
    "fn": "precision_counts"
   },
   "learn/al11/assets/a11f-33.png": {
-   "sha256": "30ff10931027ae175ff885acaeb71384bb05ebc1fbb32e80a9a184eb9dd08911",
+   "sha256": "f2a61ebe1b5d979a42efedb72f51cdd1e6d9d9ae63d82f65396574cccb63bcd6",
    "script": "tools/ai_art/al11.py",
    "fn": "one_reference"
   },

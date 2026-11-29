@@ -13,6 +13,36 @@ from tools import ai_seal, verify_ai
 from tests import test_ai_mock_rules as legacy
 
 
+class CourseworkValidationTest(unittest.TestCase):
+    def test_self_contained_stems(self):
+        for stem in ("위 6번에서 나온 코드", "6번에서 작성한 코드", "앞 문항의 계산 결과", "(6번에서 구한 값)", "6번 문제의 배열"):
+            with self.subTest(stem=stem):
+                item = dict(id="q", kind="choice", level=1, stem=stem)
+                self.assertTrue(verify_ai._coursework_problems("m", [item]))
+        for stem in ("위 코드에서 반환하는 값", "다음 코드의 6번 줄에서 어떤 값이 나옵니까?"):
+            item = dict(id="q", kind="choice", level=1, stem=stem)
+            self.assertEqual(verify_ai._coursework_problems("m", [item]), [])
+
+    def test_short_answers_and_single_choice(self):
+        items = [dict(id=str(i), kind="choice", level=2, stem="값을 고르세요.") for i in range(20)]
+        for item in items[:3]:
+            item.update(kind="blank", blanks=[{}])
+        self.assertEqual(verify_ai._coursework_problems("m", items), [])
+        items[3].update(kind="blank", blanks=[{}, {}])
+        items[4]["multi"] = True
+        problems = verify_ai._coursework_problems("m", items)
+        self.assertTrue(any("3의 기초 단답형" in p for p in problems))
+        self.assertTrue(any("4는 보기 하나" in p for p in problems))
+        self.assertTrue(any("15%" in p for p in problems))
+
+    def test_previous_question_in_options_and_advanced_level(self):
+        item = dict(id="q", kind="choice", level=3, stem="결과를 고르세요.",
+                    options=[{"text": "앞 문항에서 고른 값"}])
+        problems = verify_ai._coursework_problems("m", [item])
+        self.assertTrue(any("이 지문에 적으세요" in p for p in problems))
+        self.assertTrue(any("한 단계 적용" in p for p in problems))
+
+
 class MixedValidationTest(unittest.TestCase):
     mid = 'm4'
     app_lessons = 3

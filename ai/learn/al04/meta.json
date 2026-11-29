@@ -56,6 +56,11 @@
    "what": "RAFT의 입력과 반복 추론 연결하기",
    "url": "https://docs.pytorch.org/vision/stable/auto_examples/others/plot_optical_flow.html",
    "checked": "2026-11-17"
+  },
+  {
+   "what": "a4a · 템플릿 매칭 실습 셀 3, 10. 점수 지도의 위치와 템플릿 크기로 각 사각형의 꼭짓점 계산",
+   "url": "https://colab.research.google.com/drive/1OK0fC3G-4fQZuriyrVk6NXfzUfGdqTNb#scrollTo=_GJ-_Aw11X9W",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

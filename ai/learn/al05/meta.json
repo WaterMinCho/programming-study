@@ -50,6 +50,21 @@
    "what": "Inception 갈래를 합치고 코드에 적힌 층으로 계산량 세기",
    "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Conv2d.html",
    "checked": "2026-11-17"
+  },
+  {
+   "what": "a5a · CNN 교안 21~24쪽. LeNet의 지역 연결, 필터 가중치 공유와 풀링",
+   "url": "https://drive.google.com/file/d/1HR_YfhkSBpdzhRiBJSZ3oGbj2xR75duE/view#page=22",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a5a · LeNet 실습 셀 1. 5×5 합성곱과 2×2 풀링을 두 번 거쳐 첫 선형층에 넣는 특징 수",
+   "url": "https://colab.research.google.com/drive/1ZtLaKEX0VIXTE0HL2HaYAKbpgRPl-9Lv#scrollTo=lp7_rG-r35Qs",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a5a · CNN 과제 셀 4~7. LeNet의 합성곱 채널과 첫 완전연결층의 입력 크기",
+   "url": "https://colab.research.google.com/drive/1Iow02HeJQn9X2IdptpxB5_mCw4dnMamt#scrollTo=9b-E6aN0DqJY",
+   "checked": "2026-11-29"
   }
  ],
  "units": {
