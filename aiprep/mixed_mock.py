@@ -46,6 +46,9 @@ COURSEWORK_REVISIONS = {
     "coursework-m18-v1": "all34-applied13-v1",
     "coursework-m19-v1": "all32-applied13-v1",
 }
+WORKBOOK_REVISIONS = {revision.replace("coursework-", "workbook-", 1): contract
+                      for revision, contract in COURSEWORK_REVISIONS.items()}
+COURSEWORK_REVISIONS.update(WORKBOOK_REVISIONS)
 for revision, previous in COURSEWORK_REVISIONS.items():
     CONTRACTS[revision] = CONTRACTS[previous]
 
