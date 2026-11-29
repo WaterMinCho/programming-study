@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "2026-11-14-v1",
+  "version": "2026-11-29-v1",
   "checked_date": "2026-11-14",
   "roadmap_revision": "d54fdf63dfad1571a6bfc5ce5b3d178dcc976c610902f711e3fd7df69ace5e6f",
   "roadmap_updated": "2026-11-11",
@@ -528,7 +528,8 @@
       "team_label": "ACS Infrastructure & Deployment",
       "team_note": "공고가 나눈 업무 영역입니다. 부서 이름과 구분합니다.",
       "source_ids": [
-        "S9"
+        "S9",
+        "S1"
       ],
       "inputs": [
         "배포할 서비스와 설정",
@@ -578,7 +579,8 @@
       "team_label": "프론트엔드",
       "team_note": "공고에 적힌 직무 이름입니다.",
       "source_ids": [
-        "S10"
+        "S10",
+        "S1"
       ],
       "inputs": [
         "서버에서 받은 자료",
@@ -1257,7 +1259,7 @@
       "title": "NAVER Tech 직무 소개",
       "url": "https://recruit.navercorp.com/cnts/tech?lang=ko",
       "published_date": null,
-      "checked_date": "2026-11-14",
+      "checked_date": "2026-11-29",
       "kind": "employer_role_catalog",
       "summary": "프론트엔드·백엔드·AI/ML·임베디드 SW·인프라·QA의 일을 소개합니다. 회사 전체의 조직도나 현재 모집 목록과 구분합니다."
     },
@@ -1266,7 +1268,7 @@
       "title": "42dot Engineering 팀 소개",
       "url": "https://42dot.ai/ko/careers/teams/engineering",
       "published_date": null,
-      "checked_date": "2026-11-14",
+      "checked_date": "2026-11-29",
       "kind": "employer_team_catalog",
       "summary": "자율주행·AI·데이터 분야의 인지·판단·제어, 모델·데이터·MLOps 업무를 소개합니다. 이 회사의 직무 사례입니다."
     },
