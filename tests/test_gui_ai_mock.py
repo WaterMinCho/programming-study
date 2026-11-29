@@ -806,9 +806,10 @@ class RealMockScreensTest(AiTest):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_yolo_note_opens_from_submitted_exam_without_changing_progress(self):
+    def test_frame_note_opens_from_submitted_exam_without_changing_progress(self):
         win = self.boot((760, 480))
-        for mid in ('m13', 'm14'):
+        for mid, title, code in (('m13', '자원을 해제하고 출력 환경 구분하기', 'cv2.waitKey(20)'),
+                                 ('m14', '성공 여부를 확인한 뒤 이미지 쓰기', 'cap.read()')):
             with self.subTest(round=mid):
                 self.assertTrue(win.open_ai_mock(mid))
                 page = win.ai_mock
@@ -830,8 +831,8 @@ class RealMockScreensTest(AiTest):
                 guikit.click(button)
                 self.idle()
                 note = next(d for d in win.findChildren(CodeReferenceDialog) if d.isVisible())
-                self.assertIn('보충 학습 · YOLO 검출 결과 읽기', visible_text(note))
-                self.assertIn('boxes.xyxy', visible_text(note))
+                self.assertIn(title, visible_text(note))
+                self.assertIn(code, visible_text(note))
                 self.assertNotIn('HoughCircles', visible_text(note))
                 guikit.click(note.close_btn)
                 self.idle()
@@ -871,7 +872,7 @@ class RealMockScreensTest(AiTest):
                 self.assertRegex(row.where.text(), r'^(응용 )?\d+차시$')
                 self.assertTrue(row.accessibleName().startswith(row.where.text() + ' '), row.accessibleName())
             win.go_ai()
-        self.assertEqual(['빈칸', '객관식', '코드 작성'], [cell.name.text().rsplit(' ', 1)[0] for cell in page.ready_types.cells])
+        self.assertEqual(['빈칸', '객관식'], [cell.name.text().rsplit(' ', 1)[0] for cell in page.ready_types.cells])
         self.assertTrue(win.open_ai_mock('m11'))
         page.begin()
         page.submit()
