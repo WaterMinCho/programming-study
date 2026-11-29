@@ -12,6 +12,8 @@ from PyQt6.QtGui import QFontMetricsF
 from PyQt6.QtWidgets import QLabel
 
 from career.catalog import COURSE_LABELS, load_catalog
+from career.practice import PRACTICES
+from career.recommend import Profile, RULES, recommend
 from gui import kit, theme
 from gui.career_learning_path import CareerLearningPath, EXAMPLES
 from gui.career_roadmap import CareerRoadmapPage
@@ -78,6 +80,40 @@ class CareerLearningPathTest(unittest.TestCase):
             self.assertIn("\n".join(role["outputs"]), path.output.text())
         callback.assert_not_called()
         self.assertEqual(before, self.catalog.roles)
+
+    def test_direct_and_recommended_roles_share_practice_and_name_the_reference_map(self):
+        page = CareerRoadmapPage(catalog=self.catalog)
+        self.windows.append(page)
+        page.resize(760, 480)
+        page.show()
+        theme.set_text("larger")
+        kit.refont(page)
+        self.assertEqual(set(RULES), set(PRACTICES))
+        for role in self.catalog.roles:
+            role_id = role["id"]
+            with self.subTest(role_id=role_id):
+                page.select_role(role_id)
+                profile = Profile(activities=RULES[role_id].activities)
+                result = next(row for row in recommend(profile, self.catalog) if row.role_id == role_id)
+                self.assertTrue(page.practice_task.isVisible())
+                self.assertEqual(page.practice_task.text(), result.first_step)
+                self.assertEqual(page.practice_check.text(), PRACTICES[role_id].check)
+                self.assertTrue(page.practice_check.text().strip())
+                page.show_detail_tab(1)
+                link = role["goal_links"][0]
+                shared = link["relation"] != "primary"
+                self.assertEqual(page.image_button.text(), "공통 기술 참고 그림" if shared else "전체 지도 보기")
+                self.assertIn(self.catalog.goal(link["goal_id"])["title"], page.image_button.toolTip())
+                self.settle(page)
+                tabs = page.detail_tabs
+                viewport = page.scroll.viewport()
+                self.assertTrue(viewport.rect().contains(tabs.mapTo(viewport, tabs.rect().bottomRight())))
+                self.assertFalse(page.practice_box.isVisible())
+                page.practice_toggle.click()
+                self.assertTrue(page.practice_task.isVisible())
+                self.assertEqual(page.follow_up_box.isVisible(), shared)
+                self.assertEqual(bool(page.follow_up.text()), shared)
+                page.show_detail_tab(0)
 
     def test_each_published_subject_has_an_input_and_change_example(self):
         kinds = set()

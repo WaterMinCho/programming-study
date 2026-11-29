@@ -3,6 +3,8 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 
+from career.practice import PRACTICES
+
 VERSION = "2026-11-16-v2"
 DEGREES = {"associate": "전문학사", "bachelor": "학사", "master": "석사", "doctor": "박사", "other": "그 외 과정"}
 MAJORS = {
@@ -57,45 +59,33 @@ class Rule:
     activities: tuple[str, ...]
     experiences: tuple[str, ...]
     majors: tuple[str, ...]
-    first_step: str
 
 
 # 직접 근거는 roles.json의 tasks와 roadmap_nodes임. 학력·직무명으로 숙련을 판정하지 않음.
 RULES = {
     "robot_control": Rule(("movement", "field"), ("hardware", "control", "simulation"),
-        ("embedded", "robot", "mechanical", "electrical"), ("mechanical", "electronics"),
-        "목표 각도와 센서 값을 그린 뒤, 오차가 커지는 구간을 찾아보세요."),
+        ("embedded", "robot", "mechanical", "electrical"), ("mechanical", "electronics")),
     "robot_navigation": Rule(("autonomy", "movement"), ("spatial", "hardware", "simulation"),
-        ("robot", "embedded", "logistics"), ("mechanical", "electronics", "math"),
-        "작은 격자 지도에 장애물을 놓고 목적지까지의 경로를 그려보세요."),
+        ("robot", "embedded", "logistics"), ("mechanical", "electronics", "math")),
     "robot_vision": Rule(("perception", "autonomy"), ("image", "ml", "data"),
-        ("ml", "data", "research"), ("computing", "math", "science"),
-        "이미지 분류 예제에서 틀린 사진을 모아 어떤 조건에서 실패하는지 비교해보세요."),
+        ("ml", "data", "research"), ("computing", "math", "science")),
     "field_integration": Rule(("field", "reliability"), ("troubleshoot", "hardware", "document"),
         ("robot", "production", "logistics", "mechanical", "electrical", "construction"),
-        ("mechanical", "electronics", "industrial"),
-        "장치가 응답하지 않는 상황을 정하고 전원·통신·로그의 확인 순서를 적어보세요."),
+        ("mechanical", "electronics", "industrial")),
     "robot_policy": Rule(("autonomy", "movement"), ("simulation", "ml", "control"),
-        ("ml", "research", "robot"), ("computing", "math", "mechanical"),
-        "같은 시작 조건에서 두 행동 규칙을 실행하고 목표 도달 여부를 비교해보세요."),
+        ("ml", "research", "robot"), ("computing", "math", "mechanical")),
     "robot_backend": Rule(("service", "data", "field"), ("api", "data", "control", "ops"),
-        ("backend", "robot", "data", "infra"), ("computing", "electronics"),
-        "로봇 상태 예시를 저장하고 마지막 상태를 조회하는 작은 API를 만들어보세요."),
+        ("backend", "robot", "data", "infra"), ("computing", "electronics")),
     "platform_infrastructure": Rule(("service", "reliability"), ("ops", "automation", "troubleshoot"),
-        ("infra", "backend"), ("computing", "electronics"),
-        "작은 서비스를 실행하고 종료·재시작 때 로그와 응답이 어떻게 달라지는지 확인해보세요."),
+        ("infra", "backend"), ("computing", "electronics")),
     "frontend": Rule(("interaction", "service"), ("ui", "web", "requirements"),
-        ("frontend", "design", "planning"), ("computing", "design"),
-        "조회 중·결과 없음·오류가 난 상태를 구분하는 화면을 만들어보세요."),
+        ("frontend", "design", "planning"), ("computing", "design")),
     "backend": Rule(("service", "data"), ("api", "data", "requirements"),
-        ("backend",), ("computing",),
-        "입력을 검사하고 자료를 저장·조회하는 작은 API를 만들어보세요."),
+        ("backend",), ("computing",)),
     "data_engineering": Rule(("data", "reliability"), ("data", "automation", "ops"),
-        ("data", "backend"), ("computing", "math", "industrial"),
-        "중복·누락이 있는 CSV를 정리하고 다시 실행해도 같은 결과가 나오는지 확인해보세요."),
+        ("data", "backend"), ("computing", "math", "industrial")),
     "qa": Rule(("interaction", "reliability", "field"), ("test", "requirements", "document", "troubleshoot"),
-        ("qa", "production"), ("computing", "industrial"),
-        "입력 조건 하나를 정하고 정상·경계·오류 사례의 기대 결과를 적어보세요."),
+        ("qa", "production"), ("computing", "industrial")),
 }
 
 # 구체적인 개발·운영 분야만 경력 단독 검토에 사용함. 넓은 직무명은 활동 확인을 기다림.
@@ -153,7 +143,8 @@ def recommend(profile, catalog, *, include_experience_only=False):
                              key=lambda row: (row.major, row.degree)))
         # 범주별 근거 수를 대조함. 학위의 높이·행 수·경력 연수는 가산하지 않음.
         strength = (len(picked), len(done), len(work), len({row.major for row in study}))
-        results.append(Recommendation(role["id"], strength, picked, done, work, study, rule.first_step))
+        practice = PRACTICES.get(role["id"])
+        results.append(Recommendation(role["id"], strength, picked, done, work, study, practice.task if practice else ""))
     return tuple(sorted(results, key=lambda row: (tuple(-n for n in row.strength), row.role_id)))
 
 

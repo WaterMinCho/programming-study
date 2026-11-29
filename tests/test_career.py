@@ -102,6 +102,15 @@ class CareerCatalogTest(unittest.TestCase):
                 (Path(directory) / "videos.json").write_text(json.dumps(payload))
                 self.assertEqual(load_catalog(directory).states["videos"], "invalid")
 
+    def test_unreachable_role_product_is_rejected_before_opening_the_detail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raw = json.loads((DATA / "roles.json").read_text())
+            for ids in ([], ["digital_services"], ["manufacturing_logistics", "digital_services"]):
+                with self.subTest(industries=ids):
+                    raw["roles"][0].update(industry_ids=ids, product_ids=["robot_arm"])
+                    (Path(directory) / "roles.json").write_text(json.dumps(raw))
+                    self.assertEqual(load_catalog(directory).states["roles"], "invalid")
+
     def test_duplicate_videos_and_bad_goal_links_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

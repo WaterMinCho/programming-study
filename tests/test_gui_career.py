@@ -221,12 +221,17 @@ class CareerGuiTest(unittest.TestCase):
         self.assertEqual(page.sources_layout.count(), 0)
         self.assertEqual(page.source_box.findChildren(QPushButton), [])
         buttons = {button.text(): button for button in page.findChildren(QPushButton)}
-        for label, key in (("로봇 개발자의 업무", "H89Az-iZZrc"), ("로봇 개발 프로젝트 준비", "HCx2ICUe0eA")):
-            guikit.click(buttons[label])
-            video.assert_called_with(key)
+        self.assertTrue(buttons["로봇 개발자의 업무"].isHidden())
         guikit.click(buttons["매거진 열기"])
         magazine.assert_called_once()
         self.assertEqual(page.selected_role_id, "frontend")
+        page.select_role("robot_vision")
+        self.settle(page)
+        for label, key in (("로봇 개발자의 업무", "H89Az-iZZrc"), ("로봇 개발 프로젝트 준비", "HCx2ICUe0eA")):
+            guikit.click(buttons[label])
+            video.assert_called_with(key)
+        guikit.click(buttons["OpenCV로 이미지 읽기"])
+        video.assert_called_with("OkBfpY0dXCY")
 
     def test_external_video_work_only_follows_explicit_play_and_stop(self):
         play, stop, source = Mock(), Mock(), Mock()
@@ -654,7 +659,8 @@ class CareerGuiTest(unittest.TestCase):
 
     def test_existing_image_viewer_and_missing_image_preserve_role(self):
         page = self.show(CareerRoadmapPage)
-        self.assertEqual(page.image_button.text(), "학습 로드맵 크게 보기")
+        page.select_role("robot_control")
+        self.assertEqual(page.image_button.text(), "전체 지도 보기")
         repository = page.repository
         with tempfile.TemporaryDirectory() as directory:
             page.repository = Path(directory)
