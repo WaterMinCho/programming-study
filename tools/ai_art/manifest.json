@@ -1691,6 +1691,66 @@
    "script": "tools/ai_art/al12.py",
    "fn": "test_remainder"
   },
+  "learn/al13/assets/a13b-1.png": {
+   "sha256": "15929144732302ef23a503eb31ba97545173d4e9f5003518a75df2f8c5ef634d",
+   "script": "tools/ai_art/al13.py",
+   "fn": "matching"
+  },
+  "learn/al13/assets/a13b-21.png": {
+   "sha256": "9c38c20856f64602a6d27d3ee53d7f3421eded5a5b81534d68b2507e1060a67e",
+   "script": "tools/ai_art/al13.py",
+   "fn": "overlap"
+  },
+  "learn/al13/assets/a13b-22.png": {
+   "sha256": "e448e4e27a4d7e7fec7701e31211c38ec8abafeaf5748b88016bc98a089a26a4",
+   "script": "tools/ai_art/al13.py",
+   "fn": "positives"
+  },
+  "learn/al13/assets/a13b-23.png": {
+   "sha256": "57771d2674ad179ea8583f71053542445bb68ef10cf758c80f3da381bf3399e4",
+   "script": "tools/ai_art/al13.py",
+   "fn": "locations"
+  },
+  "learn/al13/assets/a13c-1.png": {
+   "sha256": "238f59e288a5bf4595434c6c640c974efb7f556df1e8d247b5e92d540b714c3c",
+   "script": "tools/ai_art/al13.py",
+   "fn": "result_rows"
+  },
+  "learn/al13/assets/a13c-21.png": {
+   "sha256": "821a96f02f91f734f0a07e477fd69aa28007e86c547f0183904f0098b1ee5541",
+   "script": "tools/ai_art/al13.py",
+   "fn": "scores"
+  },
+  "learn/al13/assets/a13c-22.png": {
+   "sha256": "52945007bbb60a9f559d3308fb049a750d245db7b69b87d15deb0fdfdf9a13e0",
+   "script": "tools/ai_art/al13.py",
+   "fn": "boundary"
+  },
+  "learn/al13/assets/a13c-23.png": {
+   "sha256": "acf2841198dee67a63d28668c6bae4da3451980ab860f64a919cf5c43967cd59",
+   "script": "tools/ai_art/al13.py",
+   "fn": "keep_index"
+  },
+  "learn/al13/assets/a13e-1.png": {
+   "sha256": "1560fb3932e0522a5ba73ab7d1244433242fae22d5c066230eca14e647e776d7",
+   "script": "tools/ai_art/al13.py",
+   "fn": "train_weights"
+  },
+  "learn/al13/assets/a13e-21.png": {
+   "sha256": "1e49fd9eb3689e576ec41fcd0b0668ef15ea2c509722b4302245d0b531d0e0c3",
+   "script": "tools/ai_art/al13.py",
+   "fn": "split"
+  },
+  "learn/al13/assets/a13e-22.png": {
+   "sha256": "148b2e6ebf544593a19ef1f7b186e0461e5524818d0e22e4cc190aaf47d8df90",
+   "script": "tools/ai_art/al13.py",
+   "fn": "count_training"
+  },
+  "learn/al13/assets/a13e-23.png": {
+   "sha256": "f8848ea92f0c9d6e80c8fc51680364cc7f89c58cf2b5bfea6bb5be6ac40c74a7",
+   "script": "tools/ai_art/al13.py",
+   "fn": "compare_weights"
+  },
   "learn/al18/assets/a18a-1.png": {
    "sha256": "f98d6df1811b208dd9410e2aacfcf7c57fd04e9cbfff0ddf3714e300302111ce",
    "script": "tools/ai_art/al18.py",

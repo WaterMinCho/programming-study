@@ -1,0 +1,77 @@
+{
+ "format": 1,
+ "id": "a13",
+ "no": 13,
+ "page": "al13",
+ "units": {
+  "a13a": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a13b": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a13c": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a13d": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a13e": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a13f": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  }
+ },
+ "sources": [],
+ "card_order": [
+  "a13-b01",
+  "a13-b02",
+  "a13-c01",
+  "a13-c02",
+  "a13-b03",
+  "a13-b04",
+  "a13-c03",
+  "a13-c04",
+  "a13-b05",
+  "a13-b06",
+  "a13-c05",
+  "a13-c06",
+  "a13-b07",
+  "a13-b08",
+  "a13-c07",
+  "a13-c08",
+  "a13-b09",
+  "a13-b10",
+  "a13-c09",
+  "a13-c10",
+  "a13-b11",
+  "a13-b12",
+  "a13-c11",
+  "a13-c12"
+ ]
+}

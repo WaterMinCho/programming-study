@@ -1,7 +1,7 @@
 {
  "id": "m17",
  "title": "모의고사 7회",
- "count": 46,
+ "count": 48,
  "minutes": 90,
  "range": [
   1,
@@ -15,7 +15,7 @@
  ],
  "course_counts": {
   "intro": 24,
-  "app": 22
+  "app": 24
  },
  "blueprint": {
   "i01": 1,
@@ -46,15 +46,17 @@
   "a09": 1,
   "a10": 2,
   "a11": 2,
-  "a12": 2
+  "a12": 2,
+  "a13": 2
  },
- "blueprint_revision": "all46-applied12-v1",
+ "blueprint_revision": "all48-applied13-v1",
  "format": 1,
  "draft": false,
  "round_set": 5,
  "time_basis": "90분은 문항 수와 코드 작성에 걸리는 시간을 고려한 연습용 시간입니다.",
  "resume_wording": [
   "b6442e51e39b437783f92bf74f1d4f42db8335d70cb69b2596e6d63cad581e4b",
-  "78ca1bc4a9018ee24b8720f475ecfa6cf5fdfb31028789a90596d8d29e5065ba"
+  "78ca1bc4a9018ee24b8720f475ecfa6cf5fdfb31028789a90596d8d29e5065ba",
+  "7c4b3a0069adf3777b2afbe1d8713aec67ba643dc7a8ef8044b3e256da3874c6"
  ]
 }

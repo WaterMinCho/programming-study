@@ -840,7 +840,8 @@ class RealMockScreensTest(AiTest):
     def test_new_rounds_show_their_own_count_and_time_before_start(self):
         win = self.boot((760, 480))
         for mid, count, minutes in (
-                ('m14', 56, 120), ('m15', 57, 120), ('m16', 37, 60), ('m17', 46, 90), ('m18', 32, 60)):
+                ('m14', 56, 120), ('m15', 57, 120), ('m16', 37, 60), ('m17', 48, 90),
+                ('m18', 34, 60), ('m19', 32, 60)):
             with self.subTest(mid=mid):
                 self.assertTrue(win.open_ai_mock(mid))
                 page = win.ai_mock
@@ -850,6 +851,8 @@ class RealMockScreensTest(AiTest):
                 self.assertEqual(count, sum(int(row.end.text()[:-2]) for row in page.lesson_counts.rows))
                 applied_12 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 12차시']
                 self.assertEqual(['2문항'], applied_12)
+                applied_13 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 13차시']
+                self.assertEqual(['2문항'] if mid in ('m17', 'm18', 'm19') else [], applied_13)
                 self.assertIsNone(page.exam)
 
     def test_ready_tables_add_up_and_empty_m11_result_marks_every_lesson(self):
