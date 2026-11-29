@@ -8,12 +8,35 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from aiprep import bank
+from aiprep import bank, mixed_mock
 from tools import ai_seal, verify_ai
 from tests import test_ai_mock_rules as legacy
 
 
 class CourseworkValidationTest(unittest.TestCase):
+    def test_workbook_card_and_source_must_support_the_exam_concept(self):
+        practice = [{"id": "i01-c01", "facts": ["F1"]}]
+        basis = {"card": "i01-c01", "source": "1주차 과제 1번", "variant": "새 목록에서 첫 값을 읽습니다."}
+
+        def problems(**changes):
+            item = {"id": "m11-01", "workbook_basis": dict(basis, **changes)}
+            return verify_ai._workbook_basis_problems(item, practice, ["F1"])
+
+        self.assertEqual(problems(), [])
+        self.assertTrue(problems(card="i02-c01"))
+        self.assertTrue(problems(source=" "))
+        self.assertTrue(problems(variant=""))
+        self.assertTrue(verify_ai._workbook_basis_problems({"id": "m11-01", "workbook_basis": basis}, practice, ["F2"]))
+
+    def test_workbook_revisions_keep_the_previous_round_contracts(self):
+        for number in range(11, 20):
+            with self.subTest(number=number):
+                old = f"coursework-m{number}-v1"
+                new = f"workbook-m{number}-v1"
+                self.assertNotIn(old, mixed_mock.WORKBOOK_REVISIONS)
+                self.assertIn(new, mixed_mock.WORKBOOK_REVISIONS)
+                self.assertEqual(mixed_mock.CONTRACTS[old], mixed_mock.CONTRACTS[new])
+
     def test_self_contained_stems(self):
         for stem in ("위 6번에서 나온 코드", "6번에서 작성한 코드", "앞 문항의 계산 결과", "(6번에서 구한 값)", "6번 문제의 배열"):
             with self.subTest(stem=stem):

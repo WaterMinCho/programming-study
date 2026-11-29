@@ -1622,6 +1622,21 @@ def _mock_code(v, label, item):
                 v.fail(label, 12, "%s의 등록 답을 채운 코드 구문을 읽지 못합니다: %s" % (cid, error))
 
 
+def _workbook_basis_problems(item, practice_items, fids):
+    """같은 차시 문제집에서 연습한 개념과 원자료 위치가 있는지 검사함."""
+    cid = item["id"]
+    basis = item.get("workbook_basis")
+    if not isinstance(basis, dict):
+        return [f"{cid}에 문제집 문항과 교재·과제 근거가 없습니다."]
+    practice = next((row for row in practice_items if row["id"] == basis.get("card")), {})
+    problems = []
+    if not set(practice.get("facts", [])) & set(fids):
+        problems.append(f"{cid}와 같은 개념을 연습한 해당 차시 문제집 문항을 확인하세요.")
+    if not all(isinstance(basis.get(k), str) and basis[k].strip() for k in ("source", "variant")):
+        problems.append(f"{cid}의 교재 쪽이나 과제 위치와 문제집에서 바꾼 풀이 동작을 적으세요.")
+    return problems
+
+
 def _mock_evidence(v, label, item, sources, mixed=False):
     cid, lid = item["id"], item.get("lesson")
     if not isinstance(lid, str) or lid not in sources.entries or not aibank.LESSON_ID.fullmatch(lid):
@@ -1642,6 +1657,9 @@ def _mock_evidence(v, label, item, sources, mixed=False):
         if not isinstance(fids, list) or not fids or not all(isinstance(fid, str) and fid for fid in fids):
             v.fail(label, 12, "%s의 facts는 비어 있지 않은 사실 ID 목록이어야 합니다." % cid)
             fids = []
+        if item.get("blueprint_revision") in mixed_mock.WORKBOOK_REVISIONS:
+            for problem in _workbook_basis_problems(item, data["items"], fids):
+                v.fail(label, 12, problem)
         unit, step = item.get("unit"), item.get("step")
         current = note["units"].get(unit) if isinstance(unit, str) else None
         match = re.fullmatch(r"(\w+)/(\d+)", str(step or ""))
