@@ -29,6 +29,9 @@ CONTRACTS = {"mixed32-blueprint-v1": _MIXED32, "mixed32-transfer-v1": _MIXED32, 
              'all37-applied12-v1': {'count': 37, 'minutes': 60, 'course_counts': {'intro': 19, 'app': 18}, "all_lessons": True, 'app_through': 12},
              'all46-applied12-v1': {'count': 46, 'minutes': 90, 'course_counts': {'intro': 24, 'app': 22}, "all_lessons": True, 'app_through': 12},
              'all32-applied12-v1': {'count': 32, 'minutes': 60, 'course_counts': {'intro': 17, 'app': 15}, "all_lessons": True, 'app_through': 12},
+             "all48-applied13-v1": {"count": 48, "minutes": 90, "course_counts": {"intro": 24, "app": 24}, "all_lessons": True, "app_through": 13},
+             "all34-applied13-v1": {"count": 34, "minutes": 60, "course_counts": {"intro": 17, "app": 17}, "all_lessons": True, "app_through": 13},
+             "all32-applied13-v1": {"count": 32, "minutes": 60, "course_counts": {"intro": 17, "app": 15}, "all_lessons": True, "app_through": 13},
 }
 
 
