@@ -1,0 +1,112 @@
+{
+ "format": 1,
+ "id": "S114",
+ "title": "패치의 시작 좌표 구하기",
+ "ref": [
+  "응용 14차시 슬 p30"
+ ],
+ "tags": [
+  "ViT 패치 격자"
+ ],
+ "prio": 3,
+ "variants": {
+  "표준형": {
+   "situation": "높이 height와 너비 width인 사진을 한 변이 size인 정사각형 패치로 겹치지 않게 나눕니다. 각 패치의 왼쪽 위 픽셀을 (행, 열) 튜플로 기록한 리스트를 반환하세요. 좌표는 0부터 세며 위에서 아래로 한 줄씩, 각 줄에서는 왼쪽에서 오른쪽으로 읽습니다. size는 양의 정수이고 두 길이는 0 이상의 정수로 size의 배수입니다. 어느 한 길이가 0이면 결과는 빈 리스트입니다.",
+   "lines": [
+    "def patch_starts(height, width, size):",
+    "    starts = []",
+    "    for row in range(0, height, size):",
+    "        for col in range(0, width, size):",
+    "            starts.append((row, col))",
+    "    return starts"
+   ]
+  }
+ },
+ "slots": [
+  {
+   "id": "apc-k018",
+   "line": 2,
+   "token": "range(0, height, size)",
+   "answer": [
+    "range(0, height, size)"
+   ],
+   "line_answer": [
+    "for row in range(0, height, size):"
+   ],
+   "mode": "code",
+   "hint": "반복할 좌표를 만드는 range 호출",
+   "explain": "한 줄을 다 읽으면 패치 한 변만큼 내려갑니다. 패치가 하나 이상이면 마지막 시작 행은 height - size입니다.",
+   "step": "a18n/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1401"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 14차시 슬 p30"
+   ]
+  },
+  {
+   "id": "apc-k019",
+   "line": 3,
+   "token": "range(0, width, size)",
+   "answer": [
+    "range(0, width, size)"
+   ],
+   "line_answer": [
+    "for col in range(0, width, size):"
+   ],
+   "mode": "code",
+   "hint": "반복할 좌표를 만드는 range 호출",
+   "explain": "한 줄에서는 열 좌표가 0부터 size씩 증가합니다. 너비와 같은 좌표는 사진 밖에 있습니다.",
+   "step": "a18n/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1401"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 14차시 슬 p30"
+   ]
+  }
+ ],
+ "orders": [],
+ "picks": [
+  {
+   "id": "apc-p014",
+   "line": 4,
+   "stem": "row와 col은 현재 패치의 시작 행과 시작 열입니다. 좌표 한 쌍을 (행, 열) 순서로 starts 리스트 끝에 추가하는 줄은 무엇인가요?",
+   "wrong": [
+    {
+     "text": "starts.append((col, row))",
+     "aim": "좌표 순서",
+     "why": "열을 먼저 넣으면 행과 열이 바뀝니다."
+    },
+    {
+     "text": "starts.extend((row, col))",
+     "aim": "튜플과 원소",
+     "why": "extend는 행과 열을 별도의 원소로 추가합니다."
+    },
+    {
+     "text": "starts = [(row, col)]",
+     "aim": "누적과 교체",
+     "why": "매번 새 리스트를 대입하면 이전 패치의 좌표가 사라집니다."
+    }
+   ],
+   "explain": "append에 튜플 하나를 건네면 이전 좌표를 유지하면서 현재 패치의 (행, 열)을 한 쌍으로 추가합니다.",
+   "step": "a18n/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1402"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 14차시 슬 p30"
+   ]
+  }
+ ],
+ "changes": []
+}

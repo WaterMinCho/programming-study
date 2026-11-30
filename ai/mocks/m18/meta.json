@@ -22,10 +22,10 @@
   "intro",
   "app"
  ],
- "count": 34,
+ "count": 36,
  "course_counts": {
   "intro": 17,
-  "app": 17
+  "app": 19
  },
  "blueprint": {
   "i01": 1,
@@ -57,14 +57,16 @@
   "a10": 2,
   "a11": 2,
   "a12": 2,
-  "a13": 2
+  "a13": 2,
+  "a14": 2
  },
- "blueprint_revision": "workbook-m18-v1",
+ "blueprint_revision": "workbook-m18-v2",
  "resume_wording": [
   "876e9293edd433a188c544b14b097c8d86f9f0fcd62ec780e36daf8181a8dc1b",
   "f333dcdac9e9349b2ce74eabec350d720f2ed7bb3f1e0493d3df91fde4030634",
   "5e3a27a3054b73e2f03402763c2d1bf136f0e9b3bce5e15143a25dcc310f6f25",
-  "10b65ab2609d7499512de2b1787a110f1d817803f8ce4cce43f05f5ed34be1c3"
+  "10b65ab2609d7499512de2b1787a110f1d817803f8ce4cce43f05f5ed34be1c3",
+  "193fe1794c1c7255b3a524dde47c21882ff1294a0442e4ca3766ed85515f1193"
  ],
  "retired_items": [
   "m18-01",

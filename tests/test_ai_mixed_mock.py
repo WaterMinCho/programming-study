@@ -246,7 +246,7 @@ class MixedMockTest(unittest.TestCase):
         axes = {'condition', 'application', 'code_analysis', 'comparison'}
         # m6 는 예전 회차라 제출한 사람만 봄. 새 사용자는 hidden·legacy 가 아닌 회차만 봄
         fresh = {spec['id'] for spec in READ_INDEX(str(root))['mocks'] if not spec.get('hidden') and not spec.get('legacy')}
-        self.assertEqual({f'm{n}' for n in range(11, 20)}, fresh)
+        self.assertEqual({f'm{n}' for n in range(11, 21)}, fresh)
         submitted_before('m6-taker', str(self.root/'published-home'), str(root), 'm6')
         for course in ('intro', 'app'):
             with self.subTest(course=course):
@@ -522,6 +522,15 @@ class MixedMockTest(unittest.TestCase):
     def test_all_lessons_round9_snapshots_match_for_both_courses_without_answer_leaks(self):
         self.check_actual_snapshots('m19')
 
+    def test_round10_snapshots_match_for_both_courses_without_answer_leaks(self):
+        self.check_actual_snapshots('m20')
+
+    def test_applied14_rounds_resume_and_grade_the_previous_workbooks(self):
+        self.check_previous_attempts({
+            'm18': ('193fe1794c1c7255b3a524dde47c21882ff1294a0442e4ca3766ed85515f1193', 34),
+            'm19': ('589cfa2c5154539c713b42e95f52b3e3257600d210c7f210f9183265b3fe57d1', 32),
+        }, 'a14')
+
     def test_applied13_rounds_resume_and_grade_the_previous_attempt(self):
         self.check_previous_attempts({
             'm17': ('7c4b3a0069adf3777b2afbe1d8713aec67ba643dc7a8ef8044b3e256da3874c6', 46),
@@ -559,8 +568,15 @@ class MixedMockTest(unittest.TestCase):
                 self.assertEqual(fingerprint, exam.fingerprint)
                 self.assertEqual(old_items, exam.items)
                 self.assertEqual(count, len(exam.draft['order']))
-                cid, item = next((key, old) for key, old in old_items.items() if old['kind'] == 'blank')
-                exam.save_answer([blank['answer'][0] for blank in item['blanks']], cid)
+                blanks = (item for item in old_items.values() if item['kind'] == 'blank')
+                item = next(blanks, None)
+                if item is None:
+                    item = next(item for item in old_items.values() if item['kind'] == 'choice')
+                    answer = grade.right_options(item)
+                else:
+                    answer = [blank['answer'][0] for blank in item['blanks']]
+                cid = item['id']
+                exam.save_answer(answer, cid)
                 answer_bytes = Path(exam.path).read_bytes()
                 mixed_mock._EXAMS.clear()
                 another = service.AiSession('synthetic', home=home, root=str(root), course='intro')
@@ -575,7 +591,7 @@ class MixedMockTest(unittest.TestCase):
     def check_actual_snapshots(self, mid):
         source=Path(__file__).resolve().parents[1]/'ai'
         raw=load_secrets(str(source/'mocks'/mid)).get('items.json')
-        if mid in ('m6','m11','m12','m13','m14','m15','m16','m17','m18','m19'):
+        if mid in ('m6','m11','m12','m13','m14','m15','m16','m17','m18','m19','m20'):
             self.assertIsNotNone(raw, '%s 문항이 필요합니다.' % mid)
         if raw is None:
             self.skipTest('초안 문항은 검토 경로에서만 보관함')
