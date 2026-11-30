@@ -891,6 +891,8 @@ class CodeServiceTest(Base):
         labels = {item["key"]: item["label"] for group in sess.wrong_notes() for item in group["items"]}
         self.assertNotIn("m90-05", sess.cards)
         self.assertEqual("code", sess.card_info("m90-05")["kind"])
+        target = sess.note_target("m90-05")
+        self.assertEqual(("i90", "90a/1"), (target["lesson"], target["step"]))
         self.assertTrue(labels["m90-05"].startswith("코드 작성 · "))
         note = sess.wrong_item("m90-05")
         self.assertEqual(("code", [], WRONG), (note["kind"], note["options"], note["mine"]))

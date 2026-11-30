@@ -2031,6 +2031,17 @@ class AiNotePage(QWidget):
             widget.restyle()
 
 
+def make_note_dialog(win, target):
+    """보충 설명이 지정된 문항은 모의고사 결과에서 여는 같은 설명을 표시함."""
+    if "reference" in target:
+        from gui.ai_code_help import CodeReferenceDialog
+        try:
+            return CodeReferenceDialog(win, target["reference"])
+        except bank.AiBankError as error:
+            raise SessionError(str(error)) from error
+    return NoteDialog(win, target["lesson"], target["step"])
+
+
 class NoteDialog(QDialog):
     """연습 화면 [노트 보기]: 문항의 근거 단계 하나를 정답을 편 읽기 전용으로 보여 줌. 블록은 기록을 남기지 않음."""
 
@@ -2042,7 +2053,7 @@ class NoteDialog(QDialog):
         key, _, no = str(where or "").partition("/")
         data = win.ai.unit_steps(lid, key)
         steps = [s for s in data["steps"] if s["scope"] != "trend"]
-        step = next((s for s in steps if str(s["no"]) == no), steps[0] if steps else None)
+        step = next((s for s in steps if str(s["no"]) == no), None)
         self.setWindowTitle(data["name"])
         box = kit.box(self, (24, 24, 24, 24), 16)
         box.addWidget(kit.para(self.windowTitle(), "caption", "secondary"))

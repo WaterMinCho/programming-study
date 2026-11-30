@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import QWidget
 from aiprep import bank
 from aiprep.grade import BLANK
 from gui import ai_text, kit, theme
-from gui.ai_learn import CARD_PAD, ChoiceList, CodeChoices, CodeSlots, NoteDialog, RichPara, Slot, doc, reading_column, reading_width, rich
+from gui.ai_learn import CARD_PAD, ChoiceList, CodeChoices, CodeSlots, RichPara, Slot, doc, make_note_dialog, reading_column, reading_width, rich
 from gui.guard import NOTE as PASTE_NOTE
 from gui.team_dashboard import DashboardRow
 from gui.widgets import AnswerLine, LinkLabel, PasteBlock
@@ -782,7 +782,7 @@ class PracticePage(QWidget):
             return
         self.close_note()
         try:
-            self.note_dialog = NoteDialog(self.win, target["lesson"], target["step"])
+            self.note_dialog = make_note_dialog(self.win, target)
         except SessionError as error:
             self.win.ask("알림", str(error))
             return

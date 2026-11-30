@@ -997,7 +997,7 @@ class AiSession(object):
     def note_target(self, cid):
         """실제로 공개된 학습 단계만 참고 대상으로 돌려줌. 외부 자료 위치는 포함하지 않음."""
         self._state()
-        card = self.cards.get(cid)
+        card = self.cards.get(cid) or self.mock_code_cards.get(cid)
         if card is None:
             return None
         lid = card.get("after") if card.get("mock") else card.get("lesson")
@@ -1006,9 +1006,17 @@ class AiSession(object):
         if note is None or found is None:
             return None
         key, number = found.group(1), int(found.group(2))
-        if key not in note["visible"] or not any(s["no"] == number for s in note["units"][key]["steps"]):
+        if key not in note["visible"] or not any(s["no"] == number and s["scope"] != "trend" for s in note["units"][key]["steps"]):
             return None
-        return {"lesson": lid, "step": "%s/%d" % (key, number), "label": "%s %d단계" % (self.unit_name(lid, key), number)}
+        target = {"lesson": lid, "step": "%s/%d" % (key, number), "label": "%s %d단계" % (self.unit_name(lid, key), number)}
+        reference = (card.get("item") or {}).get("learning_reference")
+        if isinstance(reference, dict) and reference.get("section"):
+            try:
+                bank.resolve_code_reference(reference, self.root)
+            except bank.AiBankError:
+                return None
+            target.update(reference=reference, label=reference["section"])
+        return target
 
     # 연습
 
@@ -2167,7 +2175,7 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
             mates = [i["key"] for i in target[0]["items"] if i["state"] == target[1]["state"] and i["key"] != card]
         transfer = []
         if cards[card].get("mock"):
-            candidates = mixed_mock.practice_candidates(cards[card]["item"], cards, [card])
+            candidates = mixed_mock.practice_candidates(cards[card]["item"], cards, [card], session=sess)
             if candidates:
                 saved = cards[card].get("related_practice")
                 transfer = [saved if any(c["id"] == saved for c in candidates) else candidates[0]["id"]]

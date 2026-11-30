@@ -146,23 +146,45 @@ def related_cards(sess, with_gens=False):
     return cards
 
 
-def practice_candidates(item, cards, excluded=()):
+def practice_candidates(item, cards, excluded=(), *, session=None):
     """같은 과정의 관련 문항을 고름. 같은 근거에서는 조건 변형을 먼저 둠."""
     family, facts = item.get("family"), set(item.get("facts") or [])
     tags = set(item.get("tags") or [])
     course = item.get("course") or bank.course_of(item.get("lesson"))
-    ranked = []
+    ranked, same_unit = [], []
     for card in cards.values():
         if (card["id"] in excluded or card.get("mock") or card.get("errata")
                 or bank.course_of(card.get("lesson")) != course):
             continue
+        if (item.get("lesson") and card.get("lesson") == item["lesson"]
+                and item.get("unit") and card.get("unit") == item["unit"]):
+            same_unit.append(card)
         same_family = bool(family and card.get("family") == family)
         overlap = len(facts & set(card.get("facts") or [])) if card.get("lesson") == item.get("lesson") else 0
         common_tags = len(tags & set(card.get("tags") or []))
         if not (same_family or overlap or common_tags and card.get("lesson") == item.get("lesson")):
             continue
         ranked.append(((not same_family, -overlap, card.get("kind") != "gen", -common_tags, card["id"]), card))
-    return [card for _, card in sorted(ranked, key=lambda row: row[0])]
+    if ranked or family or not facts or not same_unit or session is None:
+        return [card for _, card in sorted(ranked, key=lambda row: row[0])]
+
+    # 주제 표시가 없는 예전 회차는 같은 단원의 설명 단계가 오답의 근거를 다루는지 확인함.
+    lid, unit = item["lesson"], item["unit"]
+    note = session.notes.get(lid)
+    if note is None:
+        entry = session.mock_lessons.get(lid)
+        if not entry:
+            return []
+        try:
+            note = bank.load_note({"id": entry["page"], "title": entry["title"]}, session.root)
+        except bank.AiBankError:
+            return []
+    if unit not in note["visible"]:
+        return []
+    steps = {"%s/%d" % (unit, step["no"]) for step in note["units"][unit]["steps"]
+             if step["scope"] != "trend" and facts.intersection(step["facts"])
+             and any(block["kind"] == "text" for block in step["blocks"])}
+    return sorted((c for c in same_unit if c.get("step") in steps), key=lambda c: c["id"])
 
 
 def collection_course(exam, sess, kind, data):

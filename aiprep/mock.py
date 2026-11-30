@@ -520,7 +520,7 @@ class MockExam:
             if results[cid] in ('pass', 'ungraded'):
                 continue
             item = self.items[cid]
-            choices = mixed_mock.practice_candidates(item, cards, out)
+            choices = mixed_mock.practice_candidates(item, cards, out, session=self.sess)
             if choices:
                 out.append(choices[0]['id'])
                 if links is not None:
