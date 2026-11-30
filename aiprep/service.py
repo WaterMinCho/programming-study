@@ -2175,7 +2175,7 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
             mates = [i["key"] for i in target[0]["items"] if i["state"] == target[1]["state"] and i["key"] != card]
         transfer = []
         if cards[card].get("mock"):
-            candidates = mixed_mock.practice_candidates(cards[card]["item"], cards, [card])
+            candidates = mixed_mock.practice_candidates(cards[card]["item"], cards, [card], session=sess)
             if candidates:
                 saved = cards[card].get("related_practice")
                 transfer = [saved if any(c["id"] == saved for c in candidates) else candidates[0]["id"]]
