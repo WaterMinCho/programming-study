@@ -28,7 +28,7 @@ import threading
 import adaptive
 import session
 import study
-from aiprep import bank, gen, grade, mixed_mock, mock, notes, plan, review, skel
+from aiprep import bank, gen, grade, mixed_mock, mock, note_archive, notes, plan, review, skel
 from learning_data import collection
 from webprep import record
 
@@ -1460,7 +1460,9 @@ class _State(object):
             for e in reversed(self.log):
                 if e.get("kind") == "mock_submit" and e.get("mock") not in mock_order:
                     mock_order.append(e.get("mock"))
-            self._notes = notes.wrong_notes(self.events, cards, read, self.sess.lessons, self.sess.mocks, self.leeches,
+            marks = note_archive.load(self.sess.mock_home, self.sess.course)
+            visible = note_archive.visible_events(self.events, marks)
+            self._notes = notes.wrong_notes(visible, cards, read, self.sess.lessons, self.sess.mocks, self.leeches,
                                             mock_order, patterns=self.sess.patterns)
         return self._notes
 
