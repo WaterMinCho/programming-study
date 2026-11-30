@@ -1,0 +1,116 @@
+{
+ "format": 1,
+ "id": "al14",
+ "lesson": "a14",
+ "title": "응용 14차시 ViT로 사진을 나누고 분류 결과 읽기",
+ "defines": [],
+ "needs": [
+  "al13"
+ ],
+ "sections": {
+  "a14a": "사진을 패치로 나누고 개수 세기",
+  "a14b": "패치의 위치와 사진을 대표하는 토큰 읽기",
+  "a14c": "Q와 K로 비교하고 V로 새 값 만들기",
+  "a14d": "RGB 사진을 모델 입력 배치로 묶기",
+  "a14e": "클래스 점수에서 예측 번호와 이름 찾기",
+  "a14f": "훈련과 추론, 분류와 탐지 구별하기"
+ },
+ "outputs": [],
+ "credits": [],
+ "sources": [
+  {
+   "what": "a14a · 응용 14차시 ViT 교안 28·30쪽, RGB 이미지를 패치로 나누고 펼쳐 투영하는 과정과 224×224 입력의 16×16 패치 개수",
+   "url": "https://drive.google.com/file/d/1HWH9L6akHeW-kpDbYt6uXNyYXxQeUe22/view#page=30",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14b · 응용 14차시 ViT 교안 17쪽의 위치 정보와 30~31쪽의 위치 임베딩, CLS 추가와 분류 헤드 입력",
+   "url": "https://drive.google.com/file/d/1HWH9L6akHeW-kpDbYt6uXNyYXxQeUe22/view#page=30",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14c · 응용 14차시 ViT 교안 4~7쪽, Q·K·V의 역할과 한 Q에서 내적·스케일링·소프트맥스·V의 가중합을 구하는 순서",
+   "url": "https://drive.google.com/file/d/1HWH9L6akHeW-kpDbYt6uXNyYXxQeUe22/view#page=4",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14c · 보충 Attention & Transformer 63~66쪽, 한 쿼리로 여러 키를 비교하고 가중치로 값을 합하는 과정",
+   "url": "https://drive.google.com/file/d/1S-O3gjfI80nVD7TP44BSkyKOknHxGV5N/view#page=63",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14d · 응용 01 ViT Beans 셀 8 전처리기 준비, 10 이미지 목록에서 pixel_values 생성, 11~12 입력·라벨 열과 데이터 분할, 15 단일 텐서의 맨 앞에 배치 축 추가 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1QiQX7K298bW_HjwrCwNoMd1SsM-m5Yku",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14d · 보충 개론 03 비전트랜스포머 셀 3의 RGB 변환, 19의 이미지 배치와 라벨 확인 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/17CGakjfeV-lXedKefOBaYP90U6l2YB9a",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14e · 응용 01 ViT Beans 셀 5~6 클래스 이름 순서, 8~9 id2label·label2id와 분류 헤드 크기, 14 클래스 축의 argmax, 15 logits와 예측 이름 조회 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1QiQX7K298bW_HjwrCwNoMd1SsM-m5Yku",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14f · 응용 01 ViT Beans 셀 14의 Trainer 생성·train 호출·테스트 평가, 15의 no_grad 추론 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1QiQX7K298bW_HjwrCwNoMd1SsM-m5Yku",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14f · 보충 개론 03 비전트랜스포머 셀 21 네 클래스 분류기, 23 훈련·평가 함수, 24~25 옵티마이저 설정·훈련 호출, 33 탐지 모델 설정, 38·40 탐지 결과 후처리와 상자 표시 코드. 셀 38의 저장 출력은 입력 높이 불일치 오류임 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/17CGakjfeV-lXedKefOBaYP90U6l2YB9a",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14f · 보충 개론 02 Transformer SST-2 셀 5 기본 체크포인트 로드와 분류 헤드 신규 초기화 메시지, 7 Trainer 구성, 8 예측. 이 자료에는 trainer.train() 호출이 없어 응용 01의 훈련 실행과 구분함 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1oWbuNNUd9eCWTDNeUA83LFkTB1n8V4RP",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14a·a14b · ViT 원논문 3.1절. 패치 벡터, 학습 가능한 분류 토큰, 위치 임베딩과 분류 헤드",
+   "url": "https://arxiv.org/abs/2010.11929",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14d·a14e · Hugging Face ViT 문서. 이미지 프로세서, pixel_values의 축 순서 및 분류 로짓",
+   "url": "https://huggingface.co/docs/transformers/model_doc/vit",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a14f · PyTorch no_grad 문서. 기울기 추적을 비활성화하는 범위",
+   "url": "https://docs.pytorch.org/docs/stable/generated/torch.no_grad.html",
+   "checked": "2026-12-01"
+  }
+ ],
+ "units": {
+  "a14a": {
+   "minutes": 6,
+   "kind": "concept",
+   "key_figure": "assets/a14a-1.png"
+  },
+  "a14b": {
+   "minutes": 6,
+   "kind": "concept"
+  },
+  "a14c": {
+   "minutes": 6,
+   "kind": "concept"
+  },
+  "a14d": {
+   "minutes": 6,
+   "kind": "concept",
+   "key_figure": "assets/a14d-1.png"
+  },
+  "a14e": {
+   "minutes": 6,
+   "kind": "concept",
+   "key_figure": "assets/a14e-1.png"
+  },
+  "a14f": {
+   "minutes": 6,
+   "kind": "concept"
+  }
+ }
+}

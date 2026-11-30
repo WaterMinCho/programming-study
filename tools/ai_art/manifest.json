@@ -1751,6 +1751,66 @@
    "script": "tools/ai_art/al13.py",
    "fn": "compare_weights"
   },
+  "learn/al14/assets/a14a-1.png": {
+   "sha256": "69a747ffd52a261a234d1201cef92c874c58a6aa999a0f1f9e48a6218e9e56c2",
+   "script": "tools/ai_art/al14.py",
+   "fn": "patch_count"
+  },
+  "learn/al14/assets/a14a-21.png": {
+   "sha256": "89324b35b7f4c67d4494ce2a9b4e77e56a46a865f8400e99bf4b69bf00335c47",
+   "script": "tools/ai_art/al14.py",
+   "fn": "one_patch_row"
+  },
+  "learn/al14/assets/a14a-22.png": {
+   "sha256": "c7edf25daf1941dc149f9bcf593e4346722e36ecdcf896cc1935fb396c771fe0",
+   "script": "tools/ai_art/al14.py",
+   "fn": "patch_rows"
+  },
+  "learn/al14/assets/a14a-23.png": {
+   "sha256": "ef2bd779475949d3439a1976125333da1e26da28ca4e9715e0e1c6de41af7413",
+   "script": "tools/ai_art/al14.py",
+   "fn": "smaller_patches"
+  },
+  "learn/al14/assets/a14d-1.png": {
+   "sha256": "1326f9d903fe72467e59d9a8c2a9ba1afdc7125c2dd8f76902de4adf69e0836a",
+   "script": "tools/ai_art/al14.py",
+   "fn": "rgb_batch"
+  },
+  "learn/al14/assets/a14d-21.png": {
+   "sha256": "2bdbe15c97f63b29a5c489525caf316e84288299d8ed3af2033178a203d0ffa9",
+   "script": "tools/ai_art/al14.py",
+   "fn": "rgb_channels"
+  },
+  "learn/al14/assets/a14d-22.png": {
+   "sha256": "519436d0a43b00507a171d2a7671929ac30318395d7a181ceb277d2f25e1b429",
+   "script": "tools/ai_art/al14.py",
+   "fn": "batch_axes"
+  },
+  "learn/al14/assets/a14d-23.png": {
+   "sha256": "c168fb446658e59fe62c287c7fbc8f70299ef349e220f23066f08ad2b8debb22",
+   "script": "tools/ai_art/al14.py",
+   "fn": "batch_slice"
+  },
+  "learn/al14/assets/a14e-1.png": {
+   "sha256": "37242c8ef81c49d64de4c45e985d8d88a99100c266761bf49531b37750508165",
+   "script": "tools/ai_art/al14.py",
+   "fn": "score_table"
+  },
+  "learn/al14/assets/a14e-21.png": {
+   "sha256": "7b8f2e77ebecaed727b04939ce0565a564a071a5d6d6c0b91778ca451b98f270",
+   "script": "tools/ai_art/al14.py",
+   "fn": "one_score_row"
+  },
+  "learn/al14/assets/a14e-22.png": {
+   "sha256": "de32612540609d7e55dfdb97e731e2c42b38516d929d8a1af6b891127c893ec9",
+   "script": "tools/ai_art/al14.py",
+   "fn": "row_maximum"
+  },
+  "learn/al14/assets/a14e-23.png": {
+   "sha256": "d11b3e3b114c45837be16b7de3fc0a052dc63968705e4e565667bb2d9769c274",
+   "script": "tools/ai_art/al14.py",
+   "fn": "label_lookup"
+  },
   "learn/al18/assets/a18a-1.png": {
    "sha256": "f98d6df1811b208dd9410e2aacfcf7c57fd04e9cbfff0ddf3714e300302111ce",
    "script": "tools/ai_art/al18.py",

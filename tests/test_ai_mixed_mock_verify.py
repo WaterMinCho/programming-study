@@ -37,6 +37,22 @@ class CourseworkValidationTest(unittest.TestCase):
                 self.assertIn(new, mixed_mock.WORKBOOK_REVISIONS)
                 self.assertEqual(mixed_mock.CONTRACTS[old], mixed_mock.CONTRACTS[new])
 
+    def test_lesson14_workbooks_keep_their_lesson_allocations(self):
+        for mid, version, count in (("m18", "v2", 36), ("m19", "v2", 34), ("m20", "v1", 32)):
+            revision = f"workbook-{mid}-{version}"
+            with self.subTest(revision=revision):
+                self.assertIn(revision, mixed_mock.WORKBOOK_REVISIONS)
+                contract = mixed_mock.CONTRACTS[revision]
+                allocation = verify_ai._mixed_blueprint({"blueprint_revision": revision})
+                self.assertEqual(mixed_mock.expected_lessons(contract), set(allocation))
+                self.assertEqual((14, count, 60), (contract["app_through"], contract["count"], contract["minutes"]))
+                self.assertEqual(2, allocation["a14"])
+                if mid == "m20":
+                    self.assertEqual({1}, {n for lid, n in allocation.items() if lid != "a14"})
+                else:
+                    old = verify_ai._mixed_blueprint({"blueprint_revision": f"workbook-{mid}-v1"})
+                    self.assertEqual(dict(old, a14=2), allocation)
+
     def test_self_contained_stems(self):
         for stem in ("위 6번에서 나온 코드", "6번에서 작성한 코드", "앞 문항의 계산 결과", "(6번에서 구한 값)", "6번 문제의 배열"):
             with self.subTest(stem=stem):
