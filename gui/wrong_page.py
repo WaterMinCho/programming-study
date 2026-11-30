@@ -536,7 +536,7 @@ class WrongPage(QWidget):
                 self.explainable = (self.track.tid, item["key"]) not in self.revealed
         self.item_title.setVisible(bool(self.item_title.text()))
         self.explain_btn.setEnabled(self.explainable and not self.busy)
-        self.retry_btn.setEnabled(item is not None and not self.busy)
+        self.retry_btn.setEnabled(bool(item and item.get("retryable", True)) and not self.busy)
 
     def set_tags(self, tags):
         """제목 위 꼬리표 줄을 [(글, 꼬리표 색)] 로 다시 채움. 빈 목록이면 줄을 숨김."""
@@ -589,7 +589,8 @@ class WrongPage(QWidget):
         for widget in (self.back_btn, self.chip_row, self.list):
             widget.setEnabled(not busy)
         self.explain_btn.setEnabled(not busy and self.explainable)
-        self.retry_btn.setEnabled(not busy and self.selected() is not None)
+        item = self.selected()
+        self.retry_btn.setEnabled(bool(item and item.get("retryable", True)) and not busy)
 
     def fit_list(self):
         """사람이 칸을 옮기지 않아 기본 몫(SPLIT)이면 목록 카드를 지금 글자 크기의 LONG_LABEL 이 문항 줄에 다 들어가는 폭 이상으로 넓힘.

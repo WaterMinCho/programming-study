@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests.test_gui_ai import AI_FIXTURE, AiTest, visible_text
-from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtCore import QPoint, Qt, QUrl
 from PyQt6.QtGui import QImage, QInputMethodEvent, QPainter
 from PyQt6.QtWidgets import QApplication, QFrame, QLabel, QPushButton
 from aiprep import bank
@@ -805,6 +805,37 @@ class RealMockScreensTest(AiTest):
         patcher = mock.patch.object(bank, 'read_index', shown)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def test_archived_wrong_answers_open_their_code_step_and_yolo_section(self):
+        win = self.boot()
+        win.go_ai()
+        record = win.ai.record
+        record.append({"kind": "mock_submit", "scope": "mixed", "courses": ["intro", "app"],
+                       "mock": "m13", "try": 1, "score": 0,
+                       "fingerprint": "238afc88f8b72196acab5d95e00e336125623aa67416981927b83b860cb3c90a",
+                       "results": {"m13-13": "stuck", "m13-45": "blank"},
+                       "item_courses": {"m13-13": "intro", "m13-45": "app"}})
+        before = Path(record.path).read_bytes()
+        for course, cid in (("intro", "m13-13"), ("app", "m13-45")):
+            with self.subTest(course=course):
+                win.switch_ai_course(course)
+                win.show_wrong("ai", "ai")
+                page = win.wrong_page
+                self.assertEqual(cid, page.selected()["key"])
+                self.assertEqual(course == "app", page.retry_btn.isEnabled())
+                page.detail.anchorClicked.emit(QUrl("study-note"))
+                self.idle()
+                dialog = page.track.reference_dialog
+                self.assertTrue(dialog.isVisible())
+                if course == "app":
+                    self.assertIsInstance(dialog, CodeReferenceDialog)
+                    self.assertIn("보충 학습 · YOLO 검출 결과 읽기", visible_text(dialog))
+                else:
+                    step = next(s for s in win.ai.notes["i06"]["units"]["6b"]["steps"] if s["no"] == 3)
+                    self.assertEqual(step["title"], dialog.view.title.text())
+                dialog.close()
+                self.idle()
+                self.assertEqual(before, Path(record.path).read_bytes())
 
     def test_frame_note_opens_from_submitted_exam_without_changing_progress(self):
         win = self.boot((760, 480))
