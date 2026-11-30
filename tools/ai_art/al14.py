@@ -9,10 +9,10 @@ from tools.ai_art.al10 import (
 def patch_grid(s, x, y, pixel, first_row=False):
     # 같은 잎과 같은 크기의 사진에 분할선만 바꿔 그렸음.
     w, h = 288, 192
-    s.plate((x, y, x + w, y + h), "#eff6ed", RULE, 2, 2)
+    s.plate((x, y, x + w, y + h), "#f8fafc", RULE, 2, 2)
     leaf = [(45, 158), (61, 94), (130, 45), (235, 30), (221, 97), (151, 148), (78, 162)]
-    s.poly([(x + a, y + b) for a, b in leaf], "#82ac86")
-    s.path([(x + 40, y + 170), (x + 135, y + 105), (x + 220, y + 45)], "#386249", 4)
+    s.poly([(x + a, y + b) for a, b in leaf], "#d1fae5")
+    s.path([(x + 40, y + 170), (x + 135, y + 105), (x + 220, y + 45)], "#047857", 4)
     cell = 6 * pixel
     for dx in range(cell, w, cell):
         s.path([(x + dx, y), (x + dx, y + h)], INK, 3)
@@ -62,7 +62,7 @@ def batch(stage):
     for i, x in enumerate((74, 568)):
         box(s, (x, 132, x + 400, 312), PANEL)
         center(s, x + 200, 177, '사진 ' + ('A', 'B')[i], 36, INK, True)
-        for j, (name, color) in enumerate((('R', '#a33943'), ('G', '#226b47'), ('B', BLUE_D))):
+        for j, (name, color) in enumerate((('R', '#b91c1c'), ('G', '#047857'), ('B', BLUE_D))):
             xx = x + 59 + j * 99
             s.plate((xx, 219, xx + 82, 284), color, color, 8, 2)
             center(s, xx + 41, 252, name, 35, WHITE, True, True)

@@ -1752,37 +1752,37 @@
    "fn": "compare_weights"
   },
   "learn/al14/assets/a14a-1.png": {
-   "sha256": "7e8109b3f6ad3d1614c8bd3507fca1c7d281583e91218ffa80a6e4aabfecbeb8",
+   "sha256": "69a747ffd52a261a234d1201cef92c874c58a6aa999a0f1f9e48a6218e9e56c2",
    "script": "tools/ai_art/al14.py",
    "fn": "patch_count"
   },
   "learn/al14/assets/a14a-21.png": {
-   "sha256": "24402e04572c12e9ede31df51d19a1e8cc5d5e8b6920aa1b59055159fe3c9bc9",
+   "sha256": "89324b35b7f4c67d4494ce2a9b4e77e56a46a865f8400e99bf4b69bf00335c47",
    "script": "tools/ai_art/al14.py",
    "fn": "one_patch_row"
   },
   "learn/al14/assets/a14a-22.png": {
-   "sha256": "4de7d20b79aadabb171107a71657e214986184aa6d1312601bafa72c7b42f23c",
+   "sha256": "c7edf25daf1941dc149f9bcf593e4346722e36ecdcf896cc1935fb396c771fe0",
    "script": "tools/ai_art/al14.py",
    "fn": "patch_rows"
   },
   "learn/al14/assets/a14a-23.png": {
-   "sha256": "ea16b822cc1c89df7376720aad0548b0b66b494c73b78a4e9d2d792d716c09b9",
+   "sha256": "ef2bd779475949d3439a1976125333da1e26da28ca4e9715e0e1c6de41af7413",
    "script": "tools/ai_art/al14.py",
    "fn": "smaller_patches"
   },
   "learn/al14/assets/a14d-1.png": {
-   "sha256": "2e81263c2f68aa61243d61a9687b000643eece33b1f86cd7669a10a5c10d45bb",
+   "sha256": "1326f9d903fe72467e59d9a8c2a9ba1afdc7125c2dd8f76902de4adf69e0836a",
    "script": "tools/ai_art/al14.py",
    "fn": "rgb_batch"
   },
   "learn/al14/assets/a14d-21.png": {
-   "sha256": "edfe53180711b2fcfed47b6586c97c77b860ec80efaf766f349d993bc75104d2",
+   "sha256": "2bdbe15c97f63b29a5c489525caf316e84288299d8ed3af2033178a203d0ffa9",
    "script": "tools/ai_art/al14.py",
    "fn": "rgb_channels"
   },
   "learn/al14/assets/a14d-22.png": {
-   "sha256": "20d4decf29832bdc32d89ec411b616112153d9b98390b02fdc600f2228f809d5",
+   "sha256": "519436d0a43b00507a171d2a7671929ac30318395d7a181ceb277d2f25e1b429",
    "script": "tools/ai_art/al14.py",
    "fn": "batch_axes"
   },
