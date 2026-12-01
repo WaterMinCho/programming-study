@@ -12,17 +12,18 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-# 느린 모듈이 걸리는 시간(초). 2026-11-18 에 잰 값이고 묶음을 나눌 때 비율로만 씀. 표에 없는 모듈은 테스트 하나를 REST 초로 셈.
+# 느린 모듈이 걸리는 시간(초). 2026-12-02 에 모듈마다 따로 돌려 잰 값이고 묶음을 나눌 때 비율로만 씀. 표에 없는 모듈은 테스트 하나를 REST 초로 셈.
 # 테스트 수로만 나누면 느린 모듈이 한 묶음에 몰려 시간 제한에 닿음(958초와 551초였음). 한 러너에서 세 프로세스로 나누면 묶음마다 느려져 전체 시간이 늘었음
 # 로컬은 두 프로세스로 돌림. CI 는 묶음 셋을 러너 셋에서 하나씩 돌림(2026-12-01 에 두 묶음이 17분 제한에 여섯 번 닿음)
+# 2026-11-18 값으로 셋으로 나눴을 때는 한 묶음이 14~17분 걸려 다시 제한에 닿았음. 표를 새로 재서 고침
 CI_GROUPS = 3
-SLOW = {"tests.test_gui_ai": 142, "tests.test_gui_section_browser": 141, "tests.test_gui": 137,
-        "tests.test_gui_career_learning_path": 114, "tests.test_gui_web": 94, "tests.test_gui_ai_courses": 54,
-        "tests.test_gui_global_consistency": 46, "tests.test_gui_settings_menu": 45, "tests.test_gui_hub": 33,
-        "tests.test_gui_design_system": 30, "tests.test_gui_refresh": 30, "tests.test_gui_career_integration": 28,
-        "tests.test_gui_journey": 27, "tests.test_gui_ai_mixed_mock": 23, "tests.test_gui_career": 23,
-        "tests.test_gui_ai_mock": 21}
-REST = 0.7
+SLOW = {"tests.test_gui_ai": 134, "tests.test_gui": 130, "tests.test_gui_ai_courses": 85,
+        "tests.test_gui_journey": 81, "tests.test_gui_ai_mock": 70, "tests.test_gui_section_browser": 68,
+        "tests.test_gui_career_learning_path": 55, "tests.test_gui_ai_mock_tab": 48, "tests.test_gui_web": 45,
+        "tests.test_gui_hub": 32, "tests.test_gui_career_integration": 26, "tests.test_gui_ai_data": 24,
+        "tests.test_gui_global_consistency": 24, "tests.test_gui_ai_mixed_mock": 23, "tests.test_gui_career": 23,
+        "tests.test_gui_ai_mock_code": 22, "tests.test_gui_design_system": 22}
+REST = 0.6
 sys.path.insert(0, str(ROOT))
 
 
