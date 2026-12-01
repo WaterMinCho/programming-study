@@ -31,6 +31,21 @@ class IdentityTest(unittest.TestCase):
         with self.assertRaises(CollectionError):
             self.identity.summary(7)
 
+    def test_statistics_wait_for_long_periods_and_name_the_read_failure(self):
+        self.identity.save({"verified": True, "team": True, "token": "a" * 64})
+        offline = CollectionError("수집 서버에 연결하지 못했습니다. 데이터는 이 기기에 남아 있으니 다시 보내 주세요.", code="network")
+        with mock.patch("learning_data.identity.request", side_effect=offline) as get:
+            with self.assertRaises(CollectionError) as failure:
+                self.identity.summary(30)
+        self.assertEqual(20, get.call_args.kwargs["timeout"])
+        self.assertEqual("network", failure.exception.code)
+        self.assertEqual("수집 서버에서 통계를 받지 못했습니다. 잠시 뒤 [새로고침]을 눌러 주세요.", str(failure.exception))
+        refused = CollectionError("수집 서버가 요청을 받지 않았습니다. 상태 코드 403입니다.", status=403)
+        with mock.patch("learning_data.identity.request", side_effect=refused):
+            with self.assertRaises(CollectionError) as failure:
+                self.identity.summary(30)
+        self.assertIs(refused, failure.exception)
+
     def test_graded_response_validation_and_raw_only_server(self):
         self.identity.save({"verified": True, "team": True, "token": "a" * 64})
         rows = [{"at": "2026-11-13T12:00:00+09:00", "ai": 0, "python": 0} for _ in range(7)]
