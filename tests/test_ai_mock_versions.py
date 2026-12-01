@@ -266,6 +266,20 @@ class LoadVersionTest(unittest.TestCase):
         os.makedirs(self.folder)
         write_sealed(self.folder, self.files)
 
+    def test_archived_translation_changes_prose_only_for_the_named_item(self):
+        question = self.items[1]
+        original = question["stem"]
+        option_text = question["options"][0]["text"]
+        self.files[f"wording/{self.fingerprint}.json"] = json.dumps({
+            question["id"]: {original: "맞는 보기를 고르세요.", option_text: "바뀐 보기"},
+        })
+        write_sealed(self.folder, self.files)
+        _, items = mock.load_version(self.root, self.current, self.fingerprint)
+        self.assertEqual("맞는 보기를 고르세요.", items["m9-02"]["stem"])
+        self.assertEqual(question["options"], items["m9-02"]["options"])
+        self.assertEqual(self.items[0], items["m9-01"])
+        self.assertEqual(self.files, sealed_files(self.folder))
+
     def test_old_spec_values_rebuild_the_old_fingerprint(self):
         spec, items = mock.load_version(self.root, self.current, self.fingerprint)
         self.assertEqual(("test-old", 2, 120, "모의고사 새 이름"),
