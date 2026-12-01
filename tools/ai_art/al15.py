@@ -44,8 +44,8 @@ def lake_frame(stage):
                    "#047857" if kind == "G" else (RED_D if kind == "H" else INK), True)
     for a, b in zip(visited, visited[1:]):
         (ra, ca), (rb, cb) = divmod(a, 4), divmod(b, 4)
-        # 경로는 칸 오른쪽 위 구석을 지나 칸 번호와 S·H·G 글자를 가리지 않음
-        s.path([(x0 + ca * cell + 78, y0 + ra * cell + 22), (x0 + cb * cell + 78, y0 + rb * cell + 22)], PURPLE_D, 4)
+        # 경로는 칸 오른쪽 아래 구석을 지나 칸 번호와 S·H·G 글자를 가리지 않음
+        s.path([(x0 + ca * cell + 78, y0 + ra * cell + 78), (x0 + cb * cell + 78, y0 + rb * cell + 78)], PURPLE_D, 4)
     px = 540
     if stage == 0:
         left(s, px, 190, "지금 상태  0", 38, BLUE_D, True)
