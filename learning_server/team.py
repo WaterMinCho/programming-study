@@ -38,6 +38,7 @@ def initialize(db):
     db.execute("CREATE INDEX IF NOT EXISTS identity_installations_time ON identity_installations(first_seen)")
     initialize_events(db)
     initialize_attempts(db)
+    initialize_activity(db)
 
 
 def initialize_events(db):
@@ -94,8 +95,39 @@ def initialize_attempts(db):
         db.execute("CREATE TRIGGER team_attempts_%s AFTER %s ON events BEGIN %s END" % (action, action, body))
 
 
+def initialize_activity(db):
+    """기간 통계가 쓰는 값만 색인함. 통계를 낼 때 이벤트 본문을 다시 읽지 않음. 첫 이관과 이후 저장에 같은 질의를 사용함."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_activity'").fetchone():
+        return
+    # card·card_set·item_revision 은 본문에서 꺼낸 값을 형 변환 없이 대조하도록 열 형식을 두지 않음
+    db.execute("""CREATE TABLE team_activity (
+        participant TEXT, track TEXT, event_id TEXT, sequence INTEGER NOT NULL, kind TEXT NOT NULL,
+        card, has_card INTEGER, measured INTEGER, stem INTEGER, tags INTEGER, revision INTEGER, difficulty INTEGER,
+        input_event TEXT, card_set, item_revision,
+        PRIMARY KEY(participant,track,event_id)) WITHOUT ROWID""")
+    select = """SELECT participant,track,event_id,sequence,json_extract(payload,'$.kind'),json_extract(payload,'$.data.card'),
+            json_type(payload,'$.data.card')='text',
+            json_type(payload,'$.data.input_schema')='integer' AND json_extract(payload,'$.data.input_schema')=1,
+            json_type(payload,'$.item.stem')='text' AND trim(json_extract(payload,'$.item.stem'))!='',
+            json_type(payload,'$.item.tags')='array' AND EXISTS
+                (SELECT 1 FROM json_each(payload,'$.item.tags') WHERE type='text' AND trim(value)!=''),
+            length(json_extract(payload,'$.item_revision'))=64,
+            CASE WHEN track='python' AND json_type(payload,'$.item.difficulty') IS NULL
+                THEN json_type(payload,'$.item.level')='integer' AND json_extract(payload,'$.item.level') BETWEEN 1 AND 3
+                ELSE json_type(payload,'$.item.difficulty')='integer' AND json_extract(payload,'$.item.difficulty') BETWEEN 1 AND 3 END,
+            json_extract(payload,'$.data.input_event'),json_extract(payload,'$.data.set'),json_extract(payload,'$.item_revision')
+        FROM events WHERE json_valid(payload) AND json_extract(payload,'$.kind') IN
+            ('question_returned','mock_question_returned','python_input','ai_input','answer','mock_answer')"""
+    db.execute("INSERT INTO team_activity " + select)
+    add = ("INSERT INTO team_activity " + select +
+           " AND participant=new.participant AND track=new.track AND event_id=new.event_id;")
+    remove = "DELETE FROM team_activity WHERE participant=old.participant AND track=old.track AND event_id=old.event_id;"
+    for action, body in (("insert", add), ("delete", remove), ("update", remove + add)):
+        db.execute("CREATE TRIGGER team_activity_%s AFTER %s ON events BEGIN %s END" % (action, action, body))
+
+
 def activity_summary(db, start, step, size, end):
-    """선택 기간에 실제로 나타난 문항과 행동을 셈. 기존 원본과 색인은 읽기만 함."""
+    """선택 기간에 실제로 나타난 문항과 행동을 셈. 이벤트 본문은 읽지 않고 색인만 읽음."""
     begin = int(start.timestamp())
     slots = [{"at": (start + datetime.timedelta(seconds=n * step)).isoformat(), "python": 0, "ai": 0}
              for n in range(size)]
@@ -105,31 +137,16 @@ def activity_summary(db, start, step, size, end):
     metadata = dict(stem=0, concepts=0, revision=0, difficulty=0, ordered_timed=0, linked_input=0)
     first_measured = None
     rows = db.execute("""
-        SELECT t.at,t.track,json_extract(e.payload,'$.kind'),json_extract(e.payload,'$.data.card'),
-            json_type(e.payload,'$.data.card')='text',a.confirmed,
-            json_type(e.payload,'$.data.input_schema')='integer' AND json_extract(e.payload,'$.data.input_schema')=1,
-            json_type(e.payload,'$.item.stem')='text' AND trim(json_extract(e.payload,'$.item.stem'))!='',
-            json_type(e.payload,'$.item.tags')='array' AND EXISTS
-                (SELECT 1 FROM json_each(e.payload,'$.item.tags') WHERE type='text' AND trim(value)!=''),
-            length(json_extract(e.payload,'$.item_revision'))=64,
-            CASE WHEN t.track='python' AND json_type(e.payload,'$.item.difficulty') IS NULL
-                THEN json_type(e.payload,'$.item.level')='integer' AND json_extract(e.payload,'$.item.level') BETWEEN 1 AND 3
-                ELSE json_type(e.payload,'$.item.difficulty')='integer' AND json_extract(e.payload,'$.item.difficulty') BETWEEN 1 AND 3 END,
-            e.sequence>0,
+        SELECT t.at,t.track,v.kind,v.card,v.has_card,a.confirmed,v.measured,v.stem,v.tags,v.revision,v.difficulty,v.sequence>0,
             CASE WHEN a.confirmed=1 AND t.track='python' THEN EXISTS (
-                SELECT 1 FROM events i JOIN team_events it USING(participant,track,event_id)
-                WHERE i.participant=e.participant AND i.track=e.track
-                    AND i.event_id=json_extract(e.payload,'$.data.input_event') AND i.sequence<e.sequence
-                    AND it.synthetic=0 AND it.at<=t.at AND json_valid(i.payload)
-                    AND json_extract(i.payload,'$.kind')='python_input'
-                    AND json_extract(i.payload,'$.data.card')=json_extract(e.payload,'$.data.card')
-                    AND json_extract(i.payload,'$.data.set')=json_extract(e.payload,'$.data.set')
-                    AND json_extract(i.payload,'$.item_revision')=json_extract(e.payload,'$.item_revision')) END
-        FROM team_events t JOIN events e USING(participant,track,event_id)
+                SELECT 1 FROM team_activity i JOIN team_events it USING(participant,track,event_id)
+                WHERE i.participant=v.participant AND i.track=v.track
+                    AND i.event_id=v.input_event AND i.sequence<v.sequence
+                    AND it.synthetic=0 AND it.at<=t.at AND i.kind='python_input'
+                    AND i.card=v.card AND i.card_set=v.card_set AND i.item_revision=v.item_revision) END
+        FROM team_events t JOIN team_activity v USING(participant,track,event_id)
         LEFT JOIN team_attempts a USING(participant,track,event_id)
-        WHERE t.synthetic=0 AND t.at>=? AND t.at<? AND json_valid(e.payload)
-            AND json_extract(e.payload,'$.kind') IN
-                ('question_returned','mock_question_returned','python_input','ai_input','answer','mock_answer')
+        WHERE t.synthetic=0 AND t.at>=? AND t.at<?
         ORDER BY t.at""", (begin, end))
     for at, track, kind, card, has_card, graded, measured, stem, tags, revision, difficulty, ordered, linked in rows:
         if track not in ("python", "ai"):
