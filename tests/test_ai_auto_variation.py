@@ -232,6 +232,26 @@ class AutoVariationTest(Base):
         self.assertEqual({'values': ['zero_g']}, resumed.draft)
         self.assertEqual('pass', resumed.answer(['zero_grad'], 2, True)['result'])
 
+    def test_pre_edit_applied_practice_resumes_when_only_the_card_wording_changed(self):
+        """응용 과정에는 코딩 실습 뼈대의 이전 문구도 등록돼 있음. 카드 문구만 바뀐 묶음은 지금 뼈대로 저장됐으므로 카드만 이전 문구로 대조해 이어 엶."""
+        sess = self.session('app')
+        legacy = self.session('app')
+        self.assertTrue(sess.items['apc']['resume_wording']['skeletons'])
+        cid = 'a01-b03'
+        previous = sess.items['a01']['resume_wording']['cards'][cid]
+        self.assertNotEqual(previous, sess.cards[cid])
+        with mock.patch.dict(legacy.cards, {cid: previous}):
+            old = service.PracticeSet(legacy, 'previous', 'unit', [cid], 7, lesson='a01', unit=sess.cards[cid]['unit'])
+            original = old.current()['stem']
+            old.draft = {'values': ['초안']}
+            saved = old.snapshot()
+        resumed = service.PracticeSet.restore(sess, saved)
+        self.assertEqual(original, resumed.current()['stem'])
+        self.assertEqual({'values': ['초안']}, resumed.draft)
+        changed = dict(saved, fingerprint='0' * 64)
+        with self.assertRaises(ValueError):
+            service.PracticeSet.restore(sess, changed)
+
     def test_next_unit_prefers_unseen_pytorch_variant_for_scheduled_review(self):
         for seen, expected in ((False, 'i01-c103'), (True, 'i01-c04')):
             with self.subTest(seen=seen):
