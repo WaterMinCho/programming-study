@@ -1,4 +1,4 @@
-"""기존 화면 검사 모듈을 두 프로세스에 나누고 모든 결과를 합침."""
+"""기존 화면 검사 모듈을 묶음으로 나눠 프로세스마다 돌리고 모든 결과를 합침."""
 import argparse
 from collections import Counter
 import faulthandler
@@ -13,7 +13,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 # 느린 모듈이 걸리는 시간(초). 2026-11-18 에 잰 값이고 묶음을 나눌 때 비율로만 씀. 표에 없는 모듈은 테스트 하나를 REST 초로 셈.
-# 테스트 수로만 나누면 느린 모듈이 한 묶음에 몰려 시간 제한에 닿음(958초와 551초였음). 세 프로세스로 나누면 GitHub 러너에서 묶음마다 느려져 전체 시간이 늘었음
+# 테스트 수로만 나누면 느린 모듈이 한 묶음에 몰려 시간 제한에 닿음(958초와 551초였음). 한 러너에서 세 프로세스로 나누면 묶음마다 느려져 전체 시간이 늘었음
+# 로컬은 두 프로세스로 돌림. CI 는 묶음 셋을 러너 셋에서 하나씩 돌림(2026-12-01 에 두 묶음이 17분 제한에 여섯 번 닿음)
+CI_GROUPS = 3
 SLOW = {"tests.test_gui_ai": 142, "tests.test_gui_section_browser": 141, "tests.test_gui": 137,
         "tests.test_gui_career_learning_path": 114, "tests.test_gui_web": 94, "tests.test_gui_ai_courses": 54,
         "tests.test_gui_global_consistency": 46, "tests.test_gui_settings_menu": 45, "tests.test_gui_hub": 33,
@@ -32,16 +34,16 @@ def case_ids(suite):
             yield item.id()
 
 
-def groups():
+def groups(parts=2):
     modules = ["tests." + path.stem for path in sorted((ROOT / "tests").glob("test_gui*.py"))]
     counted = [(name, unittest.defaultTestLoader.loadTestsFromName(name).countTestCases()) for name in modules]
     discovered = unittest.defaultTestLoader.discover(str(ROOT / "tests"), pattern="test_gui*.py", top_level_dir=str(ROOT))
     planned = unittest.defaultTestLoader.loadTestsFromNames(modules)
     if Counter(case_ids(discovered)) != Counter(case_ids(planned)):
         raise RuntimeError("화면 검사 목록에 누락이나 중복이 있습니다.")
-    batches, sizes, loads = [[], []], [0, 0], [0.0, 0.0]
+    batches, sizes, loads = [[] for _ in range(parts)], [0] * parts, [0.0] * parts
     for name, count in sorted(counted, key=lambda item: (-SLOW.get(item[0], item[1] * REST), item[0])):
-        target = min(range(2), key=lambda index: loads[index])
+        target = min(range(parts), key=lambda index: loads[index])
         batches[target].append(name)
         sizes[target] += count
         loads[target] += SLOW.get(name, count * REST)
@@ -109,7 +111,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--worker", nargs="+")
-    parser.add_argument("--group", type=int, choices=(1, 2), help="모든 화면 검사 중 지정한 묶음만 실행함")
+    parser.add_argument("--group", type=int, choices=range(1, CI_GROUPS + 1), help="모든 화면 검사를 %d묶음으로 나눈 것 가운데 지정한 묶음만 실행함" % CI_GROUPS)
     parser.add_argument("--scale", type=float, default=1, help="화면 배율. 1.5 를 주면 QT_SCALE_FACTOR=1.5 와 1200×1200 가상 화면으로 돌림")
     parser.add_argument("names", nargs="*", help="돌릴 검사 이름(모듈·클래스·함수). 주지 않으면 화면 검사 전체를 돌림")
     args = parser.parse_args()
@@ -122,7 +124,7 @@ def main():
     if args.names:
         print(json.dumps({"groups": [args.names]}, ensure_ascii=False), flush=True)
         return 0 if args.plan else run([args.names], scale=args.scale)
-    batches, sizes = groups()
+    batches, sizes = groups(CI_GROUPS if args.group else 2)
     if args.group:
         batches = [batches[args.group - 1]]
         sizes = [sizes[args.group - 1]]
