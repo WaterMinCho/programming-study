@@ -22,7 +22,7 @@
   "comparison"
  ],
  "time_basis": "60분 동안 개론과 응용의 모든 차시를 빈칸과 객관식으로 점검합니다.",
- "count": 34,
+ "count": 36,
  "blueprint": {
   "i01": 1,
   "i02": 1,
@@ -54,13 +54,14 @@
   "a11": 1,
   "a12": 2,
   "a13": 2,
-  "a14": 2
+  "a14": 2,
+  "a15": 2
  },
  "course_counts": {
   "intro": 17,
-  "app": 17
+  "app": 19
  },
- "blueprint_revision": "workbook-m19-v2",
+ "blueprint_revision": "workbook-m19-v3",
  "retired_items": [
   "m19-01",
   "m19-02",
@@ -152,6 +153,7 @@
   "589cfa2c5154539c713b42e95f52b3e3257600d210c7f210f9183265b3fe57d1",
   "6f99548f95a1539ed7feeae62650bcdee2b0bacdd14a2d8d93795cd7c136f207",
   "336c453599e2ce800e3bf48abd29d0be166c0cf6776b1b48ac7f011680c02bca",
-  "336e4d1e656f7bc074d5991afa6feafd796ba008d4a72100800c33993b34034f"
+  "336e4d1e656f7bc074d5991afa6feafd796ba008d4a72100800c33993b34034f",
+  "2fcb961cfe50b2aa5b3fb4d7f0ab472c151a63ef7a4e8023b539cac3c7e21e2d"
  ]
 }

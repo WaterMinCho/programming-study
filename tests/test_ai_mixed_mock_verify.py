@@ -37,6 +37,22 @@ class CourseworkValidationTest(unittest.TestCase):
                 self.assertIn(new, mixed_mock.WORKBOOK_REVISIONS)
                 self.assertEqual(mixed_mock.CONTRACTS[old], mixed_mock.CONTRACTS[new])
 
+    def test_lesson15_workbooks_keep_their_lesson_allocations(self):
+        for mid, version, count in (("m19", "v3", 36), ("m20", "v2", 34), ("m21", "v1", 33)):
+            revision = f"workbook-{mid}-{version}"
+            with self.subTest(revision=revision):
+                self.assertIn(revision, mixed_mock.WORKBOOK_REVISIONS)
+                contract = mixed_mock.CONTRACTS[revision]
+                allocation = verify_ai._mixed_blueprint({"blueprint_revision": revision})
+                self.assertEqual(mixed_mock.expected_lessons(contract), set(allocation))
+                self.assertEqual((15, count, 60), (contract["app_through"], contract["count"], contract["minutes"]))
+                self.assertEqual(2, allocation["a15"])
+                if mid == "m21":
+                    self.assertEqual({1}, {n for lid, n in allocation.items() if lid != "a15"})
+                else:
+                    old = verify_ai._mixed_blueprint({"blueprint_revision": f"workbook-{mid}-v{int(version[1:]) - 1}"})
+                    self.assertEqual(dict(old, a15=2), allocation)
+
     def test_lesson14_workbooks_keep_their_lesson_allocations(self):
         for mid, version, count in (("m18", "v2", 36), ("m19", "v2", 34), ("m20", "v1", 32)):
             revision = f"workbook-{mid}-{version}"
