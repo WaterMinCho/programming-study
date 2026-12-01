@@ -1353,3 +1353,60 @@ def patch_starts(height, width, size):
 ```ai-memo
 [{"q":"바로 아래 패치의 시작 행은 얼마나 커지나요?","a":"패치 한 변의 길이만큼 커집니다.","cards":["apc-k018"]},{"q":"사진의 너비가 8이고 패치의 너비가 4라면 시작 열은 무엇인가요?","a":"0과 4입니다. 8번 열은 사진의 범위를 벗어납니다.","cards":["apc-k019"]},{"q":"행과 열을 리스트 원소 하나로 저장하려면 어떻게 하나요?","a":"행을 먼저, 열을 다음에 적은 튜플을 만들어 리스트에 추가합니다.","cards":["apc-p014"]}]
 ```
+
+## Q 표의 한 칸 고치기
+
+### 먼저 풀어 보기
+<!-- facts: FA18-1501 -->
+
+```ai-guess
+{"id":"g1","q":"에이전트가 목표에 닿아 보상 1을 받고 에피소드가 끝났습니다. 할인율이 0.9이고 다음 상태의 Q값 가운데 가장 큰 값이 0.5라면 이 스텝의 목표값은 얼마일까요?","options":["1","1.45"],"answer":0,"reveal_step":2,"cards":["apc-p015"]}
+```
+
+### 끝난 스텝과 이어지는 스텝의 목표 비교하기
+<!-- facts: FA18-1501 FA18-1502 -->
+
+에피소드가 이어지는 스텝의 목표는 받은 보상에 할인율 × 다음 상태의 최대 Q값을 더한 값입니다. 할인율이 0.9이면 보상 1과 최대 Q값 0.5로 1 + 0.9 × 0.5 = 1.45가 됩니다. 그 스텝에서 에피소드가 끝났다면 이어질 상태가 없으므로 보상 1만 목표로 씁니다.
+
+목표를 정한 뒤에는 목표와 지금 값의 차이에 학습률을 곱한 만큼만 지금 값에 더합니다. 지금 값이 0.2이고 학습률이 0.5이면 끝난 스텝의 새 값은 0.2 + 0.5 × (1 − 0.2) = 0.6입니다.
+
+```ai-reveal
+{"guess":"g1"}
+```
+
+### 경험 한 개로 Q값 고치기
+<!-- facts: FA18-1501 FA18-1502 -->
+
+프로젝트의 `ai/learn/al18/q_update_practice.py`를 열고 `update_q(table, state, action, reward, next_state, done, alpha, gamma)`의 본문을 작성하세요. `table`은 상태마다 행동별 Q값을 담은 리스트의 리스트입니다. `table[state][action]` 한 칸만 고치고 고친 값을 반환하세요.
+
+`done`이 True면 목표는 `reward`이고, 아니면 `reward`에 `gamma`와 다음 상태 Q값의 최댓값을 곱해 더합니다. numpy 없이 기본 Python의 `max`로 풀 수 있습니다.
+
+작성한 함수를 검사하려면 프로젝트 맨 위 폴더에서 다음 명령을 실행하세요.
+
+```text
+python3 ai/learn/al18/q_update_practice.py
+```
+
+### 목표를 정하고 차이만큼 고치는 풀이
+<!-- facts: FA18-1501 FA18-1502 -->
+
+<!-- skel: S115 표준형 -->
+```python
+def update_q(table, state, action, reward, next_state, done, alpha, gamma):
+    current = table[state][action]
+    if done:
+        target = reward
+    else:
+        target = reward + gamma * max(table[next_state])
+    table[state][action] = current + alpha * (target - current)
+    return table[state][action]
+```
+
+고칠 칸의 지금 값을 `current`에 꺼내 둔 뒤 `if` 문에서 끝난 스텝인지에 따라 목표를 정합니다. 목표와 지금 값의 차이에 `alpha`를 곱해 더한 값으로 그 칸을 바꿉니다. 다른 상태와 다른 행동의 칸은 바뀌지 않습니다.
+
+### 외울 것 떠올리기
+<!-- facts: FA18-1501 FA18-1502 -->
+
+```ai-memo
+[{"q":"에피소드가 이어지는 스텝의 목표에서 다음 상태의 어떤 값을 쓰나요?","a":"다음 상태의 행동별 Q값 가운데 가장 큰 값을 할인해 보상에 더합니다.","cards":["apc-k020"]},{"q":"Q값을 고칠 때 학습률을 곱하는 대상은 무엇인가요?","a":"목표에서 지금 값을 뺀 차이입니다.","cards":["apc-k021"]},{"q":"done이 True인 스텝의 목표는 무엇인가요?","a":"그 스텝에서 받은 보상을 목표로 씁니다.","cards":["apc-p015"]}]
+```

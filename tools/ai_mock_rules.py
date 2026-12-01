@@ -24,7 +24,7 @@ LESSON_SCORES = {
     "a01": (44, 8, 2, 3, 3), "a02": (41, 6, 1, 2, 1), "a03": (57, 7, 2, 3, 1), "a04": (44, 7, 1, 1, 0),
     "a05": (36, 5, 2, 3, 1), "a06": (39, 6, 1, 2, 0), "a07": (44, 7, 1, 2, 0), "a08": (39, 6, 1, 2, 0),
     "a09": (36, 6, 1, 2, 0), "a10": (36, 6, 2, 3, 0), "a11": (30, 6, 2, 2, 2), "a12": (24, 6, 2, 2, 0),
-    "a13": (24, 6, 2, 2, 0), "a14": (24, 6, 2, 2, 0),
+    "a13": (24, 6, 2, 2, 0), "a14": (24, 6, 2, 2, 0), "a15": (28, 7, 2, 2, 0),
 }
 # 출제할 때 정한 차시별 문항 수와 공개한 회차의 기존 배분을 보관함.
 # 차시 추가나 배점 변경 뒤에도 등록한 배분을 그대로 씀.
@@ -68,6 +68,12 @@ PINNED_BLUEPRINTS["all34-applied14-v1"] = {**PINNED_BLUEPRINTS["all32-applied13-
 PINNED_BLUEPRINTS["all32-applied14-v1"] = {
     **{f"i{n:02d}": 1 for n in range(1, 18)},
     **{f"a{n:02d}": 1 for n in range(1, 15)}, "a14": 2,
+}
+PINNED_BLUEPRINTS["all36-applied15-v1"] = {**PINNED_BLUEPRINTS["all34-applied14-v1"], "a15": 2}
+PINNED_BLUEPRINTS["all34-applied15-v1"] = {**PINNED_BLUEPRINTS["all32-applied14-v1"], "a15": 2}
+PINNED_BLUEPRINTS["all33-applied15-v1"] = {
+    **{f"i{n:02d}": 1 for n in range(1, 18)},
+    **{f"a{n:02d}": 1 for n in range(1, 16)}, "a15": 2,
 }
 for revision, previous in mixed_mock.COURSEWORK_REVISIONS.items():
     PINNED_BLUEPRINTS[revision] = PINNED_BLUEPRINTS[previous]

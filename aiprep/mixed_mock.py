@@ -35,6 +35,9 @@ CONTRACTS = {"mixed32-blueprint-v1": _MIXED32, "mixed32-transfer-v1": _MIXED32, 
              "all36-applied14-v1": {"count": 36, "minutes": 60, "course_counts": {"intro": 17, "app": 19}, "all_lessons": True, "app_through": 14},
              "all34-applied14-v1": {"count": 34, "minutes": 60, "course_counts": {"intro": 17, "app": 17}, "all_lessons": True, "app_through": 14},
              "all32-applied14-v1": {"count": 32, "minutes": 60, "course_counts": {"intro": 17, "app": 15}, "all_lessons": True, "app_through": 14},
+             "all36-applied15-v1": {"count": 36, "minutes": 60, "course_counts": {"intro": 17, "app": 19}, "all_lessons": True, "app_through": 15},
+             "all34-applied15-v1": {"count": 34, "minutes": 60, "course_counts": {"intro": 17, "app": 17}, "all_lessons": True, "app_through": 15},
+             "all33-applied15-v1": {"count": 33, "minutes": 60, "course_counts": {"intro": 17, "app": 16}, "all_lessons": True, "app_through": 15},
 }
 
 # 기초 회차도 이전과 같은 차시 범위와 시간을 사용함.
@@ -54,6 +57,9 @@ WORKBOOK_REVISIONS = {revision.replace("coursework-", "workbook-", 1): contract
 WORKBOOK_REVISIONS.update({"workbook-m18-v2": "all36-applied14-v1",
                            "workbook-m19-v2": "all34-applied14-v1",
                            "workbook-m20-v1": "all32-applied14-v1"})
+WORKBOOK_REVISIONS.update({"workbook-m19-v3": "all36-applied15-v1",
+                           "workbook-m20-v2": "all34-applied15-v1",
+                           "workbook-m21-v1": "all33-applied15-v1"})
 COURSEWORK_REVISIONS.update(WORKBOOK_REVISIONS)
 for revision, previous in COURSEWORK_REVISIONS.items():
     CONTRACTS[revision] = CONTRACTS[previous]

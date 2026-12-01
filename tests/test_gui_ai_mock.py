@@ -873,7 +873,7 @@ class RealMockScreensTest(AiTest):
         win = self.boot((760, 480))
         for mid, count, minutes in (
                 ('m14', 56, 120), ('m15', 57, 120), ('m16', 37, 60), ('m17', 48, 90),
-                ('m18', 36, 60), ('m19', 34, 60), ('m20', 32, 60)):
+                ('m18', 36, 60), ('m19', 36, 60), ('m20', 34, 60), ('m21', 33, 60)):
             with self.subTest(mid=mid):
                 self.assertTrue(win.open_ai_mock(mid))
                 page = win.ai_mock
@@ -882,12 +882,14 @@ class RealMockScreensTest(AiTest):
                 self.assertIn('%d분은 이 회차의 연습 시간입니다' % minutes, page.clock_note.text.text())
                 self.assertEqual(count, sum(int(row.end.text()[:-2]) for row in page.lesson_counts.rows))
                 applied_12 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 12차시']
-                self.assertEqual(['1문항'] if mid == 'm20' else ['2문항'], applied_12)
+                self.assertEqual(['1문항'] if mid in ('m20', 'm21') else ['2문항'], applied_12)
                 applied_13 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 13차시']
-                expected_13 = {'m17': ['2문항'], 'm18': ['2문항'], 'm19': ['2문항'], 'm20': ['1문항']}
+                expected_13 = {'m17': ['2문항'], 'm18': ['2문항'], 'm19': ['2문항'], 'm20': ['1문항'], 'm21': ['1문항']}
                 self.assertEqual(expected_13.get(mid, []), applied_13)
                 applied_14 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 14차시']
-                self.assertEqual(['2문항'] if mid in ('m18', 'm19', 'm20') else [], applied_14)
+                self.assertEqual(['2문항'] if mid in ('m18', 'm19', 'm20') else ['1문항'] if mid == 'm21' else [], applied_14)
+                applied_15 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 15차시']
+                self.assertEqual(['2문항'] if mid in ('m19', 'm20', 'm21') else [], applied_15)
                 self.assertIsNone(page.exam)
 
     def test_ready_tables_add_up_and_empty_m11_result_marks_every_lesson(self):

@@ -11,7 +11,7 @@
  "time_basis": "60분 동안 각 차시에서 배운 내용을 짧은 계산과 단일 선택 문제로 확인합니다.",
  "id": "m20",
  "title": "모의고사 10회",
- "count": 32,
+ "count": 34,
  "minutes": 60,
  "range": [
   1,
@@ -25,7 +25,7 @@
  ],
  "course_counts": {
   "intro": 17,
-  "app": 15
+  "app": 17
  },
  "blueprint": {
   "i01": 1,
@@ -58,9 +58,10 @@
   "a11": 1,
   "a12": 1,
   "a13": 1,
-  "a14": 2
+  "a14": 2,
+  "a15": 2
  },
- "blueprint_revision": "workbook-m20-v1",
+ "blueprint_revision": "workbook-m20-v2",
  "retired_items": [
   "m20-05",
   "m20-06",
@@ -99,6 +100,7 @@
  "resume_wording": [
   "ec1611f8589250bd31216d374f732fb6fefc08dbb8ed9ee8b505b318bc46cb15",
   "a2744d99af9ed6e69cf8d212ac834450b3840f23f2662e0e111a661bdd092db8",
-  "01a8844bdc7a617fd72c2e34cd12f6bbdbaa209d5ca7c7c3bedbc56ec4f5753e"
+  "01a8844bdc7a617fd72c2e34cd12f6bbdbaa209d5ca7c7c3bedbc56ec4f5753e",
+  "bce280a3a787cc6fbbc0d5f912ffbd98b8a2b8480403f77547e96fa8c9059019"
  ]
 }
