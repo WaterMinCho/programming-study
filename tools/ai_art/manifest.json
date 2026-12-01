@@ -1812,7 +1812,7 @@
    "fn": "label_lookup"
   },
   "learn/al15/assets/a15a-1.gif": {
-   "sha256": "125a3237741b25da6ddfb9e892d95169285de5096f923004e9bceaebe4157843",
+   "sha256": "de5ac226fac49b6f5d59627ddcaebf8b4cd47fdb63fb957650cc3b71488a617d",
    "script": "tools/ai_art/al15.py",
    "fn": "lake_walk"
   },
