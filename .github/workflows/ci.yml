@@ -136,7 +136,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2]
+        group: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -162,7 +162,7 @@ jobs:
     if: always() && needs.scope.outputs.gui == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: 두 묶음의 결과 확인
+      - name: 세 묶음의 결과 확인
         env:
           GUI_RESULT: ${{ needs.gui_parts.result }}
         run: test "$GUI_RESULT" = success
