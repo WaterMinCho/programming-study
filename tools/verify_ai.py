@@ -2355,6 +2355,10 @@ def check_mock(v, bank_dir, mock, ids, sources=None):
             _mock_code(v, label, item)
             for where, text, markdown in card_texts(card):
                 v.style(label, where, text, markdown)
+                if where.endswith((":stem", ":explain", " why")) and isinstance(text, str):
+                    prose = "\n".join(check_style.prose_lines(text))
+                    if re.search("[一-鿿]{2,}", prose) and not re.search("[가-힣]", prose):
+                        v.fail(label, 12, "%s의 한국어 지문 또는 해설을 확인하세요." % where)
         items.append(item)
     if numbered:
         v.note(label, "걸린 숨은 테스트의 입력과 기대값은 출제자 컴퓨터에서 python tools/verify_ai.py %s --show-hidden-tests 로 "
