@@ -128,6 +128,26 @@
    "what": "a15g · Schulman et al., Proximal Policy Optimization Algorithms 3절 클리핑한 목적함수",
    "url": "https://arxiv.org/abs/1707.06347",
    "checked": "2026-12-01"
+  },
+  {
+   "what": "a15g · 실습 04 셀 19 · 보상에서 할인 리턴을 구하고 에피소드 안에서 표준화하기",
+   "url": "https://colab.research.google.com/drive/1q82AZfShvrbGxHQ5_lUMkbeozoewaBO7#scrollTo=3zcJnKMPxIeh",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "a15g · 실습 04 셀 22 · 선택한 행동의 로그 확률과 표준화한 리턴으로 정책 손실 계산하기",
+   "url": "https://colab.research.google.com/drive/1q82AZfShvrbGxHQ5_lUMkbeozoewaBO7#scrollTo=2JIL9VNrxIei",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "a15g · 보충 실습 05 셀 19 · 어드밴티지가 양수일 때 확률 비율에 따른 목적값 그래프",
+   "url": "https://colab.research.google.com/drive/1GlzLr8VqB3mMdgAqya8-1_bRfTWXy4BC#scrollTo=4Vs-pxpKxOBC",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "a15g · 보충 실습 05 셀 22 · 새 정책과 이전 정책의 로그 확률로 비율을 구하고 두 항 중 작은 값 선택하기",
+   "url": "https://colab.research.google.com/drive/1GlzLr8VqB3mMdgAqya8-1_bRfTWXy4BC#scrollTo=08MKgD_gxOBN",
+   "checked": "2026-12-02"
   }
  ],
  "units": {

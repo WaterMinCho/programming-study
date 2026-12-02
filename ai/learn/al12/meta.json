@@ -29,64 +29,59 @@
    "checked": "2026-11-29"
   },
   {
-   "what": "실습 02 셀 5 · 버스 사진 검출에 쓸 YOLOv8s 가중치",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=xZvaIPrC0c4l",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 5 · 버스 사진 검출용 YOLOv8s 가중치",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=ZshjdU4LMeiH",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 8 · 신뢰도 기준 0.25로 사진 검출",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=RMm1YJus1Au0",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 8 · 점수 기준 0.25로 사진 검출",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=UucvZIMKM5ZX",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 18 · XML 상자를 YOLO 라벨로 바꾸는 함수와 정규화 계산식",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=sHKqiTQu6MsK",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 17 · XML 상자의 중심·너비·높이를 구하고 사진 크기로 나누는 함수",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=rBynW1P8XHmZ",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 20 · 짝을 찾기 전에 PNG·JPG 이미지 목록 만들기",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=KgCnDwHo7LlC",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 19 · PNG·JPG 사진과 이름이 같은 XML 파일 찾기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=pI2WeU8Iad1T",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 21 · 이미지와 같은 이름의 XML 파일 찾기",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=5tfSSSk77LoS",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 20 · 사진 크기를 읽어 좌표를 변환하고 라벨이 있는 쌍만 모으기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=ILM-f5LIcfwi",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 23 · 이미지 크기를 읽어 좌표 변환 함수 호출",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=6BkT_3YF92En",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 21 · 자료를 섞어 학습·검증·테스트로 나누기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=R_q1NXnyc1Qx",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 25 · 변환한 자료를 학습·검증·테스트로 나누기",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=iaefw3k-AH6d",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 22 · 각 분할의 사진을 복사하고 TXT 라벨 저장하기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=Z8Chi-IxdKio",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 27 · 분할별로 사진과 TXT 라벨 저장",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=v12QJTRJCim9",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 23 · data.yaml에 분할 경로와 클래스 이름 쓰기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=Y95ftWVxeAX4",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 28 · 데이터 설정 파일에 경로와 클래스 이름 쓰기",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=QbxE5FI2Dtdb",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 25 · YOLOv8n으로 안전모 검출 학습하기. 저장된 출력에서 세 손실 열 확인",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=h0md0JMJhJSr",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 31 · YOLOv8n 가중치를 불러와 안전모 데이터로 학습",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=ThftK2HMGtS8",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 27 · 학습 가중치와 클래스 이름 확인",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=c--_OHbtmC65",
+   "checked": "2026-12-02"
   },
   {
-   "what": "실습 02 셀 32 · 검출 학습의 세 손실 항목 설명",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=98WJ1EbxHhMU",
-   "checked": "2026-11-30"
-  },
-  {
-   "what": "실습 02 셀 34 · 데이터 설정의 클래스 이름과 학습 가중치 경로 확인",
-   "url": "https://colab.research.google.com/drive/1WMj9brW4OuiBEq_Mjqz5w4H88BoCJoTz#scrollTo=y-9knHJGJ50b",
-   "checked": "2026-11-30"
+   "what": "실습 02 셀 29 · 검증 결과를 확인하고 CSV에서 위치 손실과 클래스 손실 그리기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=gleaUsPVvlk7",
+   "checked": "2026-12-02"
   },
   {
    "what": "보충 실습 3_1의 사진 표시와 TXT 라벨 읽기(0부터 센 셀 7~9, 12)",
