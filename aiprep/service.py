@@ -2306,8 +2306,9 @@ class PracticeSet(object):
         self.card, self.draft = None, {}
         self.fill = None  # 오늘 마친 문항을 빼거나 채운 수 {"done", "skipped"}. start_set 이 정함
 
-    def fingerprint(self, previous_refs=False, skeletons=None, previous_wording=False):
-        """묶음 전체를 대조함. 등록한 이전 출처·문구나 뼈대 목록은 예전 묶음을 복원할 때만 씀."""
+    def fingerprint(self, previous_refs=False, skeletons=None, previous_wording=False, previous_skeleton_wording=None):
+        """묶음 전체를 대조함. 등록한 이전 출처·문구나 뼈대 목록은 예전 묶음을 복원할 때만 씀.
+        카드 문구와 뼈대 문구는 따로 바뀌므로 이전 문구도 따로 고름. previous_skeleton_wording 을 주지 않으면 previous_wording 을 따름."""
         def generator(value):
             if not isinstance(value, gen.GenSpec):
                 raise TypeError(type(value).__name__)
@@ -2336,6 +2337,7 @@ class PracticeSet(object):
                 order = old.get("order", {}).get(card["id"], earlier["order"])
                 cards.append(dict(earlier, order=order))
             content["cards"] = cards
+        if previous_wording if previous_skeleton_wording is None else previous_skeleton_wording:
             for group in self.sess.patterns:
                 old = self.sess.items.get(group, {}).get("resume_wording", {}).get("skeletons", {})
                 for sid in content["skeletons"].keys() & old.keys():
@@ -2385,9 +2387,10 @@ class PracticeSet(object):
         fingerprint = saved["fingerprint"]
         if fingerprint not in (result.fingerprint(), result.fingerprint(previous_refs=True)):
             candidates = [sess.skeletons, *sess.previous_skeletons(saved.get("skeleton_ids")), sess.legacy_skeletons()]
-            if not any(fingerprint == result.fingerprint(previous_refs=refs, skeletons=previous, previous_wording=wording)
+            if not any(fingerprint == result.fingerprint(previous_refs=refs, skeletons=previous, previous_wording=wording,
+                                                         previous_skeleton_wording=skeleton_wording)
                        for previous in candidates if previous is not None
-                       for wording in (False, True) for refs in (False, True)):
+                       for wording in (False, True) for skeleton_wording in (False, True) for refs in (False, True)):
                 raise ValueError("문항이 바뀐 묶음")
         result.before_due = {k: datetime.date.fromisoformat(d) if d else None for k, d in saved["before_due"].items()}
         result.sure_before = set(saved["sure_before"])
