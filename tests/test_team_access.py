@@ -213,6 +213,57 @@ class AccessTest(unittest.TestCase):
         with self.database.connect() as db:
             self.assertEqual(before, db.execute("SELECT * FROM events ORDER BY rowid").fetchall())
 
+    def test_period_activity_reads_only_the_index_and_follows_late_changed_and_deleted_events(self):
+        """기간 통계는 이벤트 본문을 다시 읽지 않음. 입력이 채점보다 늦게 저장돼도 연결을 세고, 고치거나 지운 이벤트는 통계에서도 바뀜."""
+        from learning_server.team import activity_summary
+        now = datetime.datetime(2026, 11, 13, 12, tzinfo=KST)
+        revision = "a" * 64
+
+        def event(kind, card="q", **data):
+            return json.dumps(dict(at=now.replace(hour=9).isoformat(), kind=kind, data=dict(card=card, set="s", **data),
+                                   item={"level": 2}, item_revision=revision))
+
+        def store(sql, *values):
+            with self.database.connect() as db:
+                db.execute(sql, values)
+
+        def summary():
+            with self.database.connect() as db:
+                db.set_authorizer(lambda action, table, *_: sqlite3.SQLITE_DENY
+                                  if action == sqlite3.SQLITE_READ and table == "events" else sqlite3.SQLITE_OK)
+                result = activity_summary(db, now.replace(hour=0), 3600, 24, int(now.timestamp()) + 1)
+            return result["graded_metadata"]["linked_input"], result["inputs"][9]["python"], result["distinct_cards"]
+
+        store("INSERT INTO events VALUES ('a','python','20',20,?)", event("answer", result="ok", input_event="10"))
+        store("INSERT INTO events VALUES ('a','python','21',21,?)", event("question_returned", card="other"))
+        self.assertEqual((0, 0, 1), summary())
+        store("INSERT INTO events VALUES ('a','python','10',10,?)", event("python_input"))
+        self.assertEqual((1, 1, 1), summary())
+        store("INSERT INTO events VALUES ('a','python','30',30,?)", event("answer", result="wrong", input_event=10))
+        store("INSERT INTO events VALUES ('a','python','31',31,?)", event("answer", card=7, result="ok", input_event="10"))
+        self.assertEqual((2, 1, 1), summary())
+        store("UPDATE events SET payload=? WHERE event_id='10'", event("set"))
+        self.assertEqual((0, 0, 1), summary())
+        store("DELETE FROM events WHERE event_id='21'")
+        self.assertEqual((0, 0, 0), summary())
+
+    def test_existing_database_backfills_the_activity_index_once(self):
+        payload = json.dumps({"at": "2026-11-13T09:00:00+09:00", "kind": "question_returned", "data": {"card": "q"}})
+        with self.database.connect() as db:
+            for action in ("insert", "update", "delete"):
+                db.execute("DROP TRIGGER team_activity_" + action)
+            db.execute("DROP TABLE team_activity")
+            db.execute("INSERT INTO events VALUES ('a','ai','1',1,?)", (payload,))
+            db.execute("INSERT INTO events VALUES ('a','ai','2',2,?)", (json.dumps({"kind": "set"}),))
+            db.execute("INSERT INTO events VALUES ('a','ai','3',3,'not json')")
+            before = db.execute("SELECT * FROM events ORDER BY rowid").fetchall()
+        for _ in range(2):
+            Database(self.database.path)
+            with self.database.connect() as db:
+                self.assertEqual(before, db.execute("SELECT * FROM events ORDER BY rowid").fetchall())
+                self.assertEqual([("a", "ai", "1", 1, "question_returned", "q", 1)],
+                                 db.execute("SELECT participant,track,event_id,sequence,kind,card,has_card FROM team_activity").fetchall())
+
     def test_migration_and_deletion_preserve_source_records_and_reconcile_counts(self):
         self.insert("1", "2026-11-13T09:00:00+09:00")
         with self.database.connect() as db:
