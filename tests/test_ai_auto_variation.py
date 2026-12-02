@@ -252,6 +252,21 @@ class AutoVariationTest(Base):
         with self.assertRaises(ValueError):
             service.PracticeSet.restore(sess, changed)
 
+    def test_pre_edit_applied_practice_resumes_when_only_the_skeleton_wording_changed(self):
+        """카드는 지금 문구이고 코딩 실습 뼈대만 이전 문구로 저장한 묶음도 이어 엶."""
+        sess = self.session('app')
+        legacy = self.session('app')
+        previous = sess.items['apc']['resume_wording']['skeletons']
+        cid = 'a01-b03'
+        unit = sess.cards[cid]['unit']
+        with mock.patch.dict(legacy.skeletons, previous):
+            old = service.PracticeSet(legacy, 'previous', 'unit', [cid], 7, lesson='a01', unit=unit)
+            original = old.current()['stem']
+            saved = old.snapshot()
+        self.assertNotEqual(saved['fingerprint'], service.PracticeSet(sess, 'now', 'unit', [cid], 7, lesson='a01', unit=unit).fingerprint())
+        resumed = service.PracticeSet.restore(sess, saved)
+        self.assertEqual(original, resumed.current()['stem'])
+
     def test_next_unit_prefers_unseen_pytorch_variant_for_scheduled_review(self):
         for seen, expected in ((False, 'i01-c103'), (True, 'i01-c04')):
             with self.subTest(seen=seen):
