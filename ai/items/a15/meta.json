@@ -1,0 +1,88 @@
+{
+ "format": 1,
+ "id": "a15",
+ "no": 15,
+ "page": "al15",
+ "units": {
+  "a15a": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a15b": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a15c": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a15d": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a15e": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a15f": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  },
+  "a15g": {
+   "blank": 2,
+   "choice": 2,
+   "stmt": 0,
+   "gen": [],
+   "core": 4
+  }
+ },
+ "sources": [],
+ "card_order": [
+  "a15-b01",
+  "a15-b02",
+  "a15-c01",
+  "a15-c02",
+  "a15-b03",
+  "a15-b04",
+  "a15-c03",
+  "a15-c04",
+  "a15-b05",
+  "a15-b06",
+  "a15-c05",
+  "a15-c06",
+  "a15-b07",
+  "a15-b08",
+  "a15-c07",
+  "a15-c08",
+  "a15-b09",
+  "a15-b10",
+  "a15-c09",
+  "a15-c10",
+  "a15-b11",
+  "a15-b12",
+  "a15-c11",
+  "a15-c12",
+  "a15-b13",
+  "a15-b14",
+  "a15-c13",
+  "a15-c14"
+ ]
+}

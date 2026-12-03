@@ -8,9 +8,94 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from aiprep import bank
+from aiprep import bank, mixed_mock
 from tools import ai_seal, verify_ai
 from tests import test_ai_mock_rules as legacy
+
+
+class CourseworkValidationTest(unittest.TestCase):
+    def test_workbook_card_and_source_must_support_the_exam_concept(self):
+        practice = [{"id": "i01-c01", "facts": ["F1"]}]
+        basis = {"card": "i01-c01", "source": "1주차 과제 1번", "variant": "새 목록에서 첫 값을 읽습니다."}
+
+        def problems(**changes):
+            item = {"id": "m11-01", "workbook_basis": dict(basis, **changes)}
+            return verify_ai._workbook_basis_problems(item, practice, ["F1"])
+
+        self.assertEqual(problems(), [])
+        self.assertTrue(problems(card="i02-c01"))
+        self.assertTrue(problems(source=" "))
+        self.assertTrue(problems(variant=""))
+        self.assertTrue(verify_ai._workbook_basis_problems({"id": "m11-01", "workbook_basis": basis}, practice, ["F2"]))
+
+    def test_workbook_revisions_keep_the_previous_round_contracts(self):
+        for number in range(11, 20):
+            with self.subTest(number=number):
+                old = f"coursework-m{number}-v1"
+                new = f"workbook-m{number}-v1"
+                self.assertNotIn(old, mixed_mock.WORKBOOK_REVISIONS)
+                self.assertIn(new, mixed_mock.WORKBOOK_REVISIONS)
+                self.assertEqual(mixed_mock.CONTRACTS[old], mixed_mock.CONTRACTS[new])
+
+    def test_lesson15_workbooks_keep_their_lesson_allocations(self):
+        for mid, version, count in (("m19", "v3", 36), ("m20", "v2", 34), ("m21", "v1", 33)):
+            revision = f"workbook-{mid}-{version}"
+            with self.subTest(revision=revision):
+                self.assertIn(revision, mixed_mock.WORKBOOK_REVISIONS)
+                contract = mixed_mock.CONTRACTS[revision]
+                allocation = verify_ai._mixed_blueprint({"blueprint_revision": revision})
+                self.assertEqual(mixed_mock.expected_lessons(contract), set(allocation))
+                self.assertEqual((15, count, 60), (contract["app_through"], contract["count"], contract["minutes"]))
+                self.assertEqual(2, allocation["a15"])
+                if mid == "m21":
+                    self.assertEqual({1}, {n for lid, n in allocation.items() if lid != "a15"})
+                else:
+                    old = verify_ai._mixed_blueprint({"blueprint_revision": f"workbook-{mid}-v{int(version[1:]) - 1}"})
+                    self.assertEqual(dict(old, a15=2), allocation)
+
+    def test_lesson14_workbooks_keep_their_lesson_allocations(self):
+        for mid, version, count in (("m18", "v2", 36), ("m19", "v2", 34), ("m20", "v1", 32)):
+            revision = f"workbook-{mid}-{version}"
+            with self.subTest(revision=revision):
+                self.assertIn(revision, mixed_mock.WORKBOOK_REVISIONS)
+                contract = mixed_mock.CONTRACTS[revision]
+                allocation = verify_ai._mixed_blueprint({"blueprint_revision": revision})
+                self.assertEqual(mixed_mock.expected_lessons(contract), set(allocation))
+                self.assertEqual((14, count, 60), (contract["app_through"], contract["count"], contract["minutes"]))
+                self.assertEqual(2, allocation["a14"])
+                if mid == "m20":
+                    self.assertEqual({1}, {n for lid, n in allocation.items() if lid != "a14"})
+                else:
+                    old = verify_ai._mixed_blueprint({"blueprint_revision": f"workbook-{mid}-v1"})
+                    self.assertEqual(dict(old, a14=2), allocation)
+
+    def test_self_contained_stems(self):
+        for stem in ("위 6번에서 나온 코드", "6번에서 작성한 코드", "앞 문항의 계산 결과", "(6번에서 구한 값)", "6번 문제의 배열"):
+            with self.subTest(stem=stem):
+                item = dict(id="q", kind="choice", level=1, stem=stem)
+                self.assertTrue(verify_ai._coursework_problems("m", [item]))
+        for stem in ("위 코드에서 반환하는 값", "다음 코드의 6번 줄에서 어떤 값이 나옵니까?"):
+            item = dict(id="q", kind="choice", level=1, stem=stem)
+            self.assertEqual(verify_ai._coursework_problems("m", [item]), [])
+
+    def test_short_answers_and_single_choice(self):
+        items = [dict(id=str(i), kind="choice", level=2, stem="값을 고르세요.") for i in range(20)]
+        for item in items[:3]:
+            item.update(kind="blank", blanks=[{}])
+        self.assertEqual(verify_ai._coursework_problems("m", items), [])
+        items[3].update(kind="blank", blanks=[{}, {}])
+        items[4]["multi"] = True
+        problems = verify_ai._coursework_problems("m", items)
+        self.assertTrue(any("3의 기초 단답형" in p for p in problems))
+        self.assertTrue(any("4는 보기 하나" in p for p in problems))
+        self.assertTrue(any("15%" in p for p in problems))
+
+    def test_previous_question_in_options_and_advanced_level(self):
+        item = dict(id="q", kind="choice", level=3, stem="결과를 고르세요.",
+                    options=[{"text": "앞 문항에서 고른 값"}])
+        problems = verify_ai._coursework_problems("m", [item])
+        self.assertTrue(any("이 지문에 적으세요" in p for p in problems))
+        self.assertTrue(any("한 단계 적용" in p for p in problems))
 
 
 class MixedValidationTest(unittest.TestCase):
@@ -555,11 +640,18 @@ ALL44_FORMATS = ['choice'] * 16 + ['bug'] * 5 + ['order'] * 3 + ['blank'] * 8 + 
 ALL44_LEVELS = [1] * 11 + [2] * 20 + [3] * 9 + [2, 2, 3, 3]
 
 
-def all44_items(mid, fact_no=20, revision='all44-v1'):
-    """allocate 배분대로 44문항을 만듦. 코드 작성 4문항은 level 2 둘, level 3 둘이고 맨 뒤에 둠."""
-    lessons = [lid for lid, count in legacy.ALL44.items() for _ in range(count)]
+ALL46 = dict(legacy.ALL44, i11=3, a01=3, a05=2, a06=3)
+ALL46_FORMATS = ['choice'] * 17 + ['bug'] * 5 + ['order'] * 3 + ['blank'] * 8 + ['predict'] * 9 + ['code'] * 4
+ALL46_LEVELS = [1] * 11 + [2] * 22 + [3] * 9 + [2, 2, 3, 3]
+A06_SCORES = (57, 7, 2, 3, 1)
+
+
+def all44_items(mid, fact_no=20, revision='all44-v1', blueprint=None, formats=ALL44_FORMATS, levels=ALL44_LEVELS):
+    """allocate 배분대로 44문항을 만듦. 코드 작성 4문항은 level 2 둘, level 3 둘이고 맨 뒤에 둠.
+    blueprint·formats·levels 를 주면 그 배분과 형식 표로 만듦(46문항 회차)."""
+    lessons = [lid for lid, count in (blueprint or legacy.ALL44).items() for _ in range(count)]
     items = []
-    for n, (lid, form, level) in enumerate(zip(lessons, ALL44_FORMATS, ALL44_LEVELS)):
+    for n, (lid, form, level) in enumerate(zip(lessons, formats, levels)):
         app = lid.startswith('a')
         no = int(lid[1:])
         unit = ('a%da' if app else '%da') % no
@@ -601,6 +693,11 @@ class AllLessonValidationTest(unittest.TestCase):
         for n in range(1, 6):
             self.add_app_lesson(index, n)
         self.spec = self.round_spec(self.mid)
+        # 44문항 합성 회차는 공개 당시의 22차시 배분을 씀.
+        scores = {lid: score for lid, score in verify_ai.ai_mock_rules.LESSON_SCORES.items() if lid in legacy.ALL44}
+        patcher = mock.patch.object(verify_ai.ai_mock_rules, 'LESSON_SCORES', scores)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.meta = dict(self.spec, format=1, draft=True, time_basis='연습 기본 시간입니다. 공식 시간은 아닙니다.', round_set=1)
         self.meta.pop('hidden')
         index['mocks'].append(self.spec)
@@ -664,7 +761,8 @@ class AllLessonValidationTest(unittest.TestCase):
             ('level', lambda rows: retag(rows, 0, level=2), '실제 level 배분'),
             ('코드 작성 level', lambda rows: (retag(rows, 42, level=2), retag(rows, 11, level=3)),
              'm11의 코드 작성 문항은 level 2 2개, level 3 2개여야 합니다. 지금은 level 2 3개, level 3 1개입니다.'),
-            ('문항 id', lambda rows: retag(rows, 43, id='m11-45'), 'm11-01부터 m11-44까지'),
+            ('문항 id', lambda rows: retag(rows, 43, id='m11-45'),
+             'm11의 문항 ID가 retired_items 없이 사라졌습니다: m11-44. 처음 낸 회차는 retired_items 없이 m11-01부터 m11-44까지 한 번씩 쓰세요.'),
         )
         for name, edit, expected in cases:
             with self.subTest(name=name):
@@ -672,6 +770,57 @@ class AllLessonValidationTest(unittest.TestCase):
                 edit(self.items)
                 self.save()
                 self.assert_fails(expected)
+
+    def test_item_ids_keep_retire_and_continue_in_a_round(self):
+        """뺀 문항 m11-10 을 retired_items 에 적고 새 문항에 m11-45 를 주면 통과함. 적지 않으면 사라진 ID 로,
+        뺀 ID 를 다시 쓰면 다시 쓴 ID 로 실패함."""
+        original = copy.deepcopy(self.items)
+        self.items[9]['id'] = 'm11-45'
+        self.meta['retired_items'] = ['m11-10']
+        self.save()
+        code, output = self.verify()
+        self.assertEqual(0, code, output)
+        self.meta.pop('retired_items')
+        self.save()
+        self.assert_fails('m11의 문항 ID가 retired_items 없이 사라졌습니다: m11-10.')
+        self.items = original
+        self.meta['retired_items'] = ['m11-10']
+        self.save()
+        code, output = self.verify()
+        self.assertEqual(1, code, output)
+        self.assertIn('m11의 retired_items에 있는 뺀 문항 ID를 다시 썼습니다: m11-10.', output)
+        self.assertNotIn('사라졌습니다', output)
+
+    def test_all46_round_with_a06_passes_after_retiring_and_adding_ids(self):
+        """a06 이 공개되고 LESSON_SCORES 에 a06 값이 들어간 뒤의 46문항 회차. 44문항에서 m11-10 을 빼고 m11-45~m11-47 을 더함."""
+        self.publish_app_lesson(6)
+        self.spec = dict(self.round_spec(self.mid), count=46, course_counts={'intro': 32, 'app': 14}, blueprint=dict(ALL46),
+                         blueprint_revision='all46-v1')
+        self.meta = dict(self.spec, format=1, draft=True, time_basis='연습 기본 시간입니다. 공식 시간은 아닙니다.', round_set=1,
+                         retired_items=['m11-10'])
+        self.meta.pop('hidden')
+        self.update_index()
+        self.items = all44_items(self.mid, revision='all46-v1', blueprint=ALL46, formats=ALL46_FORMATS, levels=ALL46_LEVELS)
+        self.items[9]['id'] = 'm11-47'
+        self.save()
+        scores = dict(verify_ai.ai_mock_rules.LESSON_SCORES, a06=A06_SCORES)
+        with mock.patch.object(verify_ai.ai_mock_rules, 'LESSON_SCORES', scores):
+            self.assertEqual(ALL46, verify_ai._mixed_blueprint(self.spec))
+            code, output = self.verify()
+        self.assertEqual(0, code, output)
+        self.assertIn('OK: 묶음 1개 통과, 경고 0개', output)
+
+    def test_all46_contract_matches_allocate_and_format_table(self):
+        contract = verify_ai.mixed_mock.CONTRACTS['all46-v1']
+        rules = verify_ai.ALL_LESSON_RULES['all46-v1']
+        result = verify_ai.ai_mock_rules.allocate(dict(verify_ai.ai_mock_rules.LESSON_SCORES, a06=A06_SCORES), 46)
+        self.assertEqual(ALL46, result)
+        courses = {'intro': sum(n for lid, n in result.items() if lid[0] == 'i'),
+                   'app': sum(n for lid, n in result.items() if lid[0] == 'a')}
+        self.assertEqual((46, 120, courses, True),
+                         (contract['count'], contract['minutes'], contract['course_counts'], contract['all_lessons']))
+        self.assertEqual((46, 46, 4), (sum(rules['format'].values()), sum(rules['level'].values()),
+                                       sum(rules['code_level'].values())))
 
     def test_declared_contract_must_follow_registry_and_allocate(self):
         target = next(item for item in self.items if item['lesson'] == 'i04')
@@ -846,3 +995,235 @@ class AllLessonValidationTest(unittest.TestCase):
         self.save()
         code, output = self.verify()
         self.assertEqual(0, code, output)
+
+
+class VersionedLessonScopeTest(unittest.TestCase):
+    """응용 차시가 추가된 은행에서 회차마다 공개할 범위를 따로 확인함."""
+    add_app_lesson = MixedValidationTest.add_app_lesson
+    publish_app_lesson = MixedValidationTest.publish_app_lesson
+    save = AllLessonValidationTest.save
+    update_index = AllLessonValidationTest.update_index
+    verify = AllLessonValidationTest.verify
+
+    def setUp(self):
+        self.fixture = legacy.ValidationTest()
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.bank = self.fixture.bank
+        index = self.fixture.read('index.json')
+        for no in range(1, 11):
+            self.add_app_lesson(index, no)
+        self.fixture.write('index.json', index)
+
+    def make_round(self, revision):
+        if revision == 'all52-v1':
+            self.mid = 'm11'
+            released = bank.read_index()['mocks']
+            blueprint = next(row['blueprint'] for row in released if row['id'] == self.mid)
+            formats = ['choice'] * 18 + ['bug'] * 6 + ['order'] * 3 + ['blank'] * 10 + ['predict'] * 11 + ['code'] * 4
+            levels = [1] * 13 + [2] * 24 + [3] * 11 + [2, 2, 3, 3]
+            counts = {'intro': 36, 'app': 16}
+        else:
+            self.mid = 'm15'
+            blueprint = dict(zip((f'i{n:02d}' for n in range(1, 18)), (2, 2, 2, 3, 3, 2, 2, 3, 2, 3, 3, 3, 2, 2, 1, 2, 1)))
+            blueprint.update(zip((f'a{n:02d}' for n in range(1, 11)), (3, 1, 3, 1, 2, 1, 1, 1, 1, 2)))
+            formats = ['choice'] * 19 + ['bug'] * 6 + ['order'] * 3 + ['blank'] * 10 + ['predict'] * 12 + ['code'] * 4
+            levels = [1] * 14 + [2] * 25 + [3] * 11 + [2, 2, 3, 3]
+            counts = {'intro': 38, 'app': 16}
+        self.spec = dict(id=self.mid, title='모의고사 검증', count=len(formats), minutes=120, scope='mixed',
+                         range=[1, 17], window=[], courses=['intro', 'app'], course_counts=counts,
+                         blueprint=blueprint, blueprint_revision=revision)
+        self.meta = dict(self.spec, format=1, draft=True, time_basis='연습 기본 시간입니다.', round_set=1)
+        self.items = all44_items(self.mid, revision=revision, blueprint=blueprint, formats=formats, levels=levels)
+        index = self.fixture.read('index.json')
+        index['mocks'].append(self.spec)
+        self.fixture.write('index.json', index)
+        self.save()
+
+    def test_all52_verifies_with_a10_ready_and_keeps_its_own_scope(self):
+        self.make_round('all52-v1')
+        self.assertTrue(bank.is_ready({'id': 'a10', 'page': 'al10'}, str(self.bank)))
+        code, output = self.verify()
+        self.assertEqual(0, code, output)
+        with mock.patch.dict(verify_ai.ai_mock_rules.LESSON_SCORES, {'a01': (100, 9, 3, 3, 3)}):
+            self.assertEqual(self.spec['blueprint'], verify_ai._mixed_blueprint(self.spec))
+        self.assertEqual('52문항 · 120분 · 개론 1~17차시 · 응용 1~9차시', verify_ai.mixed_mock.description(self.spec))
+        expanded = dict(self.spec['blueprint'])
+        expanded['a10'] = expanded.pop('a09')
+        forged = dict(self.spec, blueprint=expanded)
+        with self.assertRaisesRegex(ValueError, '차시 범위'):
+            verify_ai.mixed_mock.validate(forged, dict(forged, draft=False))
+        self.spec['blueprint'] = self.meta['blueprint'] = expanded
+        self.update_index()
+        self.save()
+        code, output = self.verify()
+        self.assertEqual(1, code, output)
+        self.assertIn('blueprint가 혼합 배분과 일치하지 않습니다.', output)
+
+    def test_all54_keeps_published_allocation_and_accepts_a10(self):
+        self.make_round('all54-v1')
+        code, output = self.verify()
+        self.assertEqual(0, code, output)
+        self.meta['draft'] = False
+        self.save()
+        index = bank.read_index(str(self.bank))
+        lessons = {row['id']: row for row in index['lessons']}
+        spec = next(row for row in index['mocks'] if row['id'] == self.mid)
+        items, _ = verify_ai.aimock.load_items(str(self.bank), spec, lessons)
+        self.assertEqual(54, len(items))
+        self.assertEqual(2, sum(row['lesson'] == 'a10' and row['course'] == 'app' for row in items.values()))
+        self.assertEqual('54문항 · 120분 · 개론 1~17차시 · 응용 1~10차시', verify_ai.mixed_mock.description(self.spec))
+        scores = verify_ai.ai_mock_rules.LESSON_SCORES
+        self.assertEqual((36, 6, 2, 3, 0), scores['a10'])
+        with mock.patch.dict(scores, {'a10': (36, 6, 0, 0, 0)}):
+            self.assertEqual(self.spec['blueprint'], verify_ai._mixed_blueprint(self.spec))
+
+    def test_registered_blueprints_allow_shorter_and_longer_rounds(self):
+        self.make_round('all54-v1')
+        original = self.spec['blueprint']
+        short = dict.fromkeys(original, 1)
+        short.update(i04=2, i11=2, a01=2, a02=2, a03=2, a04=2)
+        long = dict(original, a02=2, a04=2, a05=3, a10=3)
+        for count, blueprint, courses, minutes in ((33, short, {'intro': 19, 'app': 14}, 60),
+                                                   (58, long, {'intro': 38, 'app': 20}, 120)):
+            with self.subTest(count=count):
+                revision = f'all{count}-test'
+                contract = dict(verify_ai.mixed_mock.CONTRACTS['all54-v1'], count=count,
+                                course_counts=courses, minutes=minutes)
+                values = dict(count=count, blueprint_revision=revision, blueprint=blueprint,
+                              course_counts=courses, minutes=minutes)
+                self.spec.update(values)
+                self.meta.update(values)
+                formats = ['choice'] * (count - 9) + ['predict'] * 5 + ['code'] * 4
+                levels = [1] * (count - 4) + [2, 2, 3, 3]
+                rules = {'format': {'choice': count - 9, 'predict': 5, 'code': 4},
+                         'level': {1: count - 4, 2: 2, 3: 2}, 'code_level': {2: 2, 3: 2}}
+                self.items = all44_items(self.mid, revision=revision, blueprint=blueprint, formats=formats, levels=levels)
+                self.update_index()
+                self.save()
+                with (mock.patch.dict(verify_ai.mixed_mock.CONTRACTS, {revision: contract}),
+                      mock.patch.dict(verify_ai.ai_mock_rules.PINNED_BLUEPRINTS, {revision: blueprint}),
+                      mock.patch.dict(verify_ai.ALL_LESSON_RULES, {revision: rules})):
+                    code, output = self.verify()
+                    self.assertEqual(0, code, output)
+                    verify_ai.mixed_mock.validate(self.spec, dict(self.meta, draft=False), self.items,
+                                                 {row['id']: row for row in bank.read_index(str(self.bank))['lessons']})
+                    with mock.patch.dict(verify_ai.ai_mock_rules.PINNED_BLUEPRINTS,
+                                         {revision: dict(blueprint, a10=blueprint['a10'] + 1)}):
+                        code, output = self.verify()
+                        self.assertEqual(1, code, output)
+                        self.assertIn(f'등록한 차시별 문항 수의 합은 {count + 1}개입니다.', output)
+                    missing = dict(blueprint)
+                    missing['a09'] += missing.pop('a10')
+                    with mock.patch.dict(verify_ai.ai_mock_rules.PINNED_BLUEPRINTS, {revision: missing}):
+                        code, output = self.verify()
+                        self.assertEqual(1, code, output)
+                        self.assertIn('빠진 차시: a10. 범위 밖 차시: 없음.', output)
+                    without_scope = {key: value for key, value in contract.items() if key != 'app_through'}
+                    with mock.patch.dict(verify_ai.mixed_mock.CONTRACTS, {revision: without_scope}):
+                        code, output = self.verify()
+                        self.assertEqual(1, code, output)
+                        self.assertIn('응용 범위 app_through를 적으세요.', output)
+
+    def test_all54_rejects_replacing_a10_with_a11(self):
+        self.make_round('all54-v1')
+        expanded = dict(self.spec['blueprint'])
+        expanded['a11'] = expanded.pop('a10')
+        forged = dict(self.spec, blueprint=expanded)
+        with self.assertRaisesRegex(ValueError, '차시 범위'):
+            verify_ai.mixed_mock.validate(forged, dict(forged, draft=False))
+        self.publish_app_lesson(11)
+        index = self.fixture.read('index.json')
+        index['lessons'] = [lesson for lesson in index['lessons'] if lesson['id'] != 'a10']
+        self.fixture.write('index.json', index)
+        self.spec['blueprint'] = self.meta['blueprint'] = expanded
+        self.items = all44_items(self.mid, revision='all54-v1', blueprint=expanded,
+                                 formats=[item['format'] for item in self.items], levels=[item['level'] for item in self.items])
+        self.update_index()
+        self.save()
+        code, output = self.verify()
+        self.assertEqual(1, code, output)
+        self.assertIn('blueprint가 혼합 배분과 일치하지 않습니다.', output)
+
+    def test_all54_remains_valid_after_a11_is_published(self):
+        self.make_round('all54-v1')
+        self.publish_app_lesson(11)
+        self.assertTrue(bank.is_ready({'id': 'a11', 'page': 'al11'}, str(self.bank)))
+        code, output = self.verify()
+        self.assertEqual(0, code, output)
+
+
+class ItemIdRuleTest(unittest.TestCase):
+    """회차 문항 ID 규칙만 따로 봄. 44문항 회차에서 하나를 빼고 둘을 더한 경우와 그 반례."""
+    kept = ['m11-%02d' % n for n in range(1, 45) if n != 10]
+
+    def problems(self, ids, retired):
+        return verify_ai._item_id_problems('m11', ids, retired, 44)
+
+    def test_retire_one_and_add_two_passes(self):
+        self.assertEqual([], self.problems(self.kept + ['m11-45', 'm11-46'], ['m11-10']))
+
+    def test_reusing_a_retired_id_fails(self):
+        found = self.problems(self.kept + ['m11-45', 'm11-10'], ['m11-10'])
+        self.assertEqual(['m11의 retired_items에 있는 뺀 문항 ID를 다시 썼습니다: m11-10. 새 문항은 가장 큰 번호 다음 번호를 쓰세요.'],
+                         found)
+
+    def test_id_gone_without_retired_items_fails(self):
+        found = self.problems(self.kept + ['m11-45', 'm11-46'], [])
+        self.assertEqual(1, len(found), found)
+        self.assertTrue(found[0].startswith('m11의 문항 ID가 retired_items 없이 사라졌습니다: m11-10.'), found)
+
+    def test_new_id_must_follow_the_largest_number(self):
+        found = self.problems(self.kept + ['m11-10', 'm11-47'], [])
+        self.assertTrue(any('사라졌습니다: m11-45, m11-46.' in text for text in found), found)
+
+    def test_retired_items_shape_and_id_form(self):
+        self.assertIn('m11 meta.json의 retired_items는 뺀 문항 ID 목록이어야 합니다.',
+                      self.problems(self.kept + ['m11-10'], 'm11-10'))
+        found = self.problems(self.kept + ['m11-10', 'm11-45'], ['m12-01', 'm11-45'])
+        self.assertTrue(any('m12-01는 m11-01처럼' in text for text in found), found)
+        self.assertTrue(any('다시 썼습니다: m11-45.' in text for text in found), found)
+        found = self.problems(self.kept + ['m11-10', 'm11-10'], [])
+        self.assertTrue(any('문항 ID가 두 번 나옵니다: m11-10' in text for text in found), found)
+
+    def test_first_number_gone_without_retired_items_fails(self):
+        ids = ['m11-%02d' % n for n in range(2, 45)] + ['m11-45']
+        found = self.problems(ids, [])
+        self.assertEqual(1, len(found), found)
+        self.assertTrue(found[0].startswith('m11의 문항 ID가 retired_items 없이 사라졌습니다: m11-01.'), found)
+
+    def test_number_zero_and_three_digit_padding_fail(self):
+        whole = ['m11-%02d' % n for n in range(1, 45)]
+        for bad in ('m11-00', 'm11-001'):
+            found = self.problems(whole + [bad], [])
+            self.assertTrue(any('%s는 m11-01처럼' % bad in text for text in found), (bad, found))
+
+    def test_large_number_only_in_retired_items_still_needs_the_numbers_below(self):
+        found = self.problems(['m11-%02d' % n for n in range(1, 45)], ['m11-46'])
+        self.assertEqual(1, len(found), found)
+        self.assertTrue(found[0].startswith('m11의 문항 ID가 retired_items 없이 사라졌습니다: m11-45.'), found)
+
+
+class MovedIdRuleTest(unittest.TestCase):
+    """보존본에 있던 ID 를 지금 문항이 쓰면 차시가 같아야 함. 가장 큰 번호를 빼고 그 번호를 새 차시 문항에 준 경우를 잡음."""
+    old = {'m11-%02d' % n: {'id': 'm11-%02d' % n, 'lesson': 'a05' if n >= 42 else 'i01'} for n in range(1, 45)}
+
+    def now(self, changes):
+        rows = {cid: dict(item) for cid, item in self.old.items()}
+        for cid, lesson in changes.items():
+            rows[cid] = {'id': cid, 'lesson': lesson}
+        return list(rows.values())
+
+    def test_same_lessons_pass(self):
+        self.assertEqual([], verify_ai._moved_id_problems({'f' * 64: self.old}, self.now({'m11-45': 'a06'})))
+
+    def test_largest_id_given_to_a_new_lesson_fails(self):
+        found = verify_ai._moved_id_problems({'f' * 64: self.old}, self.now({'m11-44': 'a06'}))
+        self.assertEqual(1, len(found), found)
+        self.assertIn('ffffffffffff 에 있던 문항 ID m11-44 의 차시가 지금 문항과 다릅니다.', found[0])
+        # ID 만 보는 규칙은 이 경우를 통과시킴
+        self.assertEqual([], verify_ai._item_id_problems('m11', [item['id'] for item in self.now({'m11-44': 'a06'})], [], 44))
+
+    def test_retired_id_that_is_gone_now_passes(self):
+        rows = [item for item in self.now({}) if item['id'] != 'm11-44'] + [{'id': 'm11-45', 'lesson': 'a06'}]
+        self.assertEqual([], verify_ai._moved_id_problems({'f' * 64: self.old}, rows))

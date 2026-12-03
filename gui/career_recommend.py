@@ -441,7 +441,8 @@ class CareerRecommendDialog(QDialog):
         preparation = " → ".join(node["label"] for node in role["roadmap_nodes"][:3])
         content.addWidget(kit.heading(kit.para("이 직무에서 준비할 기술", "label", bold=True),
             kit.para(preparation or "준비할 기술 자료를 아직 확인하지 못했습니다.", "body")))
-        content.addWidget(kit.heading(kit.para("첫 실습", "label", bold=True), kit.para(result.first_step, "body")))
+        if result.first_step:
+            content.addWidget(kit.heading(kit.para("직무 체험", "label", bold=True), kit.para(result.first_step, "body")))
         open_button = kit.button("업무·로드맵 보기", "primary")
         open_button.clicked.connect(lambda: self.open_detail(result.role_id))
         content.addWidget(open_button, 0, Qt.AlignmentFlag.AlignLeft)

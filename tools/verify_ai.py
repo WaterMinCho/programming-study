@@ -214,8 +214,8 @@ def check_index(v, bank_dir):
             v.fail("index", 1, "patterns %s 와 %s 의 뼈대 폴더가 같습니다." % (folders[pattern["folder"]], pattern["id"]))
         folders.setdefault(pattern["folder"], pattern["id"])
         for key, unit in pattern["units"].items():
-            if not re.match(r"%s[a-h]\Z" % head, key):
-                v.fail("index", 1, "patterns 의 단원 키는 %sa~%sh 여야 합니다: %s" % (head, head, key))
+            if not re.match(r"%s[a-z]\Z" % head, key):
+                v.fail("index", 1, "patterns 의 단원 키는 %sa~%sz 여야 합니다: %s" % (head, head, key))
             if unit["after"] and unit["after"] not in seen_ids:
                 v.fail("index", 1, "patterns %s 의 after %s 가 lessons 에 없습니다." % (key, unit["after"]))
             elif unit["after"] and aibank.course_of(unit["after"]) != pattern["course"]:
@@ -226,7 +226,7 @@ def check_index(v, bank_dir):
                                                                                             and mock["range"][1] <= nos[-1])):
             v.fail("index", 1, "%s 의 range 가 차시 범위가 아닙니다: %s" % (mock["id"], mock["range"]))
         days = [review.parse_day(d) for d in mock["window"]]
-        if mixed_mock.candidate(mock) and mock.get("scope") == "mixed" and not days:
+        if not days and (mock.get("legacy") or (mixed_mock.candidate(mock) and mock.get("scope") == "mixed")):
             continue
         if len(days) != 2 or None in days or days[0] > days[1]:
             v.fail("index", 1, "%s 의 window 는 [시작, 끝] 날짜여야 합니다." % mock["id"])
@@ -1143,11 +1143,11 @@ def load_pattern_group(v, bank_dir, group, skeletons):
     if not data["facts"]:
         v.fail(label, 7, "봉인 안 facts.json 이 없거나 사실이 비었습니다.")
     try:
-        extra = sorted(set(webbank.load_secrets(data["dir"])) - {"facts.json", "review.json"})
+        extra = sorted(set(webbank.load_secrets(data["dir"])) - {"facts.json", "review.json", "resume_wording.json"})
     except webbank.BankError:
         extra = []
     if extra:
-        v.fail(label, 2, "items/%s 의 봉인에는 facts.json 과 review.json 만 둡니다. 코드 카드는 ai/patterns 뼈대에서 만듭니다: %s"
+        v.fail(label, 2, "items/%s 의 봉인에는 사실·검토·이전 묶음 복원 자료만 둡니다. 코드 카드는 ai/patterns 뼈대에서 만듭니다: %s"
                % (label, ", ".join(extra)))
     units = {}
     for key, info in group["units"].items():
@@ -1622,6 +1622,21 @@ def _mock_code(v, label, item):
                 v.fail(label, 12, "%s의 등록 답을 채운 코드 구문을 읽지 못합니다: %s" % (cid, error))
 
 
+def _workbook_basis_problems(item, practice_items, fids):
+    """같은 차시 문제집에서 연습한 개념과 원자료 위치가 있는지 검사함."""
+    cid = item["id"]
+    basis = item.get("workbook_basis")
+    if not isinstance(basis, dict):
+        return [f"{cid}에 문제집 문항과 교재·과제 근거가 없습니다."]
+    practice = next((row for row in practice_items if row["id"] == basis.get("card")), {})
+    problems = []
+    if not set(practice.get("facts", [])) & set(fids):
+        problems.append(f"{cid}와 같은 개념을 연습한 해당 차시 문제집 문항을 확인하세요.")
+    if not all(isinstance(basis.get(k), str) and basis[k].strip() for k in ("source", "variant")):
+        problems.append(f"{cid}의 교재 쪽이나 과제 위치와 문제집에서 바꾼 풀이 동작을 적으세요.")
+    return problems
+
+
 def _mock_evidence(v, label, item, sources, mixed=False):
     cid, lid = item["id"], item.get("lesson")
     if not isinstance(lid, str) or lid not in sources.entries or not aibank.LESSON_ID.fullmatch(lid):
@@ -1642,6 +1657,9 @@ def _mock_evidence(v, label, item, sources, mixed=False):
         if not isinstance(fids, list) or not fids or not all(isinstance(fid, str) and fid for fid in fids):
             v.fail(label, 12, "%s의 facts는 비어 있지 않은 사실 ID 목록이어야 합니다." % cid)
             fids = []
+        if item.get("blueprint_revision") in mixed_mock.WORKBOOK_REVISIONS:
+            for problem in _workbook_basis_problems(item, data["items"], fids):
+                v.fail(label, 12, problem)
         unit, step = item.get("unit"), item.get("step")
         current = note["units"].get(unit) if isinstance(unit, str) else None
         match = re.fullmatch(r"(\w+)/(\d+)", str(step or ""))
@@ -1654,6 +1672,10 @@ def _mock_evidence(v, label, item, sources, mixed=False):
                 v.fail(label, 12, "%s의 step %s가 없습니다." % (cid, step))
             elif not set(steps[number - 1]["facts"]) & set(fids):
                 v.fail(label, 12, "%s의 facts가 step %s의 사실 줄과 겹치지 않습니다." % (cid, step))
+        if "learning_reference" in item:
+            target = aibank.resolve_code_reference(item["learning_reference"], sources.bank_dir)
+            if target["lesson"] != lid or "%s/%d" % (target["unit"]["key"], target["step"]["no"]) != step:
+                v.fail(label, 12, "%s의 관련 학습이 문항 근거 단계와 다릅니다." % cid)
         if not isinstance(refs, list) or not refs or not all(isinstance(ref, str) and ref for ref in refs):
             v.fail(label, 12, "%s의 ref는 비어 있지 않은 근거 목록이어야 합니다." % cid)
         else:
@@ -1689,7 +1711,32 @@ MIXED_BLUEPRINTS = {"mixed32-blueprint-v1": MIXED_BLUEPRINT,
 VARIATION_REVISIONS = ("mixed32-transfer-v1", "mixed32-applied04-v1")
 # 모든 차시 회차의 배분 버전마다 format별 문항 수, level별 문항 수, 코드 작성 문항의 level별 수. kind 수는 format 수에서 셈
 ALL_LESSON_RULES = {"all44-v1": {"format": {"choice": 16, "bug": 5, "order": 3, "blank": 8, "predict": 8, "code": 4},
-                                 "level": {1: 11, 2: 22, 3: 11}, "code_level": {2: 2, 3: 2}}}
+                                 "level": {1: 11, 2: 22, 3: 11}, "code_level": {2: 2, 3: 2}},
+                    "all46-v1": {"format": {"choice": 17, "bug": 5, "order": 3, "blank": 8, "predict": 9, "code": 4},
+                                 "level": {1: 11, 2: 24, 3: 11}, "code_level": {2: 2, 3: 2}},
+                    "all50-v1": {"format": {"choice": 18, "bug": 6, "order": 3, "blank": 9, "predict": 10, "code": 4},
+                                 "level": {1: 13, 2: 25, 3: 12}, "code_level": {2: 2, 3: 2}},
+                    "all52-v1": {"format": {"choice": 18, "bug": 6, "order": 3, "blank": 10, "predict": 11, "code": 4},
+                                 "level": {1: 13, 2: 26, 3: 13}, "code_level": {2: 2, 3: 2}},
+                    "all54-v1": {"format": {"choice": 19, "bug": 6, "order": 3, "blank": 10, "predict": 12, "code": 4},
+                                 "level": {1: 14, 2: 27, 3: 13}, "code_level": {2: 2, 3: 2}},
+                    "all33-v1": {"format": {"blank": 4, "bug": 5, "choice": 14, "code": 3, "order": 2, "predict": 5},
+                                 "level": {1: 11, 2: 19, 3: 3}, "code_level": {2: 1, 3: 2}},
+                    "all42-v1": {"format": {"blank": 6, "bug": 6, "choice": 15, "code": 4, "order": 3, "predict": 8},
+                                 "level": {1: 5, 2: 25, 3: 12}, "code_level": {3: 4}},
+                    "all35-v1": {"format": {"blank": 5, "bug": 5, "choice": 15, "code": 3, "order": 2, "predict": 5},
+                                 "level": {1: 12, 2: 20, 3: 3}, "code_level": {2: 1, 3: 2}},
+                    "all44-applied11-v1": {"format": {"blank": 6, "bug": 6, "choice": 16, "code": 4, "order": 3, "predict": 9},
+                                          "level": {1: 5, 2: 26, 3: 13}, "code_level": {3: 4}},
+                    'all56-applied12-v1': {'format': {'blank': 10, 'bug': 7, 'choice': 20, 'code': 4, 'order': 3, 'predict': 12}, 'level': {1: 13, 2: 30, 3: 13}, 'code_level': {2: 2, 3: 2}},
+                    'all57-applied12-v1': {'format': {'blank': 12, 'bug': 6, 'choice': 20, 'code': 4, 'order': 3, 'predict': 12}, 'level': {1: 15, 2: 28, 3: 14}, 'code_level': {2: 2, 3: 2}},
+                    'all37-applied12-v1': {'format': {'blank': 6, 'bug': 5, 'choice': 16, 'code': 3, 'order': 2, 'predict': 5}, 'level': {1: 12, 2: 22, 3: 3}, 'code_level': {2: 1, 3: 2}},
+                    'all46-applied12-v1': {'format': {'blank': 6, 'bug': 6, 'choice': 17, 'code': 4, 'order': 3, 'predict': 10}, 'level': {1: 5, 2: 27, 3: 14}, 'code_level': {3: 4}},
+                    'all32-applied12-v1': {'format': {'blank': 10, 'bug': 3, 'choice': 17, 'order': 1, 'predict': 1}, 'level': {1: 9, 2: 21, 3: 2}, 'code_level': {}},
+                    'all32-applied13-v1': {'format': {'blank': 12, 'bug': 4, 'choice': 11, 'order': 1, 'predict': 4}, 'level': {1: 6, 2: 21, 3: 5}, 'code_level': {}},
+                    'all48-applied13-v1': {'format': {'blank': 6, 'bug': 7, 'choice': 17, 'code': 4, 'order': 3, 'predict': 11}, 'level': {1: 5, 2: 29, 3: 14}, 'code_level': {3: 4}},
+                    'all34-applied13-v1': {'format': {'blank': 11, 'bug': 3, 'choice': 17, 'order': 2, 'predict': 1}, 'level': {1: 9, 2: 23, 3: 2}, 'code_level': {}},
+}
 FORMAT_KINDS = {"choice": "choice", "bug": "choice", "order": "choice", "blank": "blank", "predict": "blank", "code": "code"}
 
 
@@ -1705,11 +1752,48 @@ def _all_lessons(entry):
 
 def _mixed_blueprint(entry):
     """회차의 배분 버전으로 차시 배분을 고름. 등록되지 않은 값이면 None을 돌려줌.
-    모든 차시 회차는 LESSON_SCORES 와 문항 수로 allocate 가 낸 배분임."""
+    등록한 차시별 문항 수가 있으면 그 값을 쓰고, 나머지 모든 차시 회차는 배점표와 문항 수로 계산함."""
+    revision = entry.get("blueprint_revision")
+    if not isinstance(revision, str):
+        return None
+    pinned = ai_mock_rules.PINNED_BLUEPRINTS.get(revision)
+    if pinned is not None:
+        return dict(pinned)
     if _all_lessons(entry):
         return ai_mock_rules.allocate(ai_mock_rules.LESSON_SCORES, _mixed_contract(entry)["count"])
-    revision = entry.get("blueprint_revision")
-    return MIXED_BLUEPRINTS.get(revision) if isinstance(revision, str) else None
+    return MIXED_BLUEPRINTS.get(revision)
+
+
+def _item_id_problems(label, ids, retired, count):
+    """회차 문항 ID 규칙. 남는 ID 는 그대로 두고 새 ID 는 가장 큰 번호 다음을 씀. 뺀 ID 는 meta.json retired_items 에 적고
+    다시 쓰지 않음. 쓰는 ID 와 뺀 ID 를 합치면 {label}-01 부터 가장 큰 번호까지 빈 번호 없이 한 번씩 나와야 함.
+    처음 낸 회차인지는 알 수 없어서 빈 번호 안내 첫머리에 처음 낸 회차가 쓸 {label}-01..count 를 적음."""
+    out = []
+    if not isinstance(retired, list) or not all(isinstance(cid, str) for cid in retired):
+        out.append(f"{label} meta.json의 retired_items는 뺀 문항 ID 목록이어야 합니다.")
+        retired = []
+    numbers = {}
+    for cid in ids + retired:
+        match = re.fullmatch(re.escape(label) + r"-(\d{2,3})", str(cid))
+        if not match or str(cid) != "%s-%02d" % (label, int(match.group(1))) or int(match.group(1)) < 1:
+            out.append(f"{label}의 문항 ID {cid}는 {label}-01처럼 회차 ID와 두 자리 번호로 쓰세요.")
+        else:
+            numbers[cid] = int(match.group(1))
+    for name, rows in (("문항", ids), ("retired_items", retired)):
+        twice = sorted(cid for cid, n in collections.Counter(rows).items() if n > 1)
+        if twice:
+            out.append(f"{label}의 {name} ID가 두 번 나옵니다: {verify_web.listing(twice)}")
+    reused = sorted(set(ids) & set(retired))
+    if reused:
+        out.append(f"{label}의 retired_items에 있는 뺀 문항 ID를 다시 썼습니다: {verify_web.listing(reused)}. "
+                   f"새 문항은 가장 큰 번호 다음 번호를 쓰세요.")
+    top = max(numbers.values(), default=0)
+    gone = ["%s-%02d" % (label, n) for n in range(1, top + 1) if "%s-%02d" % (label, n) not in numbers]
+    if gone:
+        out.append(f"{label}의 문항 ID가 retired_items 없이 사라졌습니다: {verify_web.listing(gone)}. 처음 낸 회차는 "
+                   f"retired_items 없이 {label}-01부터 {label}-{count:02d}까지 한 번씩 쓰세요. 배분 버전을 바꿔 다시 낸 회차는 "
+                   f"남는 문항의 ID를 그대로 두고, 뺀 문항은 meta.json의 retired_items에 적고, 새 문항은 가장 큰 번호 다음 번호를 쓰세요.")
+    return out
 
 
 def _mixed_shared_problems(entry, meta, items, sources, contract, blueprint, counts):
@@ -1737,9 +1821,7 @@ def _mixed_shared_problems(entry, meta, items, sources, contract, blueprint, cou
         found = collections.Counter(item.get(field) for item in items if isinstance(item.get(field), (str, int)))
         if found != expected_counts:
             out.append(f"{label}의 실제 %s 배분이 일치하지 않습니다: %s" % (field, dict(found)))
-    count = contract["count"]
-    if sorted(item["id"] for item in items) != ["%s-%02d" % (label, n) for n in range(1, count + 1)]:
-        out.append(f"{label}의 문항 ID는 {label}-01부터 {label}-{count:02d}까지 한 번씩 사용하세요.")
+    out += _item_id_problems(label, [item["id"] for item in items], meta.get("retired_items", []), contract["count"])
     if revision in VARIATION_REVISIONS or "variation_types" in meta:
         axes = ["condition", "application", "code_analysis", "comparison"]
         if meta.get("variation_types") != axes:
@@ -1782,17 +1864,61 @@ def _mixed_mock_problems(entry, meta, items, sources):
                                         (("kind", {"blank": 16, "choice": 16}), ("level", {1: 8, 2: 16, 3: 8})))
 
 
+# 같은 지문 안의 그림·코드는 참조할 수 있음. 다른 문제의 번호나 풀이 결과에 기대는 표현을 찾음.
+OTHER_QUESTION = re.compile(
+    r"(?:앞선|앞의|바로\s*앞|직전|이전|위의|아래의|앞|위|뒤)\s*(?:문제|문항)\s*(?:에서|의|처럼|와|과|를|에|로)"
+    r"|(?:제\s*)?\d+\s*번\s*(?:문제|문항)\s*(?:에서|의|처럼|와|과|를|에|로)"
+    r"|(?:위|앞)\s*\d+\s*번에서"
+    r"|(?<![\w.])\d+\s*번에서\s*(?:쓴|구한|작성한|계산한|고른|사용한|나온|다룬)"
+)
+
+
+def _coursework_problems(label, items):
+    """교안과 과제의 기초 개념을 묻는 독립 문항 구성을 확인함."""
+    out = []
+    short_answers = 0
+    for item in items:
+        cid = item["id"]
+        if item["kind"] == "blank":
+            short_answers += 1
+            if len(item.get("blanks") or ()) != 1:
+                out.append(f"{cid}의 기초 단답형에서는 한 가지만 묻습니다.")
+        elif item["kind"] != "choice" or item.get("multi"):
+            out.append(f"{cid}는 보기 하나를 고르거나 답 하나를 쓰는 문항이어야 합니다.")
+        if item.get("level") not in (1, 2):
+            out.append(f"{cid}의 기초 회차에는 수업 개념이나 한 단계 적용 문항을 넣으세요.")
+        prompts = [item["stem"]] + [option["text"] for option in item.get("options", [])]
+        if any(OTHER_QUESTION.search(unicodedata.normalize("NFC", text)) for text in prompts):
+            out.append(f"{cid}에서 참조하는 다른 문제의 조건이나 코드를 이 지문에 적으세요.")
+    if short_answers * 100 > len(items) * 15:
+        out.append(f"{label}의 단답형 비율이 15%를 넘습니다.")
+    return out
+
+
 def _all_lesson_mock_problems(entry, meta, items, sources):
-    """모든 차시 회차의 계약(문항 수와 exam_size, format·kind·level 수, 코드 작성 level 수, 문항 ID), allocate 배분,
+    """모든 차시 회차의 문항 수, format·kind·level 수, 코드 작성 level 수, 문항 ID, 차시 배분,
     빠진 공개 차시, round_set을 대조함. 초안도 검사함."""
     out, label = [], entry["id"]
+    revision = entry["blueprint_revision"]
     contract = _mixed_contract(entry)
-    size = ai_mock_rules.exam_size(len(ai_mock_rules.LESSON_SCORES))
-    if contract["count"] != size:
-        out.append(f"{label}의 배분 버전 {entry['blueprint_revision']}은 {contract['count']}문항인데 LESSON_SCORES의 차시 "
-                   f"{len(ai_mock_rules.LESSON_SCORES)}개로 계산한 문항 수는 {size}개입니다. 새 배분 버전을 "
+    pinned = ai_mock_rules.PINNED_BLUEPRINTS.get(revision)
+    lessons = pinned if pinned is not None else ai_mock_rules.LESSON_SCORES
+    size = sum(pinned.values()) if pinned is not None else ai_mock_rules.exam_size(len(lessons))
+    if contract["count"] != size and pinned is not None:
+        out.append(f"{label}의 배분 버전 {revision}은 {contract['count']}문항인데 등록한 차시별 문항 수의 합은 {size}개입니다.")
+    elif contract["count"] != size:
+        out.append(f"{label}의 배분 버전 {revision}은 {contract['count']}문항인데 LESSON_SCORES의 차시 "
+                   f"{len(lessons)}개로 계산한 문항 수는 {size}개입니다. 새 배분 버전을 "
                    "aiprep/mixed_mock.py의 CONTRACTS와 tools/verify_ai.py의 ALL_LESSON_RULES에 함께 등록하고 "
                    "이 회차를 그 버전으로 다시 출제하세요.")
+    expected = mixed_mock.expected_lessons(contract)
+    if pinned is not None and expected is None:
+        out.append(f"{label}의 배분 버전 {revision}에 응용 범위 app_through를 적으세요.")
+    elif expected is not None and lessons.keys() != expected:
+        missing = verify_web.listing(sorted(expected - lessons.keys()))
+        extra = verify_web.listing(sorted(lessons.keys() - expected))
+        out.append(f"{label}의 차시 구성이 {revision}의 범위와 일치하지 않습니다. 빠진 차시: {missing or '없음'}. "
+                   f"범위 밖 차시: {extra or '없음'}.")
     # 응용 차시가 늘면 계약 문항 수로 allocate 가 나누지 못해 ValueError 를 냄. 멈추지 않고 실패 목록에 넣음
     try:
         blueprint = _mixed_blueprint(entry)
@@ -1801,16 +1927,21 @@ def _all_lesson_mock_problems(entry, meta, items, sources):
                    "aiprep/mixed_mock.py의 CONTRACTS와 tools/verify_ai.py의 ALL_LESSON_RULES에 함께 등록하고 "
                    "이 회차를 그 버전으로 다시 출제하세요.")
         blueprint = {}
-    rules = ALL_LESSON_RULES.get(entry["blueprint_revision"])
+    rules = ALL_LESSON_RULES.get(revision)
     registered = rules is not None
-    if not registered:
+    coursework = revision in mixed_mock.COURSEWORK_REVISIONS
+    if not registered and not coursework:
         out.append(f"{label}의 blueprint_revision에 format·level 배분이 등록되지 않았습니다.")
         rules = {"format": {}, "level": {}, "code_level": {}}
-    kinds = collections.Counter()
-    for name, number in rules["format"].items():
-        kinds[FORMAT_KINDS[name]] += number
-    out += _mixed_shared_problems(entry, meta, items, sources, contract, blueprint,
-                                  (("kind", dict(kinds)), ("format", rules["format"]), ("level", rules["level"])))
+    if coursework:
+        counts = ()
+        out += _coursework_problems(label, items)
+    else:
+        kinds = collections.Counter()
+        for name, number in rules["format"].items():
+            kinds[FORMAT_KINDS[name]] += number
+        counts = (("kind", dict(kinds)), ("format", rules["format"]), ("level", rules["level"]))
+    out += _mixed_shared_problems(entry, meta, items, sources, contract, blueprint, counts)
     code_levels = collections.Counter(item["level"] for item in items if item["kind"] == "code" and type(item.get("level")) is int)
     if registered and code_levels != rules["code_level"]:
         wanted = ", ".join("level %d %d개" % pair for pair in sorted(rules["code_level"].items()))
@@ -1822,7 +1953,8 @@ def _all_lesson_mock_problems(entry, meta, items, sources):
             allowed = [name for name, kind in FORMAT_KINDS.items() if kind == item["kind"]]
             out.append("%s의 format은 kind가 %s일 때 %s여야 합니다." % (
                 item["id"], item["kind"], allowed[0] if len(allowed) == 1 else ", ".join(allowed) + " 가운데 하나"))
-    ready = [lesson["id"] for lesson in sources.index["lessons"] if aibank.is_ready(lesson, sources.bank_dir)]
+    ready = [lesson["id"] for lesson in sources.index["lessons"]
+             if (pinned is None or lesson["id"] in pinned) and aibank.is_ready(lesson, sources.bank_dir)]
     for name, data in (("index", entry), ("meta.json", meta)):
         declared = data.get("blueprint") if isinstance(data.get("blueprint"), dict) else {}
         missing = [lid for lid in ready if lid not in declared]
@@ -2100,6 +2232,20 @@ def mock_version(mock, secrets):
     return {"fingerprint": fingerprint, "spec": {key: mock[key] for key in aimock.VERSION_KEYS if key in mock}}
 
 
+def _moved_id_problems(kept, items):
+    """보존본에 있던 문항 ID 가 지금 문항에도 있으면 차시(lesson)가 같아야 함. 뺀 문항의 ID 를 새 문항에 다시 주면 ID 만 보는
+    _item_id_problems 는 잡지 못함(가장 큰 번호를 빼고 그 번호를 새 문항에 준 경우). kept 는 {fingerprint: {id: 문항}}."""
+    now = {item.get("id"): item.get("lesson") for item in items if isinstance(item, dict)}
+    out = []
+    for fingerprint, rows in sorted(kept.items()):
+        moved = sorted(cid for cid, item in rows.items()
+                       if cid in now and isinstance(item, dict) and item.get("lesson") != now[cid])
+        if moved:
+            out.append("예전 버전 %s 에 있던 문항 ID %s 의 차시가 지금 문항과 다릅니다. 뺀 문항의 ID 는 meta.json 의 retired_items 에 "
+                       "적고, 새 문항은 가장 큰 번호 다음 번호를 쓰세요." % (fingerprint[:12], verify_web.listing(moved)))
+    return out
+
+
 def _version_problems(bank_dir, mock):
     """봉인 묶음의 versions/ 에 남긴 예전 버전 문항 검사. 파일 이름 꼴, items.json·spec.json 짝, 다시 계산한 fingerprint 가 폴더
     이름과 같은지, 직전 커밋의 봉인에 있던 보존본이 같은 글로 남아 있는지 봄. 메시지에는 fingerprint 앞 12자만 씀."""
@@ -2113,14 +2259,23 @@ def _version_problems(bank_dir, mock):
             problems.append("%s/ 에는 <fingerprint>/items.json 과 spec.json 만 둡니다: %s" % (aimock.VERSIONS, rel))
             continue
         parts.setdefault(found.group(1), set()).add(found.group(2))
+    kept = {}
     for fingerprint, names in sorted(parts.items()):
         if names != {"items", "spec"}:
             problems.append("예전 버전 %s 에 items.json 과 spec.json 이 함께 있어야 합니다." % fingerprint[:12])
             continue
         try:
-            aimock.load_version(bank_dir, mock, fingerprint)
+            loaded = aimock.load_version(bank_dir, mock, fingerprint)
         except aimock.MockError as error:
             problems.append("예전 버전 %s: %s" % (fingerprint[:12], error))
+            continue
+        if loaded:
+            kept[fingerprint] = loaded[1]
+    try:
+        current = json.loads(secrets["items.json"])["items"]
+    except (KeyError, ValueError, TypeError):
+        current = []
+    problems += _moved_id_problems(kept, current)
     gone = sorted({rel.split("/")[1][:12] for rel, text in git_versions(bank_dir, mock["id"]).items() if secrets.get(rel) != text})
     if gone:
         problems.append("직전 커밋의 봉인에 있던 예전 버전 문항이 빠지거나 바뀌었습니다: %s. 그 버전으로 제출한 사람의 결과와 오답 "
@@ -2200,6 +2355,10 @@ def check_mock(v, bank_dir, mock, ids, sources=None):
             _mock_code(v, label, item)
             for where, text, markdown in card_texts(card):
                 v.style(label, where, text, markdown)
+                if where.endswith((":stem", ":explain", " why")) and isinstance(text, str):
+                    prose = "\n".join(check_style.prose_lines(text))
+                    if re.search("[一-鿿]{2,}", prose) and not re.search("[가-힣]", prose):
+                        v.fail(label, 12, "%s의 한국어 지문 또는 해설을 확인하세요." % where)
         items.append(item)
     if numbered:
         v.note(label, "걸린 숨은 테스트의 입력과 기대값은 출제자 컴퓨터에서 python tools/verify_ai.py %s --show-hidden-tests 로 "
@@ -2392,11 +2551,31 @@ def check_level_figure(v, label, manifest, pid, key, step, block, level):
 
 def check_secrets(v, bank_dir):
     """공개 파일과 봉인 안 글에 키·토큰 꼴이 없는지. 해시를 적는 review.json·facts.json·manifest 는 보지 않음."""
+    def without_resume_hashes(text, key, hashes):
+        try:
+            fields = json.loads(text)
+            values = fields.get(key)
+            fields[key] = hashes(values)
+        except (ValueError, AttributeError, TypeError):
+            return text
+        return json.dumps(fields, ensure_ascii=False)
+
     for rel, path in verify_web.walk_files(bank_dir, skip=("assets", "__pycache__", "lecture")):
         name = os.path.basename(rel)
         if not name.endswith(TEXT_EXT) or name in ("review.json", "sealed.json", "art_manifest.json") or "/work/" in "/" + rel:
             continue
-        found = SECRET.search(study.read_text(path))
+        text = study.read_text(path)
+        if re.fullmatch(r"mocks/m[0-9]+/meta\.json", rel) and "resume_wording" in text:
+            try:
+                files = webbank.load_secrets(os.path.dirname(path))
+                text = without_resume_hashes(text, "resume_wording", lambda values: [
+                    value for value in values
+                    if not (isinstance(value, str) and aimock.FINGERPRINT.fullmatch(value)
+                            and "versions/%s/items.json" % value in files
+                            and "versions/%s/spec.json" % value in files)])
+            except webbank.BankError:
+                pass
+        found = SECRET.search(text)
         if found:
             v.fail("secrets", 15, "%s 에 키나 토큰처럼 보이는 글이 있습니다: %s…" % (rel, found.group(0)[:6]))
     for parent in ("items", "mocks"):
@@ -2409,6 +2588,10 @@ def check_secrets(v, bank_dir):
             for rel, text in files.items():
                 if rel in ("facts.json", "review.json"):
                     continue
+                if parent == "items" and rel == "resume_wording.json" and "generator_source" in text:
+                    text = without_resume_hashes(text, "generator_source", lambda values: {
+                        key: value for key, value in values.items()
+                        if not (key == "gens.py" and isinstance(value, str) and aimock.FINGERPRINT.fullmatch(value))})
                 found = SECRET.search(text)
                 if found:
                     v.fail("secrets", 15, "%s/%s 봉인 안 %s 에 키나 토큰처럼 보이는 글이 있습니다: %s…" % (parent, name, rel, found.group(0)[:6]))
@@ -2435,6 +2618,7 @@ def check_review_variants(v, bank_dir, index):
             v.fail("review_variants", 1, "복습 변형 목록에 코딩 실습 카드를 넣지 않습니다: %s" % verify_web.listing(found))
     try:
         aibank.read_review_variants(bank_dir)
+        aibank.read_review_variants(bank_dir, unit_transfers=True)
     except aibank.AiBankError as error:
         v.fail("review_variants", 1, str(error))
 

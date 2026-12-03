@@ -134,6 +134,21 @@
    "what": "배열 원소 순서를 유지한 모양 변경",
    "url": "https://numpy.org/doc/2.4/reference/generated/numpy.reshape.html",
    "checked": "2026-11-17"
+  },
+  {
+   "what": "YOLO의 검출 상자 좌표와 신뢰도 기준",
+   "url": "https://docs.ultralytics.com/modes/predict/",
+   "checked": "2026-11-24"
+  },
+  {
+   "what": "a3b · 이진화와 특징 검출 실습 셀 10~11, 16. 적응형 이진화 결과에서 가로·세로 Sobel 응답과 크기 구하기",
+   "url": "https://colab.research.google.com/drive/1KubVE0BANl1_13Jg4a8xiM7B9uFAxfNC#scrollTo=IzanKTxO0R7f",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a3e · 추적 실습 셀 7. 회색조 역이진화, 면적·원형도 조건, 선택한 윤곽의 중심과 원본 좌표 표시",
+   "url": "https://colab.research.google.com/drive/1QN7-b4Ajm4fNyWDblCR_ES5qNMIjcX72#scrollTo=TAftrC7Kz7kb",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

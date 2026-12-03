@@ -88,8 +88,8 @@ def _list(value):
     return [str(v) for v in (value or [])]
 
 
-def read_review_variants(root=None):
-    """내용을 대조한 변형 연결을 읽음. 예전 은행은 빈 연결을 사용함."""
+def read_review_variants(root=None, *, unit_transfers=False):
+    """내용을 대조한 일반 복습 또는 단원 연습 연결을 읽음. 예전 은행은 빈 연결을 사용함."""
     path = os.path.join(root or AI_DIR, "review_variants.json")
     if not os.path.isfile(path):
         return {}
@@ -97,10 +97,12 @@ def read_review_variants(root=None):
     if (not isinstance(data, dict) or data.get("version") != 1
             or not isinstance(data.get("pairs"), dict)):
         raise AiBankError("복습 변형 목록의 형식을 확인해 주세요.")
-    pairs = data["pairs"]
-    if any(not CARD_ID.fullmatch(cid) or not isinstance(ids, list)
-           or any(not isinstance(other, str) or not CARD_ID.fullmatch(other) for other in ids)
-           for cid, ids in pairs.items()):
+    pairs = data.get("unit_transfers", {}) if unit_transfers else data["pairs"]
+    if not isinstance(pairs, dict) or any(
+        not CARD_ID.fullmatch(cid) or not isinstance(ids, list)
+        or any(not isinstance(other, str) or not CARD_ID.fullmatch(other) for other in ids)
+        for cid, ids in pairs.items()
+    ):
         raise AiBankError("복습 변형 목록의 문항 번호를 확인해 주세요.")
     return pairs
 
@@ -335,13 +337,16 @@ def _formula_block(text, folder=None):
 
 
 def valid_code_reference(ref):
-    """노트 페이지와 단계 번호·제목을 모두 지정한 참조인지 확인함."""
-    return (isinstance(ref, dict) and set(ref) == {"course", "lesson", "unit", "step", "title"}
+    """노트 페이지와 단계 번호·제목, 선택한 소제목을 확인함."""
+    required = {"course", "lesson", "unit", "step", "title"}
+    return (isinstance(ref, dict) and required <= set(ref) <= required | {"section"}
             and ref["course"] in ("intro", "applied")
             and isinstance(ref["lesson"], str) and bool(PAGE_ID.fullmatch(ref["lesson"]))
             and isinstance(ref["unit"], str) and bool(UNIT_KEY.fullmatch(ref["unit"]))
             and type(ref["step"]) is int and ref["step"] > 0
-            and isinstance(ref["title"], str) and bool(ref["title"].strip()))
+            and isinstance(ref["title"], str) and bool(ref["title"].strip())
+            and ("section" not in ref or (isinstance(ref["section"], str) and bool(ref["section"].strip())
+                                          and ref["section"].splitlines() == [ref["section"]])))
 
 
 def _code_help_block(text):
@@ -377,8 +382,16 @@ def resolve_code_reference(ref, root=None):
                and s["title"] == ref["title"]]
     if len(matches) != 1:
         raise AiBankError("참고 단계의 번호와 제목이 현재 학습 내용과 맞지 않습니다.")
+    step = matches[0]
+    if "section" in ref:
+        heading = "#### " + ref["section"]
+        sections = [b["markdown"].partition("\n")[2].strip() for b in step["blocks"]
+                    if b["kind"] == "text" and b["markdown"].partition("\n")[0] == heading]
+        if len(sections) != 1 or not sections[0]:
+            raise AiBankError("참고 단계에서 지정한 보충 설명을 찾을 수 없습니다.")
+        step = dict(step, title=ref["section"], blocks=[{"kind": "text", "markdown": sections[0]}])
     name = "%s %d차시 · %s" % (COURSES[course], entry["no"], unit["title"])
-    return {"lesson": entry["id"], "unit": unit, "step": matches[0], "name": name, "base_dir": note["dir"]}
+    return {"lesson": entry["id"], "unit": unit, "step": step, "name": name, "base_dir": note["dir"]}
 
 
 def _json_block(kind, text):
@@ -713,6 +726,11 @@ def load_items(lesson, root=None, with_gens=True):
     out = {"dir": idir, "meta": meta, "items": [], "topics": [], "facts": {}, "errata": {}, "review": secrets.get("review.json"),
            "gens": [], "gens_loaded": bool(with_gens), "sources": {}}
     try:
+        if "resume_wording.json" in secrets:
+            saved = json.loads(secrets["resume_wording.json"])
+            if not isinstance(saved, dict) or any(not isinstance(rows, dict) for rows in saved.values()):
+                raise ValueError("resume_wording.json")
+            out["resume_wording"] = saved
         if "items.json" in secrets:
             out["items"] = list(json.loads(secrets["items.json"]).get("items") or [])
         if "statements.json" in secrets:

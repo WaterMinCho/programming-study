@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """모의고사 시간·초안 복구·제출 판정과 기록을 임시 자료로 확인함."""
 import copy
+import io
+from contextlib import redirect_stdout
 import datetime
 import json
 import os
@@ -11,7 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from aiprep import bank, grade, mock_code, review, service
+from aiprep import bank, grade, mock_code, note_archive, review, service
+from tools import clear_mock_notes
 from aiprep.mock import MockError, MockExam, load_items
 from learning_data import collection
 from aiprep.service import AiError
@@ -541,6 +544,77 @@ class MockServiceTest(Base):
         self.assertNotIn('i90-b01', sess._state().related_due)
 
 
+    def prepare_note_clear(self):
+        self.home = Path(self.tmp) / "home"
+        self.marker = self.home / "alice" / note_archive.FILENAME
+        self.cli_env = mock.patch.dict(os.environ, STUDY_AI_HOME=str(self.home), STUDY_USER="alice")
+        self.cli_env.start()
+        self.addCleanup(self.cli_env.stop)
+        sess = self.session()
+        self.source = Path(sess.record.path)
+        exam = sess.start_mock("m90", seed=1)
+        exam.save_answer(["4"], "m90-01")
+        exam.submit()
+        sess.record.append({"kind": "answer", "card": "i90-b01", "result": "stuck"})
+        self.answer_path = Path(exam.path)
+        self.saved_answers = self.answer_path.read_bytes()
+        self.data = self.source.read_bytes()
+
+    def run_tool(self, *replies):
+        with mock.patch("builtins.input", side_effect=replies), redirect_stdout(io.StringIO()):
+            clear_mock_notes.main()
+
+    def keys(self, sess):
+        return {item["key"] for group in sess.wrong_notes() for item in group["items"]}
+
+    def test_only_selected_existing_notes_and_no_new_attempt(self):
+        self.prepare_note_clear()
+        sess = self.session()
+        stamp = "2026-11-10T12:00:00"
+        sess.record.append({"kind": "mock_submit", "mock": "m91", "try": 1, "score": 0,
+                            "results": {"m91-q1": "stuck"}}, at=stamp)
+        data = self.source.read_bytes()
+        keys = self.keys(sess)
+        before = sess.mock_info("m90")["first_score"]
+        self.assertIn("m90-01", keys)
+        self.assertIn("m91-q1", keys)
+        self.assertIn("i90-b01", keys)
+        self.run_tool("1", "alice")
+        self.run_tool()
+        self.assertEqual(self.source.read_bytes(), data)
+        self.assertEqual(self.answer_path.read_bytes(), self.saved_answers)
+        reopened = self.session()
+        self.assertEqual(reopened.mock_info("m90")["first_score"], before)
+        self.assertEqual(self.keys(reopened), {k for k in keys if not k.startswith("m90-")})
+        reopened.record.append({"kind": "answer", "card": "m90-01", "result": "stuck"}, at=stamp)
+        self.assertIn("m90-01", self.keys(reopened))
+        self.marker.unlink()
+        self.assertEqual(self.keys(self.session()), keys)
+
+    def test_cancel_identity_and_concurrent_install(self):
+        self.prepare_note_clear()
+        self.run_tool("")
+        self.run_tool("전체", "other")
+        with self.assertRaises(ValueError):
+            self.run_tool("1,?")
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.source.read_bytes(), self.data)
+        self.run_tool("전체", "alice")
+        marked = self.marker.read_bytes()
+        with self.assertRaises(FileExistsError):
+            clear_mock_notes.save_once(self.marker, {})
+        self.assertEqual(self.marker.read_bytes(), marked)
+
+    def test_mixed_exam_both_courses_and_first_submission(self):
+        row = {"kind": "mock_submit", "scope": "mixed", "courses": ["intro", "app"],
+               "at": "2026-11-11T12:00:00", "mock": "m11",
+               "results": {"m11-q1": "stuck", "m11-q2": "blank", "m11-q3": "pass"},
+               "item_courses": {"m11-q1": "intro", "m11-q2": "app", "m11-q3": "app"}}
+        choices = clear_mock_notes.candidates([row, dict(row, results={"m11-q3": "stuck"})])
+        self.assertEqual({(course, cid, state) for course, cid, state, _ in choices["m11"]},
+                         {("intro", "m11-q1", "wrong"), ("app", "m11-q2", "skipped")})
+
+
 def code_item(cid, lesson):
     """두 줄을 채우는 코드 작성 문항. 숨은 테스트 값은 예시와 겹치지 않음."""
     return {"id": cid, "kind": "code", "lesson": lesson, "unit": "90a", "step": "90a/1",
@@ -861,7 +935,7 @@ class CodeServiceTest(Base):
 
     def test_lesson_counts_cover_every_item(self):
         """시작 전 차시 표가 쓰는 mock_info()['lessons'] 는 문항에서 센 차시별 수이고 합이 문항 수와 같음.
-        blueprint 가 있는 실제 회차(m4·m11)는 blueprint 와 같음. m11 의 hidden 은 이 검사 안에서만 뺌."""
+        blueprint 가 있는 실제 회차(m4·m11)는 blueprint 와 같음. 예전 회차 m1·m4 의 legacy 는 이 검사 안에서만 뺌."""
         self.assertEqual({"i90": 5}, self.session().mock_info("m90")["lessons"])
         source = str(Path(__file__).resolve().parents[1] / "ai")
         real = bank.read_index
@@ -869,7 +943,7 @@ class CodeServiceTest(Base):
         def shown(path=None):
             index = real(path)
             for spec in index["mocks"]:
-                spec.pop("hidden", None)
+                spec.pop("legacy", None)
             return index
 
         with mock.patch.object(bank, "read_index", shown):
@@ -891,6 +965,8 @@ class CodeServiceTest(Base):
         labels = {item["key"]: item["label"] for group in sess.wrong_notes() for item in group["items"]}
         self.assertNotIn("m90-05", sess.cards)
         self.assertEqual("code", sess.card_info("m90-05")["kind"])
+        target = sess.note_target("m90-05")
+        self.assertEqual(("i90", "90a/1"), (target["lesson"], target["step"]))
         self.assertTrue(labels["m90-05"].startswith("코드 작성 · "))
         note = sess.wrong_item("m90-05")
         self.assertEqual(("code", [], WRONG), (note["kind"], note["options"], note["mine"]))

@@ -7,12 +7,13 @@ from pathlib import Path
 from unittest import mock
 
 from tests.test_gui_ai import AI_FIXTURE, AiTest, visible_text
-from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtCore import QPoint, Qt, QUrl
 from PyQt6.QtGui import QImage, QInputMethodEvent, QPainter
-from PyQt6.QtWidgets import QApplication, QFrame, QLabel
+from PyQt6.QtWidgets import QApplication, QFrame, QLabel, QPushButton
 from aiprep import bank
 from aiprep.mock import MockError
 from gui import kit, theme
+from gui.ai_code_help import CodeReferenceDialog
 from tests import guikit
 import study
 
@@ -607,8 +608,12 @@ class MockPageTest(AiTest):
             self.assertEqual([page.clock_note], banners)
             self.assertIn('시계가 멈추지 않습니다', page.clock_note.text.text())
             self.assertEqual('warning', page.clock_note.property('tone'))
-            self.assertLess(page.summary.geometry().bottom(), page.clock_note.geometry().top())
-            self.assertLess(page.clock_note.geometry().bottom(), page.ready_types.geometry().top())
+            for above, below in ((page.summary, page.clock_note), (page.clock_note, page.ready_types),
+                                 (page.ready_types, page.lesson_counts)):
+                self.assertEqual(theme.GAP['group'], below.y() - above.y() - above.height())
+            for cell in page.ready_types.cells:
+                self.assertEqual(theme.GAP['title_description'],
+                                 cell.second.y() - cell.name.y() - cell.name.height())
             # code=False 차례는 처음 응시라 다시 시작 안내와 지난 점수가 없어 카드를 숨김.
             # code=True 차례는 앞 차례에 시작한 초안과 문항이 달라 카드에 다시 시작 안내가 있음
             self.assertEqual(code, page.restart_required)
@@ -618,6 +623,9 @@ class MockPageTest(AiTest):
             self.idle()
             self.assertFalse(page.ready_types.isVisible() or page.lesson_counts.isVisible() or page.clock_note.isVisible())
             self.assertTrue(page.card.isVisible())
+            self.assertTrue(page.grid.isVisible())
+            self.assertEqual(theme.GAP['detail'],
+                             page.grid.y() - page.grid_toggle.y() - page.grid_toggle.height())
 
     def test_result_type_cells_and_lesson_rows_in_lesson_order_with_zero_rows_in_danger(self):
         theme.set_text('normal')
@@ -781,7 +789,7 @@ class MockPageTest(AiTest):
 
 
 class RealMockScreensTest(AiTest):
-    """실제 회차 m1(30문항)·m4(32문항)·m11(44문항)의 시작 전 유형 카드와 차시 표를 봄. m11 의 hidden 은 이 검사 안에서만 뺌."""
+    """실제 회차 m1(30문항)·m4(32문항)·m11(모든 차시)의 시작 전 유형 카드와 차시 표를 봄. 예전 회차 m1·m4 의 legacy 는 이 검사 안에서만 뺌."""
     real_bank = True
 
     def setUp(self):
@@ -791,20 +799,106 @@ class RealMockScreensTest(AiTest):
         def shown(path=None):
             index = real(path)
             for spec in index['mocks']:
-                if spec['id'] == 'm11':
-                    spec.pop('hidden', None)
+                spec.pop('legacy', None)
             return index
 
         patcher = mock.patch.object(bank, 'read_index', shown)
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_archived_wrong_answers_open_their_code_step_and_yolo_section(self):
+        win = self.boot()
+        win.go_ai()
+        record = win.ai.record
+        record.append({"kind": "mock_submit", "scope": "mixed", "courses": ["intro", "app"],
+                       "mock": "m13", "try": 1, "score": 0,
+                       "fingerprint": "238afc88f8b72196acab5d95e00e336125623aa67416981927b83b860cb3c90a",
+                       "results": {"m13-13": "stuck", "m13-45": "blank"},
+                       "item_courses": {"m13-13": "intro", "m13-45": "app"}})
+        before = Path(record.path).read_bytes()
+        for course, cid in (("intro", "m13-13"), ("app", "m13-45")):
+            with self.subTest(course=course):
+                win.switch_ai_course(course)
+                win.show_wrong("ai", "ai")
+                page = win.wrong_page
+                self.assertEqual(cid, page.selected()["key"])
+                self.assertEqual(course == "app", page.retry_btn.isEnabled())
+                page.detail.anchorClicked.emit(QUrl("study-note"))
+                self.idle()
+                dialog = page.track.reference_dialog
+                self.assertTrue(dialog.isVisible())
+                if course == "app":
+                    self.assertIsInstance(dialog, CodeReferenceDialog)
+                    self.assertIn("보충 학습 · YOLO 검출 결과 읽기", visible_text(dialog))
+                else:
+                    step = next(s for s in win.ai.notes["i06"]["units"]["6b"]["steps"] if s["no"] == 3)
+                    self.assertEqual(step["title"], dialog.view.title.text())
+                dialog.close()
+                self.idle()
+                self.assertEqual(before, Path(record.path).read_bytes())
+
+    def test_frame_note_opens_from_submitted_exam_without_changing_progress(self):
+        win = self.boot((760, 480))
+        for mid, title, code in (('m13', '자원을 해제하고 출력 환경 구분하기', 'cv2.waitKey(20)'),
+                                 ('m14', '성공 여부를 확인한 뒤 이미지 쓰기', 'cap.read()')):
+            with self.subTest(round=mid):
+                self.assertTrue(win.open_ai_mock(mid))
+                page = win.ai_mock
+                page.begin()
+                refs = [cid for cid, item in page.exam.items.items()
+                        if (item.get('learning_reference') or {}).get('lesson') == 'al03']
+                self.assertEqual(1, len(refs))
+                pos = page.exam.draft['order'].index(refs[0])
+                page.go(pos)
+                self.idle()
+                self.assertFalse(any(b.text() == '관련 학습 보기' for b in page.card.findChildren(QPushButton)))
+                page.submit()
+                self.idle()
+                page.go(pos)
+                self.idle()
+                record = Path(win.ai.record.path)
+                before = record.read_bytes()
+                button = next(b for b in page.card.findChildren(QPushButton) if b.isVisible() and b.text() == '관련 학습 보기')
+                guikit.click(button)
+                self.idle()
+                note = next(d for d in win.findChildren(CodeReferenceDialog) if d.isVisible())
+                self.assertIn(title, visible_text(note))
+                self.assertIn(code, visible_text(note))
+                self.assertNotIn('HoughCircles', visible_text(note))
+                guikit.click(note.close_btn)
+                self.idle()
+                self.assertEqual(before, record.read_bytes())
+
+    def test_new_rounds_show_their_own_count_and_time_before_start(self):
+        win = self.boot((760, 480))
+        for mid, count, minutes in (
+                ('m14', 56, 120), ('m15', 57, 120), ('m16', 37, 60), ('m17', 48, 90),
+                ('m18', 36, 60), ('m19', 36, 60), ('m20', 34, 60), ('m21', 33, 60)):
+            with self.subTest(mid=mid):
+                self.assertTrue(win.open_ai_mock(mid))
+                page = win.ai_mock
+                self.assertIn('%d문항' % count, page.heading.text())
+                self.assertIn('%d분' % minutes, page.heading.text())
+                self.assertIn('%d분은 이 회차의 연습 시간입니다' % minutes, page.clock_note.text.text())
+                self.assertEqual(count, sum(int(row.end.text()[:-2]) for row in page.lesson_counts.rows))
+                applied_12 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 12차시']
+                self.assertEqual(['1문항'] if mid in ('m20', 'm21') else ['2문항'], applied_12)
+                applied_13 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 13차시']
+                expected_13 = {'m17': ['2문항'], 'm18': ['2문항'], 'm19': ['2문항'], 'm20': ['1문항'], 'm21': ['1문항']}
+                self.assertEqual(expected_13.get(mid, []), applied_13)
+                applied_14 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 14차시']
+                self.assertEqual(['2문항'] if mid in ('m18', 'm19', 'm20') else ['1문항'] if mid == 'm21' else [], applied_14)
+                applied_15 = [row.end.text() for row in page.lesson_counts.rows if row.where.text() == '응용 15차시']
+                self.assertEqual(['2문항'] if mid in ('m19', 'm20', 'm21') else [], applied_15)
+                self.assertIsNone(page.exam)
+
     def test_ready_tables_add_up_and_empty_m11_result_marks_every_lesson(self):
         theme.set_text('normal')
         self.addCleanup(theme.set_text, 'normal')
         win = self.boot((1280, 800))
         place(win, (1280, 800))
-        for mid, count in (('m1', 30), ('m4', 32), ('m11', 44)):
+        current_count = next(m['count'] for m in bank.read_index()['mocks'] if m['id'] == 'm11')
+        for mid, count in (('m1', 30), ('m4', 32), ('m11', current_count)):
             self.assertTrue(win.open_ai_mock(mid), mid)
             page = win.ai_mock
             self.idle()
@@ -814,13 +908,13 @@ class RealMockScreensTest(AiTest):
                 self.assertRegex(row.where.text(), r'^(응용 )?\d+차시$')
                 self.assertTrue(row.accessibleName().startswith(row.where.text() + ' '), row.accessibleName())
             win.go_ai()
-        self.assertEqual(['빈칸', '객관식', '코드 작성'], [cell.name.text().rsplit(' ', 1)[0] for cell in page.ready_types.cells])
+        self.assertEqual(['빈칸', '객관식'], [cell.name.text().rsplit(' ', 1)[0] for cell in page.ready_types.cells])
         self.assertTrue(win.open_ai_mock('m11'))
         page.begin()
         page.submit()
         self.idle()
         rows = page.lesson_results.rows
-        self.assertEqual(44, sum(int(row.end.text().split(' / ')[1]) for row in rows))
+        self.assertEqual(current_count, sum(int(row.end.text().split(' / ')[1]) for row in rows))
         for row in rows:
             self.assertTrue(row.end.text().startswith('0 / '))
             self.assertEqual('danger', row.title.property('tone'))

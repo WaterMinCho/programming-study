@@ -12,6 +12,7 @@ from aiprep.grade import BLANK
 from aiprep.mock import ENV_FAILED, MockError
 from journey import values as journey_values
 from gui import ai_text, kit, theme
+from gui.ai_code_help import CodeReferenceDialog
 from gui.ai_learn import ChoiceList, CodeChoices, CodeSlots, RichPara, doc, reading_column
 from gui.disclosure import DisclosureButton
 from gui.docview import Doc
@@ -163,12 +164,11 @@ class TypeCells(QWidget):
             cell.deleteLater()
         self.cells = []
         for name, second, third, value in cells:
-            cell, inner = kit.card(16, theme.SPACE[1])
+            cell, inner = kit.card(16, theme.GAP["detail"])
             cell.name = kit.label(name, 'label', bold=True)
             cell.second = kit.para(second, 'caption', 'secondary')
             cell.third = kit.para(third, 'caption', 'secondary')
-            inner.addWidget(cell.name)
-            inner.addWidget(cell.second)
+            inner.addWidget(kit.heading(cell.name, cell.second))
             inner.addWidget(cell.third)
             cell.third.setVisible(bool(third))
             cell.bar = None
@@ -243,14 +243,14 @@ class MockPage(QWidget):
         self.top.back.clicked.connect(self.go_back)
         root.addWidget(self.top)
         body = kit.dense(QWidget())
-        self.body = kit.box(body, spacing=theme.GAP["paragraph"])
+        self.body = kit.box(body, spacing=theme.GAP["group"])
         self.notice = kit.banner('', 'danger')
         self.notice.hide()
         self.body.addWidget(self.notice)
         self.busy_note = kit.banner('', '')  # 채점과 [코드 실행]이 도는 동안 하는 일을 적는 띠. 글은 set_busy 와 wait_note 가 넣음
         self.busy_note.hide()
         self.body.addWidget(self.busy_note)
-        self.summary, summary_box = kit.card(24, 8)
+        self.summary, summary_box = kit.card(24, theme.GAP["title_description"])
         self.summary.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
         # 제출 뒤에는 자동 제출 안내, 맞은 수 줄, 처음 점수를 따로 두고 heading 에는 복습 안내와 내 답 없음 안내만 둠
         self.auto_note = kit.para('', 'label')
@@ -281,7 +281,7 @@ class MockPage(QWidget):
             widget.hide()
         self.summary_key = None
         self.numbers = QWidget()
-        numbers_box = kit.box(self.numbers)
+        numbers_box = kit.box(self.numbers, spacing=theme.GAP["detail"])
         self.grid_toggle = DisclosureButton('문항 번호', role='label')
         self.grid_toggle.setChecked(True)
         self.grid = QWidget()
@@ -354,12 +354,12 @@ class MockPage(QWidget):
         self.clock_box.hide()
         self.show_summary(False)
         clock_note = '시작하면 시계가 멈추지 않습니다. 프로그램을 꺼도 시간이 흐르고, 시간이 다 되면 그때까지 쓴 답으로 제출됩니다. 부분 점수는 없습니다.'
+        self.heading.setText(ai_text.mock_description(info))
         if mixed_mock.candidate(info):
-            self.heading.setText(mixed_mock.description(info))
-            clock_note = '120분은 약 2시간 연습을 위한 기본값입니다. 공식 평가 시간을 뜻하지 않습니다. ' + clock_note
+            clock_note = ('%d분은 이 회차의 연습 시간입니다. 공식 평가 시간을 뜻하지 않습니다. '
+                          % info['minutes']) + clock_note
             entries = self.win.ai.mock_lessons
         else:
-            self.heading.setText('%d문항 · %d분 · %d~%d차시' % (info['count'], info['minutes'], *info['range']))
             entries = self.win.ai.lessons
         counts = {'blank': info['blanks'], 'choice': info['choices'], 'code': info['codes']}
         self.ready_types.fill([('%s %d문항' % (name, counts[kind]), note, '', None) for kind, name, note in TYPES if counts[kind]])
@@ -567,6 +567,11 @@ class MockPage(QWidget):
                 correct = info['correct'] if item['kind'] == 'blank' else [self.exam.items[item['card']]['options'][n]['text'] for n in info['right']]
                 doc('정답: ' + ' / '.join(correct), '', self.card_box)
             doc(info['explain'], '', self.card_box)
+            reference = self.exam.items[item['card']].get('learning_reference')
+            if reference:
+                read_note = kit.button('관련 학습 보기', 'secondary', 'm')
+                read_note.clicked.connect(lambda: self.open_learning_reference(reference))
+                self.card_box.addWidget(read_note, 0, Qt.AlignmentFlag.AlignLeft)
             if item['kind'] == 'choice':
                 for option in item['options']:
                     why = info['why'].get(option['no'])
@@ -578,6 +583,14 @@ class MockPage(QWidget):
             self.inputs[0].setFocus(Qt.FocusReason.OtherFocusReason)
             self.head_timer.start(0)
         self.tick()
+
+    def open_learning_reference(self, reference):
+        try:
+            dialog = CodeReferenceDialog(self.win, reference)
+        except bank.AiBankError as error:
+            self.fail(error)
+            return
+        dialog.open()
 
     def build_code(self, item, done):
         """코드 작성 문항. 지문, 코드, 실행 결과 순서로 한 열에 둠.

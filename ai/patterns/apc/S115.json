@@ -1,0 +1,117 @@
+{
+ "format": 1,
+ "id": "S115",
+ "title": "Q 표의 한 칸 고치기",
+ "ref": [
+  "응용 15차시 노트북 01 [5]"
+ ],
+ "tags": [
+  "Q-learning 갱신"
+ ],
+ "prio": 3,
+ "variants": {
+  "표준형": {
+   "situation": "table은 상태마다 행동별 Q값을 담은 리스트의 리스트입니다. 한 스텝의 경험 state, action, reward, next_state, done과 학습률 alpha, 할인율 gamma로 table[state][action]을 Q-learning 규칙에 따라 고치고 고친 값을 반환하세요. done이 True면 다음 상태의 Q값을 쓰지 않습니다.",
+   "lines": [
+    "def update_q(table, state, action, reward, next_state, done, alpha, gamma):",
+    "    current = table[state][action]",
+    "    if done:",
+    "        target = reward",
+    "    else:",
+    "        target = reward + gamma * max(table[next_state])",
+    "    table[state][action] = current + alpha * (target - current)",
+    "    return table[state][action]"
+   ]
+  }
+ },
+ "slots": [
+  {
+   "id": "apc-k020",
+   "line": 5,
+   "token": "max(table[next_state])",
+   "answer": [
+    "max(table[next_state])"
+   ],
+   "line_answer": [
+    "target = reward + gamma * max(table[next_state])",
+    "target = reward + max(table[next_state]) * gamma"
+   ],
+   "mode": "code",
+   "hint": "다음 상태에서 가장 큰 Q값을 구하는 식",
+   "explain": "다음 상태의 행동별 Q값 가운데 가장 큰 값을 할인해 보상에 더합니다. 평균이나 지금 행동의 값을 쓰지 않습니다.",
+   "step": "a18o/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1501"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 15차시 노트북 01 [5]"
+   ]
+  },
+  {
+   "id": "apc-k021",
+   "line": 6,
+   "token": "target - current",
+   "answer": [
+    "target - current"
+   ],
+   "line_answer": [
+    "table[state][action] = current + alpha * (target - current)",
+    "table[state][action] += alpha * (target - current)",
+    "table[state][action] = (1 - alpha) * current + alpha * target"
+   ],
+   "mode": "code",
+   "hint": "목표와 지금 값의 차이",
+   "explain": "TD 오차는 목표에서 지금 값을 뺀 값입니다. 여기에 학습률을 곱한 만큼만 지금 값에 더합니다.",
+   "step": "a18o/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1502"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 15차시 노트북 01 [5]"
+   ]
+  }
+ ],
+ "orders": [],
+ "picks": [
+  {
+   "id": "apc-p015",
+   "line": 3,
+   "stem": "done이 True인 스텝입니다. 고칠 칸의 지금 값은 current에 담겨 있습니다. 에피소드가 이 스텝에서 끝났을 때 목표값을 정하는 줄은 무엇인가요?",
+   "wrong": [
+    {
+     "text": "target = reward + gamma * max(table[next_state])",
+     "aim": "끝난 스텝의 다음 상태",
+     "why": "끝난 스텝에는 이어질 상태가 없어 다음 상태의 Q값을 더하지 않습니다."
+    },
+    {
+     "text": "target = 0",
+     "aim": "끝나면 보상도 버림",
+     "why": "끝난 스텝에서도 그 스텝의 보상은 목표에 들어갑니다."
+    },
+    {
+     "text": "target = current",
+     "aim": "지금 값 유지",
+     "why": "목표를 지금 값으로 두면 TD 오차가 0이 되어 받은 보상이 반영되지 않습니다."
+    }
+   ],
+   "explain": "끝난 스텝에서는 그 스텝의 보상을 목표로 쓰고, 이어지는 스텝에서만 다음 상태의 최대 Q값을 할인해 더합니다.",
+   "step": "a18o/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1501"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 15차시 노트북 01 [5]"
+   ]
+  }
+ ],
+ "changes": []
+}
