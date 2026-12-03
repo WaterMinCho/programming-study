@@ -8,9 +8,94 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from aiprep import bank
+from aiprep import bank, mixed_mock
 from tools import ai_seal, verify_ai
 from tests import test_ai_mock_rules as legacy
+
+
+class CourseworkValidationTest(unittest.TestCase):
+    def test_workbook_card_and_source_must_support_the_exam_concept(self):
+        practice = [{"id": "i01-c01", "facts": ["F1"]}]
+        basis = {"card": "i01-c01", "source": "1주차 과제 1번", "variant": "새 목록에서 첫 값을 읽습니다."}
+
+        def problems(**changes):
+            item = {"id": "m11-01", "workbook_basis": dict(basis, **changes)}
+            return verify_ai._workbook_basis_problems(item, practice, ["F1"])
+
+        self.assertEqual(problems(), [])
+        self.assertTrue(problems(card="i02-c01"))
+        self.assertTrue(problems(source=" "))
+        self.assertTrue(problems(variant=""))
+        self.assertTrue(verify_ai._workbook_basis_problems({"id": "m11-01", "workbook_basis": basis}, practice, ["F2"]))
+
+    def test_workbook_revisions_keep_the_previous_round_contracts(self):
+        for number in range(11, 20):
+            with self.subTest(number=number):
+                old = f"coursework-m{number}-v1"
+                new = f"workbook-m{number}-v1"
+                self.assertNotIn(old, mixed_mock.WORKBOOK_REVISIONS)
+                self.assertIn(new, mixed_mock.WORKBOOK_REVISIONS)
+                self.assertEqual(mixed_mock.CONTRACTS[old], mixed_mock.CONTRACTS[new])
+
+    def test_lesson15_workbooks_keep_their_lesson_allocations(self):
+        for mid, version, count in (("m19", "v3", 36), ("m20", "v2", 34), ("m21", "v1", 33)):
+            revision = f"workbook-{mid}-{version}"
+            with self.subTest(revision=revision):
+                self.assertIn(revision, mixed_mock.WORKBOOK_REVISIONS)
+                contract = mixed_mock.CONTRACTS[revision]
+                allocation = verify_ai._mixed_blueprint({"blueprint_revision": revision})
+                self.assertEqual(mixed_mock.expected_lessons(contract), set(allocation))
+                self.assertEqual((15, count, 60), (contract["app_through"], contract["count"], contract["minutes"]))
+                self.assertEqual(2, allocation["a15"])
+                if mid == "m21":
+                    self.assertEqual({1}, {n for lid, n in allocation.items() if lid != "a15"})
+                else:
+                    old = verify_ai._mixed_blueprint({"blueprint_revision": f"workbook-{mid}-v{int(version[1:]) - 1}"})
+                    self.assertEqual(dict(old, a15=2), allocation)
+
+    def test_lesson14_workbooks_keep_their_lesson_allocations(self):
+        for mid, version, count in (("m18", "v2", 36), ("m19", "v2", 34), ("m20", "v1", 32)):
+            revision = f"workbook-{mid}-{version}"
+            with self.subTest(revision=revision):
+                self.assertIn(revision, mixed_mock.WORKBOOK_REVISIONS)
+                contract = mixed_mock.CONTRACTS[revision]
+                allocation = verify_ai._mixed_blueprint({"blueprint_revision": revision})
+                self.assertEqual(mixed_mock.expected_lessons(contract), set(allocation))
+                self.assertEqual((14, count, 60), (contract["app_through"], contract["count"], contract["minutes"]))
+                self.assertEqual(2, allocation["a14"])
+                if mid == "m20":
+                    self.assertEqual({1}, {n for lid, n in allocation.items() if lid != "a14"})
+                else:
+                    old = verify_ai._mixed_blueprint({"blueprint_revision": f"workbook-{mid}-v1"})
+                    self.assertEqual(dict(old, a14=2), allocation)
+
+    def test_self_contained_stems(self):
+        for stem in ("위 6번에서 나온 코드", "6번에서 작성한 코드", "앞 문항의 계산 결과", "(6번에서 구한 값)", "6번 문제의 배열"):
+            with self.subTest(stem=stem):
+                item = dict(id="q", kind="choice", level=1, stem=stem)
+                self.assertTrue(verify_ai._coursework_problems("m", [item]))
+        for stem in ("위 코드에서 반환하는 값", "다음 코드의 6번 줄에서 어떤 값이 나옵니까?"):
+            item = dict(id="q", kind="choice", level=1, stem=stem)
+            self.assertEqual(verify_ai._coursework_problems("m", [item]), [])
+
+    def test_short_answers_and_single_choice(self):
+        items = [dict(id=str(i), kind="choice", level=2, stem="값을 고르세요.") for i in range(20)]
+        for item in items[:3]:
+            item.update(kind="blank", blanks=[{}])
+        self.assertEqual(verify_ai._coursework_problems("m", items), [])
+        items[3].update(kind="blank", blanks=[{}, {}])
+        items[4]["multi"] = True
+        problems = verify_ai._coursework_problems("m", items)
+        self.assertTrue(any("3의 기초 단답형" in p for p in problems))
+        self.assertTrue(any("4는 보기 하나" in p for p in problems))
+        self.assertTrue(any("15%" in p for p in problems))
+
+    def test_previous_question_in_options_and_advanced_level(self):
+        item = dict(id="q", kind="choice", level=3, stem="결과를 고르세요.",
+                    options=[{"text": "앞 문항에서 고른 값"}])
+        problems = verify_ai._coursework_problems("m", [item])
+        self.assertTrue(any("이 지문에 적으세요" in p for p in problems))
+        self.assertTrue(any("한 단계 적용" in p for p in problems))
 
 
 class MixedValidationTest(unittest.TestCase):

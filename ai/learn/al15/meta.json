@@ -1,0 +1,186 @@
+{
+ "format": 1,
+ "id": "al15",
+ "lesson": "a15",
+ "title": "응용 15차시 강화학습의 보상과 Q값으로 행동 배우기",
+ "defines": [],
+ "needs": [
+  "al14"
+ ],
+ "sections": {
+  "a15a": "에이전트와 환경이 한 스텝씩 주고받는 값 읽기",
+  "a15b": "보상을 모아 에피소드 점수와 할인된 리턴 구하기",
+  "a15c": "ε-greedy로 탐험과 활용 고르기",
+  "a15d": "Q 표의 한 칸을 목표값 쪽으로 고치기",
+  "a15e": "DQN이 행동마다 Q값을 내고 고른 값만 꺼내기",
+  "a15f": "경험 재생과 타깃 네트워크로 학습 목표 정하기",
+  "a15g": "정책을 직접 배우는 방법과 PPO의 변화 제한"
+ },
+ "outputs": [],
+ "credits": [],
+ "sources": [
+  {
+   "what": "a15a · 응용 15차시 강화학습 개요 2쪽, 에이전트·환경·보상·정책의 정의",
+   "url": "https://drive.google.com/file/d/1YyfbqJJQu5q6xpSQss8uFYQaLP8ZtNyM/view#page=2",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15a · 응용 15차시 실습 01 셀 1 강화학습 주요 용어, 셀 2 FrozenLake 관찰·행동 공간과 무작위 행동 여섯 스텝의 저장 출력 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1Tm0RyI8oYchFID8W3yeLls8XGMQBeCxt",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15a · Gymnasium FrozenLake 문서. 4×4 지도, 행동 번호, is_slippery, 종료와 100스텝 시간 제한",
+   "url": "https://gymnasium.farama.org/environments/toy_text/frozen_lake/",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15a · Gymnasium FrozenLake 소스 frozen_lake.py의 이동 함수. 가장자리 밖으로 가는 행동은 행·열을 범위 안으로 묶어 제자리에 머묾",
+   "url": "https://github.com/Farama-Foundation/Gymnasium/blob/main/gymnasium/envs/toy_text/frozen_lake.py",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15a · Gymnasium Env.step 문서. terminated와 truncated의 뜻",
+   "url": "https://gymnasium.farama.org/api/env/#gymnasium.Env.step",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15b · 응용 15차시 강화학습 개요 4·5쪽 MDP와 할인율, 가치 함수, 14쪽 할인 리턴",
+   "url": "https://drive.google.com/file/d/1YyfbqJJQu5q6xpSQss8uFYQaLP8ZtNyM/view#page=4",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15b · 응용 15차시 실습 01 셀 3·6 CartPole 상태·행동·보상·종료 조건, 셀 8 무작위 행동 50 에피소드 저장 출력 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1Tm0RyI8oYchFID8W3yeLls8XGMQBeCxt",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15b · Gymnasium CartPole 문서. 끝나는 스텝을 포함한 매 스텝 보상 1, ±12°·±2.4 종료와 500스텝 시간 제한",
+   "url": "https://gymnasium.farama.org/environments/classic_control/cart_pole/",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15b·a15d·a15g · Sutton & Barto, Reinforcement Learning: An Introduction 2판 3.3·3.5절 리턴과 가치 함수, 6.5절 Q-learning, 13.4절 기준값을 둔 REINFORCE, 13.5절 Actor-Critic",
+   "url": "http://incompleteideas.net/book/the-book-2nd.html",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15c · 응용 15차시 강화학습 개요 7쪽 탐색과 활용, ε-greedy와 ε 감소",
+   "url": "https://drive.google.com/file/d/1YyfbqJJQu5q6xpSQss8uFYQaLP8ZtNyM/view#page=7",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15c · 응용 15차시 실습 01 셀 5 get_action과 decay_epsilon, 셀 5·14의 ε 저장 출력 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1Tm0RyI8oYchFID8W3yeLls8XGMQBeCxt",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15c · NumPy argmax 문서. 최댓값이 여러 개일 때 첫 위치를 돌려줌",
+   "url": "https://numpy.org/doc/stable/reference/generated/numpy.argmax.html",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15c·a15d·a15e·a15f · 응용 15차시 과제 문제 1~6 (답안 칸과 TODO 빈칸이 있는 양식)",
+   "url": "https://colab.research.google.com/drive/16ugxn_nQ_C9s_HbDXM0hmfsGv1SipBdP",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15d · 응용 15차시 강화학습 개요 8쪽 Q-learning 순서와 갱신 규칙",
+   "url": "https://drive.google.com/file/d/1YyfbqJJQu5q6xpSQss8uFYQaLP8ZtNyM/view#page=8",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15d · 응용 15차시 실습 01 셀 4 갱신 공식, 셀 5 Q 표 초기화와 TD 목표·갱신 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1Tm0RyI8oYchFID8W3yeLls8XGMQBeCxt",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15e·a15f · 응용 15차시 강화학습 개요 9·10쪽 DQN 구성, 경험 재생, 타깃 네트워크와 실습 구조",
+   "url": "https://drive.google.com/file/d/1YyfbqJJQu5q6xpSQss8uFYQaLP8ZtNyM/view#page=9",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15e·a15f · 응용 15차시 실습 01 셀 10 DQN 신경망, 셀 11 파라미터 수 17410, 셀 12 ReplayBuffer, 셀 13 gather·타깃 계산·타깃 동기화, 셀 14 학습 반복 (맨 첫 셀을 0번으로 셈)",
+   "url": "https://colab.research.google.com/drive/1Tm0RyI8oYchFID8W3yeLls8XGMQBeCxt",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15e · PyTorch gather 문서. index와 같은 모양의 결과와 int64 index",
+   "url": "https://docs.pytorch.org/docs/stable/generated/torch.gather.html",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15f · PyTorch max 문서. dim을 주면 최댓값과 위치를 함께 돌려줌",
+   "url": "https://docs.pytorch.org/docs/stable/generated/torch.max.html",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15f · Python collections.deque 문서. maxlen이 찬 뒤 반대쪽 항목을 버림",
+   "url": "https://docs.python.org/3/library/collections.html#collections.deque",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15g · 응용 15차시 강화학습 개요 11·12쪽 가치 기반과 정책 기반, 17~19쪽 기준값과 어드밴티지, 21·22쪽 Actor-Critic, 27·28쪽 PPO-Clip",
+   "url": "https://drive.google.com/file/d/1YyfbqJJQu5q6xpSQss8uFYQaLP8ZtNyM/view#page=11",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15g · Schulman et al., Proximal Policy Optimization Algorithms 3절 클리핑한 목적함수",
+   "url": "https://arxiv.org/abs/1707.06347",
+   "checked": "2026-12-01"
+  },
+  {
+   "what": "a15g · 실습 04 셀 19 · 보상에서 할인 리턴을 구하고 에피소드 안에서 표준화하기",
+   "url": "https://colab.research.google.com/drive/1q82AZfShvrbGxHQ5_lUMkbeozoewaBO7#scrollTo=3zcJnKMPxIeh",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "a15g · 실습 04 셀 22 · 선택한 행동의 로그 확률과 표준화한 리턴으로 정책 손실 계산하기",
+   "url": "https://colab.research.google.com/drive/1q82AZfShvrbGxHQ5_lUMkbeozoewaBO7#scrollTo=2JIL9VNrxIei",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "a15g · 보충 실습 05 셀 19 · 어드밴티지가 양수일 때 확률 비율에 따른 목적값 그래프",
+   "url": "https://colab.research.google.com/drive/1GlzLr8VqB3mMdgAqya8-1_bRfTWXy4BC#scrollTo=4Vs-pxpKxOBC",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "a15g · 보충 실습 05 셀 22 · 새 정책과 이전 정책의 로그 확률로 비율을 구하고 두 항 중 작은 값 선택하기",
+   "url": "https://colab.research.google.com/drive/1GlzLr8VqB3mMdgAqya8-1_bRfTWXy4BC#scrollTo=08MKgD_gxOBN",
+   "checked": "2026-12-02"
+  }
+ ],
+ "units": {
+  "a15a": {
+   "minutes": 6,
+   "kind": "concept",
+   "key_figure": "assets/a15a-1.gif"
+  },
+  "a15b": {
+   "minutes": 6,
+   "kind": "concept"
+  },
+  "a15c": {
+   "minutes": 6,
+   "kind": "concept"
+  },
+  "a15d": {
+   "minutes": 6,
+   "kind": "concept",
+   "key_figure": "assets/a15d-1.png"
+  },
+  "a15e": {
+   "minutes": 6,
+   "kind": "concept",
+   "key_figure": "assets/a15e-1.png"
+  },
+  "a15f": {
+   "minutes": 6,
+   "kind": "concept"
+  },
+  "a15g": {
+   "minutes": 6,
+   "kind": "concept"
+  }
+ }
+}

@@ -91,6 +91,11 @@
    "what": "기본 슬라이스의 뷰와 독립 복사",
    "url": "https://numpy.org/doc/stable/user/basics.copies.html",
    "checked": "2026-11-13"
+  },
+  {
+   "what": "a1d · 영상 정규화 교안 18~20쪽. 최소·최대 변환, z-score 표준화, 누적 빈도를 이용한 평활화",
+   "url": "https://drive.google.com/file/d/1LbO-9Jt0vax-_UESaGv3eO6-Y_hNQbmK/view#page=18",
+   "checked": "2026-11-29"
   }
  ],
  "credits": [],

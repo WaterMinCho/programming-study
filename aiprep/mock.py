@@ -147,6 +147,19 @@ def load_version(root, spec, fingerprint):
         _check_items(items)
         if fingerprint_of(old, items) != fingerprint:
             raise ValueError("보존한 문항이 제출 당시 문항과 맞지 않습니다")
+        # 응시 당시의 자료를 확인한 뒤 지문과 해설에만 해당 버전의 번역을 적용함.
+        wording = json.loads(saved.get(f"wording/{fingerprint}.json", "{}"))
+        for item in items:
+            if item["id"] not in wording:
+                continue
+            translations = wording[item["id"]]
+            for key in ("stem", "explain", "topic", "concept"):
+                if item.get(key) in translations:
+                    item[key] = translations[item[key]]
+            for option in item.get("options", []):
+                for key in ("aim", "why"):
+                    if option.get(key) in translations:
+                        option[key] = translations[option[key]]
     except (OSError, ValueError, KeyError, TypeError, AttributeError, webbank.BankError) as error:
         raise MockError("보존한 예전 버전 문항을 읽을 수 없습니다. %s" % error) from error
     return old, {item["id"]: item for item in items}
@@ -520,7 +533,7 @@ class MockExam:
             if results[cid] in ('pass', 'ungraded'):
                 continue
             item = self.items[cid]
-            choices = mixed_mock.practice_candidates(item, cards, out)
+            choices = mixed_mock.practice_candidates(item, cards, out, session=self.sess)
             if choices:
                 out.append(choices[0]['id'])
                 if links is not None:

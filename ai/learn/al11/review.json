@@ -18,12 +18,14 @@
   "assets/a11f-1.png": "6c2d260575a161f535fc88a771d8527377f79ef009bb72b7044d8c49f10215d0",
   "assets/a11f-31.png": "3e3fb6ebe0b8c3a21be0e26f1fba2a60e4e5535ecac0d61396e1963f079c2069",
   "assets/a11f-32.png": "ef81ec829b9c05506db90667ed6a8eb755df188f4a0c0bc3711eb2d8c9960546",
-  "assets/a11f-33.png": "30ff10931027ae175ff885acaeb71384bb05ebc1fbb32e80a9a184eb9dd08911",
-  "meta.json": "6a81b6447feeffd4f650f49e1678f2471c957cd1dc3ce3edbcbf181c64f0e860",
-  "page.md": "73014ef6ee7206f321b6ca99bbb68c116b070f89f0199e9f6fb9e62e91a44945"
+  "assets/a11f-33.png": "f2a61ebe1b5d979a42efedb72f51cdd1e6d9d9ae63d82f65396574cccb63bcd6",
+  "meta.json": "b4c9183adbc83cc9f28e38eddc55f8d9be3a59d3044b8410597cd0c9be14e227",
+  "page.md": "cafd87a9443519614c429ef9d59a67558f1cbe8836492775b3dc3d617f44a8c8"
  },
  "findings": [
   "강의의 좌표·NMS·정답 매칭을 실제 실습식과 대조하고 세 수준의 질문 9개를 재풀이함. 작은 창에서 학습 노트·그림·코딩 실습을 확인함.",
-  "세 수준 그림의 파일명을 차시 단계와 수준 표기에 맞춤."
+  "세 수준 그림의 파일명을 차시 단계와 수준 표기에 맞춤.",
+  "공유 교안 및 실습의 관련 쪽·셀과 수정한 설명을 대조함. 계산 예와 기존 학습 단원 연결을 다시 확인함.",
+  "같은 정답을 가리킨 예측의 점수를 바꾸어 일치 건수와 점수 순서를 확인함."
  ]
 }

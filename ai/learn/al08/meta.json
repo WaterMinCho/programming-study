@@ -62,6 +62,26 @@
    "what": "BLEU·METEOR·CIDEr를 짧은 문장으로 계산하기",
    "url": "https://www.nltk.org/api/nltk.translate.bleu_score.html",
    "checked": "2026-11-23"
+  },
+  {
+   "what": "a8b · 문장 분류 교안 68~70쪽. LSTM의 마지막 시점에서 문장 전체를 분류하는 예",
+   "url": "https://drive.google.com/file/d/14W6BzK9L25gbdW32MpQNnPmJSrbG3S4_/view#page=69",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a8c · 임베딩 보강 실습 셀 2~4. 텍스트를 입력해 반환된 벡터와 그 길이 확인",
+   "url": "https://colab.research.google.com/drive/1xNlR_M4nUdI0S_AldFtheNkzjYPrKrOR#scrollTo=PHxox8EodZFH",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a8c · 캡셔닝 과제 셀 8~9. 입력 캡션의 마지막 열을 빼고 이미지 특징을 앞에 연결",
+   "url": "https://colab.research.google.com/drive/16-pOKoImTeVA76CiexciNTCC9p8TxTna#scrollTo=BheJt3fgU2H6",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a8c·a8d · 입문 캡셔닝 실습 셀 35~37. 디코더 출력에서 마지막 자리를 빼고 패딩 정답을 제외해 손실 계산",
+   "url": "https://colab.research.google.com/drive/1nXppLg-a-NuDjq-zrCe7dZgA1oPQoQYd#scrollTo=MRlWXPI2MagU",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

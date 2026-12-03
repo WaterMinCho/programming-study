@@ -24,7 +24,45 @@ CONTRACTS = {"mixed32-blueprint-v1": _MIXED32, "mixed32-transfer-v1": _MIXED32, 
              "all42-v1": {"count": 42, "minutes": 90, "course_counts": {"intro": 24, "app": 18}, "all_lessons": True, "app_through": 10},
              "all35-v1": {"count": 35, "minutes": 60, "course_counts": {"intro": 19, "app": 16}, "all_lessons": True, "app_through": 11},
              "all44-applied11-v1": {"count": 44, "minutes": 90, "course_counts": {"intro": 24, "app": 20}, "all_lessons": True, "app_through": 11},
+             'all56-applied12-v1': {'count': 56, 'minutes': 120, 'course_counts': {'intro': 36, 'app': 20}, "all_lessons": True, 'app_through': 12},
+             'all57-applied12-v1': {'count': 57, 'minutes': 120, 'course_counts': {'intro': 38, 'app': 19}, "all_lessons": True, 'app_through': 12},
+             'all37-applied12-v1': {'count': 37, 'minutes': 60, 'course_counts': {'intro': 19, 'app': 18}, "all_lessons": True, 'app_through': 12},
+             'all46-applied12-v1': {'count': 46, 'minutes': 90, 'course_counts': {'intro': 24, 'app': 22}, "all_lessons": True, 'app_through': 12},
+             'all32-applied12-v1': {'count': 32, 'minutes': 60, 'course_counts': {'intro': 17, 'app': 15}, "all_lessons": True, 'app_through': 12},
+             "all48-applied13-v1": {"count": 48, "minutes": 90, "course_counts": {"intro": 24, "app": 24}, "all_lessons": True, "app_through": 13},
+             "all34-applied13-v1": {"count": 34, "minutes": 60, "course_counts": {"intro": 17, "app": 17}, "all_lessons": True, "app_through": 13},
+             "all32-applied13-v1": {"count": 32, "minutes": 60, "course_counts": {"intro": 17, "app": 15}, "all_lessons": True, "app_through": 13},
+             "all36-applied14-v1": {"count": 36, "minutes": 60, "course_counts": {"intro": 17, "app": 19}, "all_lessons": True, "app_through": 14},
+             "all34-applied14-v1": {"count": 34, "minutes": 60, "course_counts": {"intro": 17, "app": 17}, "all_lessons": True, "app_through": 14},
+             "all32-applied14-v1": {"count": 32, "minutes": 60, "course_counts": {"intro": 17, "app": 15}, "all_lessons": True, "app_through": 14},
+             "all36-applied15-v1": {"count": 36, "minutes": 60, "course_counts": {"intro": 17, "app": 19}, "all_lessons": True, "app_through": 15},
+             "all34-applied15-v1": {"count": 34, "minutes": 60, "course_counts": {"intro": 17, "app": 17}, "all_lessons": True, "app_through": 15},
+             "all33-applied15-v1": {"count": 33, "minutes": 60, "course_counts": {"intro": 17, "app": 16}, "all_lessons": True, "app_through": 15},
 }
+
+# 기초 회차도 이전과 같은 차시 범위와 시간을 사용함.
+COURSEWORK_REVISIONS = {
+    "coursework-m11-v1": "all52-v1",
+    "coursework-m12-v1": "all52-v1",
+    "coursework-m13-v1": "all52-v1",
+    "coursework-m14-v1": "all56-applied12-v1",
+    "coursework-m15-v1": "all57-applied12-v1",
+    "coursework-m16-v1": "all37-applied12-v1",
+    "coursework-m17-v1": "all48-applied13-v1",
+    "coursework-m18-v1": "all34-applied13-v1",
+    "coursework-m19-v1": "all32-applied13-v1",
+}
+WORKBOOK_REVISIONS = {revision.replace("coursework-", "workbook-", 1): contract
+                      for revision, contract in COURSEWORK_REVISIONS.items()}
+WORKBOOK_REVISIONS.update({"workbook-m18-v2": "all36-applied14-v1",
+                           "workbook-m19-v2": "all34-applied14-v1",
+                           "workbook-m20-v1": "all32-applied14-v1"})
+WORKBOOK_REVISIONS.update({"workbook-m19-v3": "all36-applied15-v1",
+                           "workbook-m20-v2": "all34-applied15-v1",
+                           "workbook-m21-v1": "all33-applied15-v1"})
+COURSEWORK_REVISIONS.update(WORKBOOK_REVISIONS)
+for revision, previous in COURSEWORK_REVISIONS.items():
+    CONTRACTS[revision] = CONTRACTS[previous]
 
 
 def candidate(spec):
@@ -120,23 +158,45 @@ def related_cards(sess, with_gens=False):
     return cards
 
 
-def practice_candidates(item, cards, excluded=()):
+def practice_candidates(item, cards, excluded=(), *, session=None):
     """같은 과정의 관련 문항을 고름. 같은 근거에서는 조건 변형을 먼저 둠."""
     family, facts = item.get("family"), set(item.get("facts") or [])
     tags = set(item.get("tags") or [])
     course = item.get("course") or bank.course_of(item.get("lesson"))
-    ranked = []
+    ranked, same_unit = [], []
     for card in cards.values():
         if (card["id"] in excluded or card.get("mock") or card.get("errata")
                 or bank.course_of(card.get("lesson")) != course):
             continue
+        if (item.get("lesson") and card.get("lesson") == item["lesson"]
+                and item.get("unit") and card.get("unit") == item["unit"]):
+            same_unit.append(card)
         same_family = bool(family and card.get("family") == family)
         overlap = len(facts & set(card.get("facts") or [])) if card.get("lesson") == item.get("lesson") else 0
         common_tags = len(tags & set(card.get("tags") or []))
         if not (same_family or overlap or common_tags and card.get("lesson") == item.get("lesson")):
             continue
         ranked.append(((not same_family, -overlap, card.get("kind") != "gen", -common_tags, card["id"]), card))
-    return [card for _, card in sorted(ranked, key=lambda row: row[0])]
+    if ranked or family or not facts or not same_unit or session is None:
+        return [card for _, card in sorted(ranked, key=lambda row: row[0])]
+
+    # 주제 표시가 없는 예전 회차는 같은 단원의 설명 단계가 오답의 근거를 다루는지 확인함.
+    lid, unit = item["lesson"], item["unit"]
+    note = session.notes.get(lid)
+    if note is None:
+        entry = session.mock_lessons.get(lid)
+        if not entry:
+            return []
+        try:
+            note = bank.load_note({"id": entry["page"], "title": entry["title"]}, session.root)
+        except bank.AiBankError:
+            return []
+    if unit not in note["visible"]:
+        return []
+    steps = {"%s/%d" % (unit, step["no"]) for step in note["units"][unit]["steps"]
+             if step["scope"] != "trend" and facts.intersection(step["facts"])
+             and any(block["kind"] == "text" for block in step["blocks"])}
+    return sorted((c for c in same_unit if c.get("step") in steps), key=lambda c: c["id"])
 
 
 def collection_course(exam, sess, kind, data):

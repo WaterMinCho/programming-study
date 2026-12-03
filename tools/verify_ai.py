@@ -1626,6 +1626,21 @@ def _mock_code(v, label, item):
                 v.fail(label, 12, "%s의 등록 답을 채운 코드 구문을 읽지 못합니다: %s" % (cid, error))
 
 
+def _workbook_basis_problems(item, practice_items, fids):
+    """같은 차시 문제집에서 연습한 개념과 원자료 위치가 있는지 검사함."""
+    cid = item["id"]
+    basis = item.get("workbook_basis")
+    if not isinstance(basis, dict):
+        return [f"{cid}에 문제집 문항과 교재·과제 근거가 없습니다."]
+    practice = next((row for row in practice_items if row["id"] == basis.get("card")), {})
+    problems = []
+    if not set(practice.get("facts", [])) & set(fids):
+        problems.append(f"{cid}와 같은 개념을 연습한 해당 차시 문제집 문항을 확인하세요.")
+    if not all(isinstance(basis.get(k), str) and basis[k].strip() for k in ("source", "variant")):
+        problems.append(f"{cid}의 교재 쪽이나 과제 위치와 문제집에서 바꾼 풀이 동작을 적으세요.")
+    return problems
+
+
 def _mock_evidence(v, label, item, sources, mixed=False):
     cid, lid = item["id"], item.get("lesson")
     if not isinstance(lid, str) or lid not in sources.entries or not aibank.LESSON_ID.fullmatch(lid):
@@ -1646,6 +1661,9 @@ def _mock_evidence(v, label, item, sources, mixed=False):
         if not isinstance(fids, list) or not fids or not all(isinstance(fid, str) and fid for fid in fids):
             v.fail(label, 12, "%s의 facts는 비어 있지 않은 사실 ID 목록이어야 합니다." % cid)
             fids = []
+        if item.get("blueprint_revision") in mixed_mock.WORKBOOK_REVISIONS:
+            for problem in _workbook_basis_problems(item, data["items"], fids):
+                v.fail(label, 12, problem)
         unit, step = item.get("unit"), item.get("step")
         current = note["units"].get(unit) if isinstance(unit, str) else None
         match = re.fullmatch(r"(\w+)/(\d+)", str(step or ""))
@@ -1714,6 +1732,14 @@ ALL_LESSON_RULES = {"all44-v1": {"format": {"choice": 16, "bug": 5, "order": 3, 
                                  "level": {1: 12, 2: 20, 3: 3}, "code_level": {2: 1, 3: 2}},
                     "all44-applied11-v1": {"format": {"blank": 6, "bug": 6, "choice": 16, "code": 4, "order": 3, "predict": 9},
                                           "level": {1: 5, 2: 26, 3: 13}, "code_level": {3: 4}},
+                    'all56-applied12-v1': {'format': {'blank': 10, 'bug': 7, 'choice': 20, 'code': 4, 'order': 3, 'predict': 12}, 'level': {1: 13, 2: 30, 3: 13}, 'code_level': {2: 2, 3: 2}},
+                    'all57-applied12-v1': {'format': {'blank': 12, 'bug': 6, 'choice': 20, 'code': 4, 'order': 3, 'predict': 12}, 'level': {1: 15, 2: 28, 3: 14}, 'code_level': {2: 2, 3: 2}},
+                    'all37-applied12-v1': {'format': {'blank': 6, 'bug': 5, 'choice': 16, 'code': 3, 'order': 2, 'predict': 5}, 'level': {1: 12, 2: 22, 3: 3}, 'code_level': {2: 1, 3: 2}},
+                    'all46-applied12-v1': {'format': {'blank': 6, 'bug': 6, 'choice': 17, 'code': 4, 'order': 3, 'predict': 10}, 'level': {1: 5, 2: 27, 3: 14}, 'code_level': {3: 4}},
+                    'all32-applied12-v1': {'format': {'blank': 10, 'bug': 3, 'choice': 17, 'order': 1, 'predict': 1}, 'level': {1: 9, 2: 21, 3: 2}, 'code_level': {}},
+                    'all32-applied13-v1': {'format': {'blank': 12, 'bug': 4, 'choice': 11, 'order': 1, 'predict': 4}, 'level': {1: 6, 2: 21, 3: 5}, 'code_level': {}},
+                    'all48-applied13-v1': {'format': {'blank': 6, 'bug': 7, 'choice': 17, 'code': 4, 'order': 3, 'predict': 11}, 'level': {1: 5, 2: 29, 3: 14}, 'code_level': {3: 4}},
+                    'all34-applied13-v1': {'format': {'blank': 11, 'bug': 3, 'choice': 17, 'order': 2, 'predict': 1}, 'level': {1: 9, 2: 23, 3: 2}, 'code_level': {}},
 }
 FORMAT_KINDS = {"choice": "choice", "bug": "choice", "order": "choice", "blank": "blank", "predict": "blank", "code": "code"}
 
@@ -1842,6 +1868,37 @@ def _mixed_mock_problems(entry, meta, items, sources):
                                         (("kind", {"blank": 16, "choice": 16}), ("level", {1: 8, 2: 16, 3: 8})))
 
 
+# 같은 지문 안의 그림·코드는 참조할 수 있음. 다른 문제의 번호나 풀이 결과에 기대는 표현을 찾음.
+OTHER_QUESTION = re.compile(
+    r"(?:앞선|앞의|바로\s*앞|직전|이전|위의|아래의|앞|위|뒤)\s*(?:문제|문항)\s*(?:에서|의|처럼|와|과|를|에|로)"
+    r"|(?:제\s*)?\d+\s*번\s*(?:문제|문항)\s*(?:에서|의|처럼|와|과|를|에|로)"
+    r"|(?:위|앞)\s*\d+\s*번에서"
+    r"|(?<![\w.])\d+\s*번에서\s*(?:쓴|구한|작성한|계산한|고른|사용한|나온|다룬)"
+)
+
+
+def _coursework_problems(label, items):
+    """교안과 과제의 기초 개념을 묻는 독립 문항 구성을 확인함."""
+    out = []
+    short_answers = 0
+    for item in items:
+        cid = item["id"]
+        if item["kind"] == "blank":
+            short_answers += 1
+            if len(item.get("blanks") or ()) != 1:
+                out.append(f"{cid}의 기초 단답형에서는 한 가지만 묻습니다.")
+        elif item["kind"] != "choice" or item.get("multi"):
+            out.append(f"{cid}는 보기 하나를 고르거나 답 하나를 쓰는 문항이어야 합니다.")
+        if item.get("level") not in (1, 2):
+            out.append(f"{cid}의 기초 회차에는 수업 개념이나 한 단계 적용 문항을 넣으세요.")
+        prompts = [item["stem"]] + [option["text"] for option in item.get("options", [])]
+        if any(OTHER_QUESTION.search(unicodedata.normalize("NFC", text)) for text in prompts):
+            out.append(f"{cid}에서 참조하는 다른 문제의 조건이나 코드를 이 지문에 적으세요.")
+    if short_answers * 100 > len(items) * 15:
+        out.append(f"{label}의 단답형 비율이 15%를 넘습니다.")
+    return out
+
+
 def _all_lesson_mock_problems(entry, meta, items, sources):
     """모든 차시 회차의 문항 수, format·kind·level 수, 코드 작성 level 수, 문항 ID, 차시 배분,
     빠진 공개 차시, round_set을 대조함. 초안도 검사함."""
@@ -1876,14 +1933,19 @@ def _all_lesson_mock_problems(entry, meta, items, sources):
         blueprint = {}
     rules = ALL_LESSON_RULES.get(revision)
     registered = rules is not None
-    if not registered:
+    coursework = revision in mixed_mock.COURSEWORK_REVISIONS
+    if not registered and not coursework:
         out.append(f"{label}의 blueprint_revision에 format·level 배분이 등록되지 않았습니다.")
         rules = {"format": {}, "level": {}, "code_level": {}}
-    kinds = collections.Counter()
-    for name, number in rules["format"].items():
-        kinds[FORMAT_KINDS[name]] += number
-    out += _mixed_shared_problems(entry, meta, items, sources, contract, blueprint,
-                                  (("kind", dict(kinds)), ("format", rules["format"]), ("level", rules["level"])))
+    if coursework:
+        counts = ()
+        out += _coursework_problems(label, items)
+    else:
+        kinds = collections.Counter()
+        for name, number in rules["format"].items():
+            kinds[FORMAT_KINDS[name]] += number
+        counts = (("kind", dict(kinds)), ("format", rules["format"]), ("level", rules["level"]))
+    out += _mixed_shared_problems(entry, meta, items, sources, contract, blueprint, counts)
     code_levels = collections.Counter(item["level"] for item in items if item["kind"] == "code" and type(item.get("level")) is int)
     if registered and code_levels != rules["code_level"]:
         wanted = ", ".join("level %d %d개" % pair for pair in sorted(rules["code_level"].items()))
@@ -2297,6 +2359,10 @@ def check_mock(v, bank_dir, mock, ids, sources=None):
             _mock_code(v, label, item)
             for where, text, markdown in card_texts(card):
                 v.style(label, where, text, markdown)
+                if where.endswith((":stem", ":explain", " why")) and isinstance(text, str):
+                    prose = "\n".join(check_style.prose_lines(text))
+                    if re.search("[一-鿿]{2,}", prose) and not re.search("[가-힣]", prose):
+                        v.fail(label, 12, "%s의 한국어 지문 또는 해설을 확인하세요." % where)
         items.append(item)
     if numbered:
         v.note(label, "걸린 숨은 테스트의 입력과 기대값은 출제자 컴퓨터에서 python tools/verify_ai.py %s --show-hidden-tests 로 "

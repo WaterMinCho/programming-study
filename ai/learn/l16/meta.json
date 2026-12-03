@@ -90,6 +90,11 @@
       "what": "검증 선택과 최종 테스트 분리",
       "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
       "checked": "2026-11-10"
+    },
+    {
+      "what": "SVHN 실습 셀 20은 첫 합성곱의 이동 간격을 인자로 받습니다. 제시된 세 설정은 모두 간격 1을 쓰고, 분류기는 두 번 풀링한 8×8 특징을 받습니다.",
+      "url": "https://drive.google.com/file/d/160jf1rNWPH-gUerAdZBPHuz8g5NAsYso/view",
+      "checked": "2026-11-29"
     }
   ],
   "credits": [],

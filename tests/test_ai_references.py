@@ -32,6 +32,20 @@ class ReferenceTest(Base):
         sess.notes["i90"]["visible"].remove(key)
         self.assertIsNone(sess.note_target(card["id"]))
 
+    def test_hidden_trend_and_missing_subsection_do_not_open_another_explanation(self):
+        sess = self.session()
+        card = sess.card_info("i90-b01")
+        target = sess.note_target(card["id"])
+        key, number = target["step"].split("/")
+        step = next(s for s in sess.notes["i90"]["units"][key]["steps"] if s["no"] == int(number))
+        card["item"]["learning_reference"] = {"course": "intro", "lesson": sess.lessons["i90"]["page"],
+                                              "unit": key, "step": int(number), "title": step["title"],
+                                              "section": "사라진 보충 설명"}
+        self.assertIsNone(sess.note_target(card["id"]))
+        del card["item"]["learning_reference"]
+        step["scope"] = "trend"
+        self.assertIsNone(sess.note_target(card["id"]))
+
     def test_pattern_prerequisites_do_not_replace_the_source_lesson(self):
         sess = self.session()
         card = sess.card_info("i90-b01")

@@ -228,7 +228,8 @@ class MixedMockTest(unittest.TestCase):
                     'm14': 'db39c516229812edf2a4ede285712e5095271c4048749e16ef7e03c0fc0e0ce9',
                     'm15': '890389ae498942d1a1e0a04b28e45da22ddecdf8ceed7668840c5dd15ab8f139',
                     'm16': 'f04919ccaa04ece765f59253e6125439f8f167beb2130fce6d48a8f3e1aa368c',
-                    'm17': 'b6442e51e39b437783f92bf74f1d4f42db8335d70cb69b2596e6d63cad581e4b'}
+                    'm17': 'b6442e51e39b437783f92bf74f1d4f42db8335d70cb69b2596e6d63cad581e4b',
+                    'm18': '876e9293edd433a188c544b14b097c8d86f9f0fcd62ec780e36daf8181a8dc1b'}
         for mid, fingerprint in expected.items():
             with self.subTest(mock=mid):
                 _, current = load_items(str(root), specs[mid], lessons)
@@ -245,7 +246,7 @@ class MixedMockTest(unittest.TestCase):
         axes = {'condition', 'application', 'code_analysis', 'comparison'}
         # m6 는 예전 회차라 제출한 사람만 봄. 새 사용자는 hidden·legacy 가 아닌 회차만 봄
         fresh = {spec['id'] for spec in READ_INDEX(str(root))['mocks'] if not spec.get('hidden') and not spec.get('legacy')}
-        self.assertEqual({f'm{n}' for n in range(11, 18)}, fresh)
+        self.assertEqual({f'm{n}' for n in range(11, 22)}, fresh)
         submitted_before('m6-taker', str(self.root/'published-home'), str(root), 'm6')
         for course in ('intro', 'app'):
             with self.subTest(course=course):
@@ -512,13 +513,94 @@ class MixedMockTest(unittest.TestCase):
     def test_all_lessons_round6_33_snapshots_match_for_both_starting_courses_without_answer_leaks(self):
         self.check_actual_snapshots('m16')
 
-    def test_all_lessons_round7_42_snapshots_match_for_both_starting_courses_without_answer_leaks(self):
+    def test_all_lessons_round7_snapshots_match_for_both_starting_courses_without_answer_leaks(self):
         self.check_actual_snapshots('m17')
+
+    def test_all_lessons_round8_snapshots_match_for_both_courses_without_answer_leaks(self):
+        self.check_actual_snapshots('m18')
+
+    def test_all_lessons_round9_snapshots_match_for_both_courses_without_answer_leaks(self):
+        self.check_actual_snapshots('m19')
+
+    def test_round10_snapshots_match_for_both_courses_without_answer_leaks(self):
+        self.check_actual_snapshots('m20')
+
+    def test_round11_snapshots_match_for_both_courses_without_answer_leaks(self):
+        self.check_actual_snapshots('m21')
+
+    def test_applied15_rounds_resume_and_grade_the_previous_workbooks(self):
+        self.check_previous_attempts({
+            'm19': ('2fcb961cfe50b2aa5b3fb4d7f0ab472c151a63ef7a4e8023b539cac3c7e21e2d', 34),
+            'm20': ('bce280a3a787cc6fbbc0d5f912ffbd98b8a2b8480403f77547e96fa8c9059019', 32),
+        }, 'a15')
+
+    def test_applied14_rounds_resume_and_grade_the_previous_workbooks(self):
+        self.check_previous_attempts({
+            'm18': ('193fe1794c1c7255b3a524dde47c21882ff1294a0442e4ca3766ed85515f1193', 34),
+            'm19': ('589cfa2c5154539c713b42e95f52b3e3257600d210c7f210f9183265b3fe57d1', 32),
+        }, 'a14')
+
+    def test_applied13_rounds_resume_and_grade_the_previous_attempt(self):
+        self.check_previous_attempts({
+            'm17': ('7c4b3a0069adf3777b2afbe1d8713aec67ba643dc7a8ef8044b3e256da3874c6', 46),
+            'm18': ('f333dcdac9e9349b2ce74eabec350d720f2ed7bb3f1e0493d3df91fde4030634', 32),
+        }, 'a13')
+
+    def test_applied12_rounds_resume_and_grade_the_previous_attempt(self):
+        self.check_previous_attempts({
+            'm14': ('7b7ba0052830bc840cb918d8736be0255e9e167a5b41e7ff9b7a3a2abb1b3586', 52),
+            'm15': ('3bc4a6c9b536c18dfbf1eac9f4c265c04836f8a2c17e46475e6dce486ecdfc35', 54),
+            'm16': ('b247b5ec43424683ef30b790778e88d6f92208be620ce6cdb98c927fcc6984a1', 35),
+            'm17': ('78ca1bc4a9018ee24b8720f475ecfa6cf5fdfb31028789a90596d8d29e5065ba', 44),
+        }, 'a12')
+
+    def check_previous_attempts(self, previous, new_lesson):
+        root = Path(__file__).resolve().parents[1] / 'ai'
+        index = READ_INDEX(str(root))
+        specs = {row['id']: row for row in index['mocks']}
+        lessons = {row['id']: row for row in index['lessons']}
+        for mid, (fingerprint, count) in previous.items():
+            with self.subTest(mid=mid):
+                old_spec, old_items = load_version(str(root), specs[mid], fingerprint)
+                current, _ = load_items(str(root), specs[mid], lessons)
+                self.assertEqual(count, old_spec['count'])
+                self.assertEqual(2, sum(item['lesson'] == new_lesson for item in current.values()))
+                meta = study.read_json(root / 'mocks' / mid / 'meta.json')
+                self.assertTrue((old_items.keys() - current.keys()).issubset(meta['retired_items']))
+
+                home = str(self.root / ('pre-' + new_lesson + '-' + mid))
+                session = service.AiSession('synthetic', home=home, root=str(root), course='app')
+                now = datetime.datetime.fromisoformat(service.now())
+                start = {'kind': 'mock_start', 'mock': mid, 'try': 1, 'seed': 23, 'fingerprint': fingerprint}
+                session.record.append(start, at=(now - datetime.timedelta(minutes=1)).isoformat())
+                exam = session.start_mock(mid, clock=lambda: now)
+                self.assertEqual(fingerprint, exam.fingerprint)
+                self.assertEqual(old_items, exam.items)
+                self.assertEqual(count, len(exam.draft['order']))
+                blanks = (item for item in old_items.values() if item['kind'] == 'blank')
+                item = next(blanks, None)
+                if item is None:
+                    item = next(item for item in old_items.values() if item['kind'] == 'choice')
+                    answer = grade.right_options(item)
+                else:
+                    answer = [blank['answer'][0] for blank in item['blanks']]
+                cid = item['id']
+                exam.save_answer(answer, cid)
+                answer_bytes = Path(exam.path).read_bytes()
+                mixed_mock._EXAMS.clear()
+                another = service.AiSession('synthetic', home=home, root=str(root), course='intro')
+                resumed = another.start_mock(mid, clock=lambda: now)
+                self.assertEqual(answer_bytes, Path(resumed.path).read_bytes())
+                self.assertEqual(1, resumed.submit()['score'])
+                result = another.start_mock(mid, clock=lambda: now)
+                self.assertEqual(fingerprint, result.fingerprint)
+                self.assertEqual(item['explain'], result.items[cid]['explain'])
+                self.assertEqual(current, another.start_mock(mid, repeat=True).items)
 
     def check_actual_snapshots(self, mid):
         source=Path(__file__).resolve().parents[1]/'ai'
         raw=load_secrets(str(source/'mocks'/mid)).get('items.json')
-        if mid in ('m6','m11','m12','m13','m14','m15','m16','m17'):
+        if mid in ('m6','m11','m12','m13','m14','m15','m16','m17','m18','m19','m20','m21'):
             self.assertIsNotNone(raw, '%s 문항이 필요합니다.' % mid)
         if raw is None:
             self.skipTest('초안 문항은 검토 경로에서만 보관함')

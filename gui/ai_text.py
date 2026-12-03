@@ -490,11 +490,11 @@ class AiNotes:
         return item.get("name") or item["title"], note_html(item, info, answer_word(item))
 
     def open_reference(self, note):
-        from gui.ai_learn import NoteDialog
+        from gui.ai_learn import make_note_dialog
         target = self.win.ai.note_target(note["key"])
         if target is None:
             return
-        self.reference_dialog = NoteDialog(self.win, target["lesson"], target["step"])
+        self.reference_dialog = make_note_dialog(self.win, target)
         self.reference_dialog.open()
 
     def explain(self, note):

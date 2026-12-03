@@ -70,7 +70,7 @@ class AutoVariationTest(Base):
                 self.assertTrue(any(sess.cards[cid]['unit'] == next_unit for cid in ids))
                 set_rows = [row for row in sess.collection.snapshot() if row['kind'] == 'set']
                 trace = set_rows[-1]['data']['selection']
-                self.assertEqual('rules-v9', trace['policy'])
+                self.assertEqual('rules-v10', trace['policy'])
                 self.assertEqual({source: target}, trace['unit_transfers'])
                 self.assertEqual('unit_transfer', trace['selected_pools'][target])
                 self.assertEqual(ids, [e['card'] for e in sess.resume_set().queue])
@@ -102,6 +102,38 @@ class AutoVariationTest(Base):
             self.assertNotIn(target, ids)
             self.assertIn(source, ids)
 
+    def test_other_unit_practice_uses_a_variant_before_the_original_is_due(self):
+        for course, source, target, next_lesson, next_unit in (
+            ('intro', 'i09-b21', 'i09-c13', 'i09', '9g'),
+            ('app', 'a08-b06', 'a08-c03', 'a09', 'a9a'),
+        ):
+            for mode in ('unit', 'mixed'):
+                with self.subTest(course=course, mode=mode):
+                    self.at = '2026-11-07T20:00:00'
+                    sess = self.session(course)
+                    lead = sess.cards[source]
+                    sess.collection.set_enabled(True)
+                    sess.mark_read(lead['lesson'], lead['unit'])
+                    self.answer_before(sess, source, day='08')
+                    sess.mark_read(next_lesson, next_unit)
+                    state = sess._state()
+                    self.assertGreater(state.due_day(source), state.today)
+                    before = copy.deepcopy(sess.record.log)
+                    practice = sess.start_set(mode, lesson=next_lesson, unit=next_unit, seed=7)
+                    ids = [entry['card'] for entry in practice.queue]
+                    self.assertIn(target, ids)
+                    self.assertNotIn(source, ids)
+                    self.assertTrue(any((sess.cards[cid]['lesson'], sess.cards[cid]['unit'])
+                                        == (next_lesson, next_unit) for cid in ids))
+                    trace = [row for row in sess.collection.snapshot() if row['kind'] == 'set'][-1]['data']['selection']
+                    self.assertEqual({source: target}, trace['unit_transfers'])
+                    practice.pos = ids.index(target)
+                    self.assertIn('다른 단원 복습', practice.current()['chips'])
+                    self.assertEqual('pass', practice.answer(self.right(practice, practice.current()), 2, True)['result'])
+                    self.assertEqual(target, sess.record.log[-1]['card'])
+                    self.assertEqual(before, sess.record.log[:len(before)])
+                    self.assertEqual(state.due_day(source), sess._state().due_day(source))
+
     def test_next_unit_uses_exact_original_only_if_other_cards_run_out(self):
         sess = self.session()
         sess.mark_read('i01', '1a')
@@ -118,6 +150,43 @@ class AutoVariationTest(Base):
         ids = service.build_set(sess, sess._state(), 'unit', random.Random(7), trace=trace, **kw)
         self.assertIn('i01-b02', ids)
         self.assertEqual('carry', trace['selected_pools']['i01-b02'])
+
+    def test_current_unit_cards_keep_their_family_and_next_transfer_is_selected(self):
+        for pool in ('new', 'due'):
+            with self.subTest(pool=pool):
+                self.at = '2026-11-07T20:00:00'
+                sess = self.session()
+                sess.mark_read('i01', '1a')
+                sess.mark_read('i04', '4b')
+                if pool == 'due':
+                    self.answer_before(sess, 'i04-b05')
+                self.answer_before(sess, 'i01-b01')
+                self.answer_before(sess, 'i01-c02', result='stuck', day='09')
+                trace = {}
+                with mock.patch.object(service, 'UNIT_TRANSFERS', 1):
+                    ids = service.build_set(sess, sess._state(), 'unit', random.Random(7),
+                                            lesson='i04', unit='4b', trace=trace)
+                self.assertEqual(pool, trace['selected_pools'].get('i04-b05'))
+                self.assertNotIn('i01-b02', ids)
+                self.assertEqual({'i01-b01': 'i01-c01'}, trace.get('unit_transfers'))
+
+    def test_revisit_balances_blanks_after_replacing_an_earlier_blank(self):
+        self.at = '2026-11-07T20:00:00'
+        sess = self.session()
+        scenario = ('i01-b01', 'i01-b02', 'i01-c01', 'i01-c02', 'i04-b06')
+        sess.cards = {cid: sess.cards[cid] for cid in scenario}
+        sess.mark_read('i01', '1a')
+        sess.mark_read('i04', '4b')
+        self.answer_before(sess, 'i01-b02')
+        self.answer_before(sess, 'i01-b01', day='08')
+        self.answer_before(sess, 'i01-c01', day='08')
+        trace = {}
+        with mock.patch.multiple(service, SET_SIZE=3, SET_MIN=3):
+            ids = service.build_set(sess, sess._state(), 'mixed', random.Random(5),
+                                    lesson='i04', unit='4b', trace=trace)
+        self.assertEqual('i04-b06', ids[0])
+        self.assertEqual({'i01-b02': 'i01-c02'}, trace['unit_transfers'])
+        self.assertEqual({'i01-b01', 'i01-c02', 'i04-b06'}, set(ids))
 
     def test_next_unit_does_not_repeat_two_originals_with_the_same_counterpart(self):
         sess = self.session('app')
@@ -189,14 +258,60 @@ class AutoVariationTest(Base):
                           'loss.backward()', 'optimizer.step()'))
         for cid, direction in zip(ids, ('옳은', '옳지 않은')):
             with self.subTest(direction=direction):
+                sess = self.session()
+                sess.mark_read('i01', '1b')
                 practice = service.PracticeSet(sess, 'current-' + cid, 'unit', [cid], 7, lesson='i01', unit='1b')
                 question = practice.current()
                 self.assertIn('**%s** 것을 고르세요.' % direction, question['stem'])
                 self.assertTrue(question['stem'].endswith('\n\n```python\n' + code + '\n```'))
                 correct, = self.right(practice, question)
                 wrong = next(option['no'] for option in question['options'] if option['no'] != correct)
+                companion = practice.queue[0]['view']['shown'][wrong]
+                self.answer_before(sess, companion)
                 practice.answer([wrong], 2, False)
-                self.assertEqual(question['stem'], sess.wrong_item(question['card'])['stem'])
+                note = sess.wrong_item(cid)
+                self.assertEqual(question['stem'], note['stem'])
+                self.assertEqual([option['text'] for option in question['options']], note['options'])
+                self.assertEqual([note['options'][wrong]], note['mine'])
+                self.assertIn(companion, self.log(sess, 'answer')[-1]['also'])
+                companion_note = sess.wrong_item(companion)
+                self.assertTrue(companion_note['stem'].endswith(code + '\n```'))
+                self.assertFalse(companion_note['options'])
+
+    def test_pre_edit_applied_practice_resumes_when_only_the_card_wording_changed(self):
+        """응용 과정에는 코딩 실습 뼈대의 이전 문구도 등록돼 있음. 카드 문구만 바뀐 묶음은 지금 뼈대로 저장됐으므로 카드만 이전 문구로 대조해 이어 엶."""
+        sess = self.session('app')
+        legacy = self.session('app')
+        self.assertTrue(sess.items['apc']['resume_wording']['skeletons'])
+        cid = 'a01-b03'
+        previous = sess.items['a01']['resume_wording']['cards'][cid]
+        self.assertNotEqual(previous, sess.cards[cid])
+        with mock.patch.dict(legacy.cards, {cid: previous}):
+            old = service.PracticeSet(legacy, 'previous', 'unit', [cid], 7, lesson='a01', unit=sess.cards[cid]['unit'])
+            original = old.current()['stem']
+            old.draft = {'values': ['초안']}
+            saved = old.snapshot()
+        resumed = service.PracticeSet.restore(sess, saved)
+        self.assertEqual(original, resumed.current()['stem'])
+        self.assertEqual({'values': ['초안']}, resumed.draft)
+        changed = dict(saved, fingerprint='0' * 64)
+        with self.assertRaises(ValueError):
+            service.PracticeSet.restore(sess, changed)
+
+    def test_pre_edit_applied_practice_resumes_when_only_the_skeleton_wording_changed(self):
+        """카드는 지금 문구이고 코딩 실습 뼈대만 이전 문구로 저장한 묶음도 이어 엶."""
+        sess = self.session('app')
+        legacy = self.session('app')
+        previous = sess.items['apc']['resume_wording']['skeletons']
+        cid = 'a01-b03'
+        unit = sess.cards[cid]['unit']
+        with mock.patch.dict(legacy.skeletons, previous):
+            old = service.PracticeSet(legacy, 'previous', 'unit', [cid], 7, lesson='a01', unit=unit)
+            original = old.current()['stem']
+            saved = old.snapshot()
+        self.assertNotEqual(saved['fingerprint'], service.PracticeSet(sess, 'now', 'unit', [cid], 7, lesson='a01', unit=unit).fingerprint())
+        resumed = service.PracticeSet.restore(sess, saved)
+        self.assertEqual(original, resumed.current()['stem'])
 
     def test_next_unit_prefers_unseen_pytorch_variant_for_scheduled_review(self):
         for seen, expected in ((False, 'i01-c103'), (True, 'i01-c04')):

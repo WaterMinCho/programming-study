@@ -89,6 +89,8 @@ def wrong_notes(events, cards, read_days, lessons, mocks, leeches=(), mock_order
         item = {"key": cid, "label": "%s · %s" % (kind or KIND_LABEL.get(card.get("kind"), "문항"), where), "state": note["state"],
                 "sure": note["sure"], "leech": cid in leeches, "deep": bool(card.get("deep")), "fails": note["fails"],
                 "days": [d.isoformat() for d in note["days"]], "at": note["at"]}
+        if card.get("mock") and card.get("kind") == "code":
+            item["retryable"] = False
         groups.setdefault((order, title), []).append(item)
     out = []
     for (order, title), items in sorted(groups.items(), key=lambda pair: pair[0][0]):
