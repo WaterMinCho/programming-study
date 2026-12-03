@@ -132,5 +132,119 @@
     "i14-b101",
     "i14-c100",
     "i14-b102"
-  ]
+  ],
+  "resume_source_refs": {
+    "i14-b19": {
+      "previous": [
+        "14차시 슬 p3",
+        "문서 ResNet 원 논문"
+      ],
+      "current": [
+        "요약 3주차 p8",
+        "문서 ResNet 원 논문 3.2절 식 (1)"
+      ]
+    },
+    "i14-b20": {
+      "previous": [
+        "14차시 슬 p3",
+        "문서 ResNet 원 논문"
+      ],
+      "current": [
+        "요약 3주차 p8",
+        "문서 ResNet 원 논문 3.2절 식 (1)"
+      ]
+    },
+    "i14-b21": {
+      "previous": [
+        "14차시 슬 p3",
+        "문서 ResNet 원 논문"
+      ],
+      "current": [
+        "요약 3주차 p8",
+        "문서 ResNet 원 논문 3.2절 식 (2)·3.3절 투영 경로 B",
+        "PyTorch 문서 Conv2d weight"
+      ]
+    },
+    "i14-c07": {
+      "previous": [
+        "14차시 슬 p3",
+        "문서 ResNet 원 논문"
+      ],
+      "current": [
+        "요약 3주차 p8",
+        "문서 ResNet 원 논문 3.2절 식 (1)"
+      ]
+    },
+    "i14-g04": {
+      "previous": [
+        "14차시 슬 p3",
+        "문서 ResNet 원 논문"
+      ],
+      "current": [
+        "요약 3주차 p8",
+        "문서 ResNet 원 논문 3.2절 식 (2)·3.3절 투영 경로 B",
+        "PyTorch 문서 Conv2d weight"
+      ]
+    },
+    "i14-b01": {
+      "previous": [
+        "14차시 슬 p3",
+        "14차시 슬 p10",
+        "14차시 과제 1번",
+        "PyTorch 문서 Transfer Learning Tutorial"
+      ],
+      "current": [
+        "14차시 슬 p4",
+        "scikit-learn 문서 Cross-validation: evaluating estimator performance"
+      ]
+    },
+    "i14-b02": {
+      "previous": [
+        "14차시 슬 p3",
+        "14차시 슬 p10",
+        "14차시 과제 1번",
+        "PyTorch 문서 Transfer Learning Tutorial"
+      ],
+      "current": [
+        "14차시 슬 p4"
+      ]
+    },
+    "i14-b03": {
+      "previous": [
+        "14차시 슬 p3",
+        "14차시 슬 p10",
+        "14차시 과제 1번",
+        "PyTorch 문서 Transfer Learning Tutorial"
+      ],
+      "current": [
+        "14차시 슬 p10",
+        "14차시 과제 1번"
+      ]
+    },
+    "i14-c01": {
+      "previous": [
+        "14차시 슬 p3",
+        "14차시 슬 p10",
+        "14차시 과제 1번",
+        "PyTorch 문서 Transfer Learning Tutorial"
+      ],
+      "current": [
+        "14차시 슬 p10",
+        "14차시 슬 p4",
+        "14차시 슬 p3",
+        "14차시 과제 1번"
+      ]
+    },
+    "i14-b100": {
+      "previous": [
+        "14차시 슬 p3",
+        "14차시 슬 p10",
+        "14차시 과제 1번",
+        "PyTorch 문서 Transfer Learning Tutorial"
+      ],
+      "current": [
+        "14차시 슬 p4"
+      ]
+    }
+  }
 }

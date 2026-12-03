@@ -2348,12 +2348,21 @@ class PracticeSet(object):
                 fixes = self.sess.items.get(card.get("lesson"), {}).get("meta", {}).get("resume_source_refs", {})
                 fix = fixes.get(card["id"]) if isinstance(fixes, dict) else None
                 if fix is not None:
-                    if (not isinstance(fix, dict) or card["kind"] not in ("blank", "choice")
+                    if (not isinstance(fix, dict) or card["kind"] not in ("blank", "choice", "gen")
                             or any(not isinstance(fix.get(key), list) or not all(isinstance(ref, str) for ref in fix[key])
                                    for key in ("previous", "current"))
-                            or card.get("ref") != fix["current"] or card["item"].get("ref") != fix["current"]):
+                            or card.get("ref") != fix["current"]):
                         return None
-                    card = dict(card, ref=fix["previous"], item=dict(card["item"], ref=fix["previous"]))
+                    if card["kind"] == "gen":
+                        spec = copy.copy(card["gen"])
+                        if spec.meta.get("ref") != fix["current"]:
+                            return None
+                        spec.meta = dict(spec.meta, ref=fix["previous"])
+                        card = dict(card, ref=fix["previous"], gen=spec)
+                    else:
+                        if card["item"].get("ref") != fix["current"]:
+                            return None
+                        card = dict(card, ref=fix["previous"], item=dict(card["item"], ref=fix["previous"]))
                     replaced = True
                 cards.append(card)
             if not replaced:
