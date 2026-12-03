@@ -256,6 +256,7 @@ class AutoVariationTest(Base):
 
         code = '\n'.join(('optimizer.zero_grad()', 'output = model(input)', 'loss = fn(output, target)',
                           'loss.backward()', 'optimizer.step()'))
+        condition = sess.cards['i01-s04']['stmt']['context_note']
         for cid, direction in zip(ids, ('옳은', '옳지 않은')):
             with self.subTest(direction=direction):
                 sess = self.session()
@@ -264,6 +265,8 @@ class AutoVariationTest(Base):
                 question = practice.current()
                 self.assertIn('**%s** 것을 고르세요.' % direction, question['stem'])
                 self.assertTrue(question['stem'].endswith('\n\n```python\n' + code + '\n```'))
+                shown = practice.queue[0]['view']['shown']
+                self.assertEqual('i01-s04' in shown, condition in question['stem'])
                 correct, = self.right(practice, question)
                 wrong = next(option['no'] for option in question['options'] if option['no'] != correct)
                 companion = practice.queue[0]['view']['shown'][wrong]
@@ -277,6 +280,13 @@ class AutoVariationTest(Base):
                 companion_note = sess.wrong_item(companion)
                 self.assertTrue(companion_note['stem'].endswith(code + '\n```'))
                 self.assertFalse(companion_note['options'])
+                self.assertEqual(companion == 'i01-s04', condition in companion_note['stem'])
+
+        practice = service.PracticeSet(sess, 'unrelated', 'unit', ['i01-s01'], 7, lesson='i01', unit='1b')
+        unrelated = practice.current()
+        self.assertEqual('choice', unrelated['kind'])
+        self.assertNotIn('i01-s04', practice.queue[0]['view']['shown'])
+        self.assertNotIn(condition, unrelated['stem'])
 
     def test_pre_edit_applied_practice_resumes_when_only_the_card_wording_changed(self):
         """응용 과정에는 코딩 실습 뼈대의 이전 문구도 등록돼 있음. 카드 문구만 바뀐 묶음은 지금 뼈대로 저장됐으므로 카드만 이전 문구로 대조해 이어 엶."""

@@ -510,6 +510,10 @@ def check_topic(v, les, topic, all_topics):
     seen = {}
     for statement in statements:
         sid = statement.get("id")
+        if "context_note" in statement:
+            note = statement["context_note"]
+            if not isinstance(note, str) or not note.strip():
+                v.fail(label, 5, "%s의 context_note에 비교할 조건을 적으세요." % sid)
         if not isinstance(statement.get("ok"), bool):
             v.fail(label, 5, "%s 의 ok 는 true 나 false 여야 합니다." % sid)
         for key in ("text", "why"):
