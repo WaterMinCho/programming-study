@@ -135,5 +135,42 @@
     "i12-b105",
     "i12-c103",
     "i12-c104"
-  ]
+  ],
+  "resume_source_refs": {
+    "i12-b104": {
+      "previous": [
+        "12차시 노트북 01 [31]",
+        "12차시 노트북 01 [26]",
+        "12차시 슬 p13",
+        "scikit-learn 문서 GridSearchCV"
+      ],
+      "current": [
+        "12차시 노트북 03 [12]",
+        "12차시 노트북 03 [17]",
+        "scikit-learn 문서 GridSearchCV"
+      ]
+    },
+    "i12-b105": {
+      "previous": [
+        "12차시 노트북 01 [31]",
+        "Python 문서 random.uniform"
+      ],
+      "current": [
+        "12차시 노트북 03 [22]",
+        "12차시 노트북 03 [23]",
+        "Python 문서 random.uniform"
+      ]
+    },
+    "i12-c103": {
+      "previous": [
+        "12차시 노트북 01 [31]",
+        "Python 문서 random.uniform"
+      ],
+      "current": [
+        "12차시 노트북 03 [23]",
+        "12차시 노트북 03 [22]",
+        "Python 문서 random.uniform"
+      ]
+    }
+  }
 }
