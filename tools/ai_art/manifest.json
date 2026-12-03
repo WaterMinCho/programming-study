@@ -1812,62 +1812,62 @@
    "fn": "label_lookup"
   },
   "learn/al15/assets/a15a-1.gif": {
-   "sha256": "de5ac226fac49b6f5d59627ddcaebf8b4cd47fdb63fb957650cc3b71488a617d",
+   "sha256": "c86d6da0ccb8bbd4e8e6ecf2734cb4c03ec4792e0de27c7ab852305cde859c80",
    "script": "tools/ai_art/al15.py",
    "fn": "lake_walk"
   },
   "learn/al15/assets/a15b-21.png": {
-   "sha256": "0659144f17f4158d005026884c6e6aecde134d29d29c60966a5715914ad9ca19",
+   "sha256": "5ecf79d222ce496dde715572cc742ece4f63b0640fceda695f1fdd2ef3eebf18",
    "script": "tools/ai_art/al15.py",
-   "fn": "a15b-21"
+   "fn": "discount_halves"
   },
   "learn/al15/assets/a15b-22.png": {
-   "sha256": "7217885d2bb4810ecc080032e621aae43952121f8976bc8b750f99bbb4a08b66",
+   "sha256": "83c642c519e0702cbffc726aa889ce9589937cdb927e6fc6f441dfc0948e173c",
    "script": "tools/ai_art/al15.py",
    "fn": "discount_powers"
   },
   "learn/al15/assets/a15b-23.png": {
-   "sha256": "cdf2816b3545cb8cc1d35b3001432b9cd9a22d641178ddd0a0598d503d2f3b5d",
+   "sha256": "a1d62d8731b486a52a85864f51af3188a972247875788cbbabe1c43c0a347b4a",
    "script": "tools/ai_art/al15.py",
-   "fn": "a15b-23"
+   "fn": "discount_backward"
   },
-  "learn/al15/assets/a15d-1.png": {
-   "sha256": "330331ea0ed594464388eddd16c42546602cd775793af74ca44197b6bbf395cb",
+  "learn/al15/assets/a15d-1.gif": {
+   "sha256": "1317a232ae84cc937486f439a01fbada89bc00f21536d721f18d714ea3a72509",
    "script": "tools/ai_art/al15.py",
    "fn": "q_target_update"
   },
   "learn/al15/assets/a15d-31.png": {
-   "sha256": "57e6286e534e8e56bf7d68543b9bcfb11723574e133b9beff52e0ef3575ce54c",
+   "sha256": "bb4380c4486010c046a1a9acdedfdef5ffb79ff2f4546b4d328e0b39b9c358d2",
    "script": "tools/ai_art/al15.py",
    "fn": "q_half_step"
   },
   "learn/al15/assets/a15d-32.png": {
-   "sha256": "2da2819979b740278142132a2d35716c16204cdbdd2ba91716f1539cd0e2deb8",
+   "sha256": "27e853f2deb5320c317b811f738db3f077390b16185599b28723aad04fe55060",
    "script": "tools/ai_art/al15.py",
    "fn": "q_formula_slots"
   },
   "learn/al15/assets/a15d-33.png": {
-   "sha256": "db0305df77b3bb92db2c1b244d8c3767248248aeccc7ac8b3f2a24657217c5e7",
+   "sha256": "7a9f00927b20bcf7f40d73fab36295f2f8ef8952c78136d9d9be98c3536893c0",
    "script": "tools/ai_art/al15.py",
    "fn": "q_target_flow"
   },
   "learn/al15/assets/a15e-1.png": {
-   "sha256": "cf92e5003f9d5a215b834c84495323de81b61675d4d798004e9adc73150dcdeb",
+   "sha256": "0ae638d7ef6e0e12e2ff6e384f1119daa1a6613e3d51e0001f61ccda80b73f98",
    "script": "tools/ai_art/al15.py",
    "fn": "gather_rows"
   },
   "learn/al15/assets/a15e-31.png": {
-   "sha256": "f79f4eae050d784f4959a93aa8c9fdcfcff1d532151b9ac797c3f1450c066379",
+   "sha256": "a929c1ef065d1780116f048dc61c2e04365228ca5be737536a643edc8fea6a36",
    "script": "tools/ai_art/al15.py",
    "fn": "gather_circles"
   },
   "learn/al15/assets/a15e-32.png": {
-   "sha256": "fb04267e1c2b1aeef85ebcffd987594dde6f2d78ac0018259d33c526c83e6bdf",
+   "sha256": "51ef3d37120304f9d7efdf19c3911bc44bd9aff5e21277f14ca4071eafd03e1d",
    "script": "tools/ai_art/al15.py",
    "fn": "gather_columns"
   },
   "learn/al15/assets/a15e-33.png": {
-   "sha256": "d6c3e63ab70ecdfff9154a4eea98da59307331d089d2216321c17dda60c199e7",
+   "sha256": "999caa051df187a73b1b9886d35bf914014123bcfad551d80a8db0da1d0430bb",
    "script": "tools/ai_art/al15.py",
    "fn": "gather_squeeze"
   },
