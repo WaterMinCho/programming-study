@@ -3,6 +3,8 @@
 import copy
 import json
 import os
+import shutil
+from pathlib import Path
 from types import SimpleNamespace
 
 from aiprep import bank, plan, service
@@ -230,6 +232,34 @@ class ContinuationTest(Base):
         data['practice']['fingerprint'] = None
         sess._save_local(data)
         self.assertIsNone(self.source_corrected_session().resume_set())
+
+    def test_generator_source_correction_keeps_draft_until_generator_changes(self):
+        self.root = shutil.copytree(self.root, os.path.join(self.tmp, 'bank'))
+        sess = self.session()
+        cid = 'i90-g01'
+        practice = sess.start_set('note', card=cid, seed=2)
+        practice.current()
+        practice.draft = {'values': ['2.8']}
+        sess.save_practice(practice)
+
+        folder = Path(self.root, 'items', 'i90')
+        meta_path = folder / 'meta.json'
+        meta = json.loads(meta_path.read_text(encoding='utf-8'))
+        refs = ['90차시 슬 p3']
+        meta['resume_source_refs'] = {cid: {'previous': sess.cards[cid]['ref'], 'current': refs}}
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding='utf-8')
+
+        changed = self.session()
+        restored = changed.resume_set()
+        self.assertEqual(practice.draft, restored.draft)
+        self.assertEqual(sess._card_versions()[cid], changed._card_versions()[cid])
+        self.assertEqual(refs, changed.cards[cid]['gen'].meta['ref'])
+        self.assertEqual(refs, changed.cards[cid]['ref'])
+
+        source_path = folder / 'gens.py'
+        source = source_path.read_text(encoding='utf-8')
+        source_path.write_text(source.replace('r.int(1, 9)', 'r.int(1, 5)'), encoding='utf-8')
+        self.assertIsNone(self.session().resume_set())
 
     def test_published_a02_refs_match_the_prior_complete_card_content(self):
         root = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'ai')

@@ -751,6 +751,14 @@ def load_items(lesson, root=None, with_gens=True):
                 raise genlib.GenError("생성기를 읽는 동안 파일이 바뀌었습니다.")
             for spec in out["gens"]:
                 try:
+                    # 생성기 파일의 바이트는 풀이 버전에 들어가므로 출처만 바뀌면 서명한 메타데이터에서 적용함.
+                    fix = meta.get("resume_source_refs", {}).get(spec.id)
+                    if fix is not None:
+                        if (not isinstance(fix, dict) or spec.meta["ref"] != fix.get("previous")
+                                or not isinstance(fix.get("current"), list) or not fix["current"]
+                                or not all(isinstance(ref, str) and ref.strip() for ref in fix["current"])):
+                            raise ValueError("생성기 출처 정정과 원래 선언이 맞지 않습니다.")
+                        spec.meta["ref"] = list(fix["current"])
                     generation.validate_declaration(spec.meta)
                     base = genlib.bases().get(spec.meta.get("base"))
                     hashes = {"generator": source_hash, "common": getattr(base, "collection_source_hash", None),
