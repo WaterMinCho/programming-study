@@ -17,7 +17,7 @@
   "assets/a13e-22.png": "148b2e6ebf544593a19ef1f7b186e0461e5524818d0e22e4cc190aaf47d8df90",
   "assets/a13e-23.png": "f8848ea92f0c9d6e80c8fc51680364cc7f89c58cf2b5bfea6bb5be6ac40c74a7",
   "meta.json": "53dbb4654a76ae0b5d38f4e43448ee0581aac71e051320b01fe856b429ce35e0",
-  "page.md": "b7a3a97d2fcae7ac101eb43a9acdf38f33add8bb1fb8d117437f841b00b1e396"
+  "page.md": "c16ba8da52055bf240aaa17908013d7bc3af59323addfc5ea3955a298bd6e97b"
  },
  "findings": [
   "지정된 독립 첫풀이 답지로 수준 문항 9개를 채점해 9개가 일치함. 별도 계산으로 즉시 채점 물음 6개, 수준 물음 9개와 코드 예제 4개의 결과를 다시 확인함.",

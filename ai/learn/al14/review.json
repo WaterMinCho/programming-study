@@ -17,7 +17,7 @@
   "assets/a14e-22.png": "de32612540609d7e55dfdb97e731e2c42b38516d929d8a1af6b891127c893ec9",
   "assets/a14e-23.png": "d11b3e3b114c45837be16b7de3fc0a052dc63968705e4e565667bb2d9769c274",
   "meta.json": "8fb0bc9214bab67f5184dd0b268ad5eefcf02f64ff6e75fc0a76d5e3e9a0639a",
-  "page.md": "c3971c7877b1f713666d50a3727835da3a488643fe63ac6d41d37164848eaf20"
+  "page.md": "f0e52d1de358e73d893e8772dcd04bfaff02a9ee356bde4e8078bce19e1512b5"
  },
  "findings": [
   "정답과 해설을 제외한 공개 문제지로 받은 독립 첫풀이를 보존함. 수준 문항 9개 중 9개가 일치함. 이후 초급 두 곳의 픽셀·채널 표현을 쉽게 풀었고 입력값·계산·정답을 유지함.",
