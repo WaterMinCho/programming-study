@@ -9,7 +9,7 @@ LAKE = ("SFFF", "FHFH", "FFFH", "HFFG")
 # 실습 01 셀 2에 저장된 행동 번호와 도착 칸임.
 MOVES = ((2, 1), (2, 2), (1, 6), (3, 2), (2, 3), (1, 7))
 ACTION = {0: "왼쪽", 1: "아래", 2: "오른쪽", 3: "위"}
-SLATE, MUTED = "#334155", "#475569"
+SLATE, MUTED = "#253747", "#3d6187"
 
 
 def lake_step(state, action):
@@ -31,7 +31,7 @@ def lake_board(s, visited):
         if kind == "H":
             fill, line, ink = SLATE, SLATE, WHITE
         elif kind == "G":
-            fill, line, ink = "#d1fae5", "#047857", "#065f46"
+            fill, line, ink = "#d1fae5", "#047857", "#047857"
         current = n == visited[-1]
         if current:
             fill, line, ink = (RED_L, RED_D, RED_D) if kind == "H" else (BLUE_L, BLUE_D, BLUE_D)
