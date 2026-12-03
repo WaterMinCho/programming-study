@@ -1216,13 +1216,13 @@ class AiSession(object):
         shown = [texts[i] for i in entry.get("shown") or [] if i in texts]
         if shown:
             pick = entry.get("pick") or ("right" if statement.get("ok") else "wrong")
-            return {"kind": "choice", "stem": statement_choice_stem(card["topic"], pick),
+            return {"kind": "choice", "stem": statement_choice_stem(card["topic"], pick, shown),
                     "options": [{"text": s["text"], "ok": bool(s.get("ok")), "why": s.get("why", "")} for s in shown],
                     "pick": pick, "explain": statement.get("why", "")}
         if entry.get("kind") == "answer" and statement.get("cloze"):  # 고르기판 답에는 shown 이 늘 있으니 빈칸판에서 틀린 것
             return cloze_item(statement)
         stem = "다음 문장이 맞는지 고르세요.\n\n%s" % statement["text"]
-        return {"kind": "choice", "stem": _with_statement_code(stem, card["topic"]), "options": [],
+        return {"kind": "choice", "stem": _with_statement_context(stem, card["topic"], [statement]), "options": [],
                 "explain": statement.get("why", "")}
 
     def explain(self, key):
@@ -1759,16 +1759,19 @@ def _statement_revision_card(card, items):
     return dict(card, topic=previous, stmt=statement) if statement is not None else card
 
 
-def statement_choice_stem(topic, pick):
+def statement_choice_stem(topic, pick, statements):
     """문장형 객관식의 지문과 참고 코드를 만듦."""
     title = (topic.get("title") or "").strip()
     direction = "옳은" if pick == "right" else "옳지 않은"
     stem = ("%s에 대한 설명으로 **%s** 것을 고르세요." % (title, direction) if title
             else "다음 중 **%s** 설명을 고르세요." % direction)
-    return _with_statement_code(stem, topic)
+    return _with_statement_context(stem, topic, statements)
 
 
-def _with_statement_code(stem, topic):
+def _with_statement_context(stem, topic, statements):
+    notes = dict.fromkeys(s["context_note"] for s in statements if s.get("context_note"))
+    for note in notes:
+        stem += "\n\n" + note
     if code := topic.get("context_code"):
         stem += "\n\n```python\n%s\n```" % code.rstrip()
     return stem
@@ -2530,7 +2533,8 @@ class PracticeSet(object):
             options = [{"id": statement["id"] + suffix, "text": text, "ok": ok, "why": statement.get("why", "")}
                        for suffix, text, ok in (("-true", "맞습니다", not want), ("-false", "틀렸습니다", want))]
             rng.shuffle(options)
-            return {"kind": "choice", "stem": "다음 문장이 맞는지 고르세요.\n\n" + statement["text"],
+            stem = "다음 문장이 맞는지 고르세요.\n\n" + statement["text"]
+            return {"kind": "choice", "stem": _with_statement_context(stem, topic, [statement]),
                     "options": options, "pick": "right", "multi": False, "explain": statement.get("why", "")}
         rows = list(pool)
         rng.shuffle(rows)
@@ -2542,10 +2546,11 @@ class PracticeSet(object):
         if again and seen:
             mates = next((list(combo) for combo in itertools.combinations(opened + closed, 3)
                           if {statement["id"]} | {s["id"] for s in combo} not in seen), mates)
-        options = [{"id": s["id"], "text": s["text"], "ok": bool(s.get("ok")), "why": s.get("why", "")} for s in [statement] + mates]
+        selected = [statement] + mates
+        options = [{"id": s["id"], "text": s["text"], "ok": bool(s.get("ok")), "why": s.get("why", "")} for s in selected]
         rng.shuffle(options)
         pick = "right" if statement.get("ok") else "wrong"
-        return {"kind": "choice", "stem": statement_choice_stem(topic, pick),
+        return {"kind": "choice", "stem": statement_choice_stem(topic, pick, selected),
                 "options": options, "pick": pick, "multi": False,
                 "explain": statement.get("why", "")}
 

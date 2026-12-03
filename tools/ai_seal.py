@@ -444,7 +444,9 @@ def brief(bank_dir, iid, out_dir):
         if code := topic.get("context_code"):
             lines += ["```python", code.rstrip(), "```", ""]
         for tag, statement in statement_rows(topic):
-            lines.append("- %s: %s (참/거짓)" % (tag, statement["text"]))
+            note = statement.get("context_note", "")
+            prompt = (note + " " if note else "") + statement["text"]
+            lines.append("- %s: %s (참/거짓)" % (tag, prompt))
             answers[tag] = {"ok": None, "cloze": [""]}
             if statement.get("cloze"):
                 clozes.append("- %s: %s" % (tag, statement["cloze"]["text"]))
