@@ -44,6 +44,8 @@ feat(model): LSTM 학습과 평가 추가
 <details>
 <summary>저장소 소유자의 수동 제목 검사</summary>
 
+자동 제목 검사는 `pull_request_target` 이벤트로 시작합니다. GitHub는 2026년 12월 2일부터 공개 저장소에서 이 이벤트를 기본 정책으로 막으므로, 저장소 Settings의 Actions 정책 **PR 제목 검사 이벤트 허용**이 `.github/workflows/pr-title.yml`에만 이 이벤트와 수동 실행을 허용합니다. 이 정책을 지우면 실행이 Startup failure로 끝나고 `PR 제목` 상태가 올라오지 않아 머지가 막힙니다.
+
 자동 제목 검사가 시작되지 않으면 저장소 소유자가 Actions의 **PR 제목 검사 → Run workflow**에서 검토한 workflow 브랜치를 선택하고 PR 번호를 입력합니다. 열려 있고 기본 브랜치를 대상으로 하며 `study/`가 아닌 PR만 검사합니다.
 
 검사 코드는 항상 저장소의 기본 브랜치에서 읽습니다. 조회한 PR의 현재 커밋에 기존 `PR 제목` 상태를 기록하며 제목 규칙에 맞지 않으면 실패합니다.
