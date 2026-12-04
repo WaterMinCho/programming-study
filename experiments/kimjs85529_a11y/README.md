@@ -844,6 +844,33 @@ python -m experiments.kimjs85529_a11y.train_compare
 
 비교 대상 5개 파일의 해시가 모두 일치하여 동일 환경·데이터에서 기존 학습 결과가 파일 단위로 재현되었음을 확인했다. 이번 검증에서는 자동 버전 증가를 위한 두 번째 실행 및 독립적인 Test 평가를 수행하지 않았다. Validation은 최적 Epoch 선택에 사용한 구간이며 독립적인 최종 평가가 아니다. 생성된 개별 예측 CSV와 채점 JSON은 공개 PR에 포함하지 않는다.
 
+## Validation에서 정답 확률 차이가 가장 컸던 풀이
+
+저장한 `small-lstm-retrained-validation.csv`와 `timegap-lstm-validation.csv`를 원본 Validation 데이터와 `event_id`로 연결했다. 299건 모두 1:1로 일치했다. 풀이별로 두 모델의 정답 확률 차이의 절댓값을 계산한 결과, 최대 차이는 **3.118932%p**였으며 해당 풀이는 1건이었다.
+
+| 항목 | 확인 결과 |
+|---|---|
+| 풀이 식별자 (`event_id`) | `ede5ae94-6837-530f-8f69-4f57805af57b` |
+| 실제 풀이 결과 | 정답 (`1`) |
+| 선택된 개념 | 기울기 |
+| 확인된 풀이 간격 | 같은 개념의 이전 풀이로부터 39.1165초 |
+| 모델 시간 입력 `[gap_log, gap_known]` | `[0.0004526346750975044, 1.0]` |
+
+현재 문제에 포함된 등록 개념 중 확인된 최단 간격을 선택했다. `gap_known = 1.0`은 간격이 확인되었다는 뜻이며, `gap_log`는 초 단위 간격을 일 단위로 바꾼 뒤 `log1p`를 적용한 값이다.
+
+| 모델 | 정답 확률 | 절대오차 (실제 결과 1 기준) |
+|---|---:|---:|
+| SmallLSTM | 79.3174% | 0.20682609 |
+| TimeGapLSTM | 82.4363% | 0.17563677 |
+
+두 모델 모두 정답으로 분류했다. 이 풀이에서는 TimeGapLSTM의 정답 확률이 실제 결과인 1에 더 가까웠다.
+
+로컬 비교 스크립트는 저장된 예측 CSV와 원본 Validation 데이터를 읽는다. 저장소 루트에서 다음 명령으로 결과를 재현할 수 있다.
+
+```powershell
+python -m experiments.kimjs85529_a11y.compare_prediction_example
+```
+
 ## 입력 처리부터 학습·예측까지 내 코드 설명
 
 ### 1. 공통 데이터 입력
@@ -941,7 +968,7 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 | 공통 Validation 채점 적용 | `train_compare.py`에서 `score_validation()` 호출 및 모델별 식별자 구분 | 공식 채점 및 CSV·JSON 자동 저장 확인 |
 | 기존 학습 결과 재현성 | 재학습 전후 가중치·학습 이력·그래프 SHA-256 비교 | 비교 대상 5개 파일 모두 일치 |
 
-공개 저장소의 실험 소스 파일은 다음 7개로 구성된다.
+공개 저장소의 실험 소스 파일은 다음 8개로 구성된다.
 
 - `inspect_gaps.py`
 - `test_gaps.py`
@@ -950,5 +977,6 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 - `train_compare.py`
 - `test_compare.py`
 - `README.md`
+- `compare_prediction_example.py`
 
 모델 구현 및 기능 검증, 실제 Recorded AI 데이터 학습, Validation·Test 자체 평가, 과적합 분석, 공식 Validation 채점을 완료했다. 공개 PR에는 전처리·모델·학습·평가 코드와 실험 기록 README만 포함했으며, 실제 학습 데이터, 모델 가중치, 학습 이력 CSV, 그래프 이미지, 개별 예측 CSV 및 공식 채점 JSON은 포함하지 않았다.
