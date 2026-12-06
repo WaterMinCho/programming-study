@@ -12,7 +12,7 @@ from experiments.kimjs85529_a11y.model import (
 
 
 SPLIT = "validation"
-PREDICTION_DIR = DATASET_PATH.parent.parent / "model-predictions"
+PREDICTION_DIR = DATASET_PATH.parent / "model-predictions"
 
 
 def read_predictions(path, expected_version):

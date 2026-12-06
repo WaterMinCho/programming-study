@@ -20,7 +20,8 @@ LR = 0.001
 NUM_EPOCH = 500
 WEIGHT_DECAY = 1e-3
 PATIENCE = 20
-OUTPUT_DIR = Path(__file__).resolve().parent / 'comparison_results'
+OUTPUT_DIR = DATASET_PATH.parent / 'comparison_results'
+PREDICTION_DIR = DATASET_PATH.parent / 'model-predictions'
 
 
 def load_data(split, vocabulary, device):
@@ -135,6 +136,7 @@ def score_model_validation(model, inputs, targets, event_ids, model_name):
         event_ids=event_ids,
         probabilities=probabilities,
         model_name=model_name,
+        output_root=PREDICTION_DIR,
     )
 
     print(f'\n===== {model_name} 공식 Validation 채점 =====')

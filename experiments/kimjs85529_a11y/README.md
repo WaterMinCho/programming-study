@@ -10,6 +10,9 @@
 - **전처리·기능 검증일:** 2026-11-22
 - **학습·평가 검증일:** 2026-11-24
 - **추가 검증일:** 2026-11-25
+- **개론 재학습 및 리뷰 대응 검증일:** 2026-12-07
+- **개론 재학습 PR:** https://github.com/WaterMinCho/programming-study/pull/425
+- **개론 재학습 브랜치:** `model/kimjs85529-a11y-intro-training`
 
 ## 예측할 값과 모델을 고른 이유
 
@@ -36,6 +39,8 @@ SmallLSTM을 기반으로 TimeGapLSTM을 구현하고, 실제 Recorded AI 데이
 | `test_data_model.py` | 기본 모델 비교, 시간 특성 적용, 역전파, 실제 데이터 순전파, 저장·복원 검증 |
 | `train_compare.py` | SmallLSTM과 TimeGapLSTM 동일 조건 학습, Early Stopping, 학습 기록·최적 가중치 저장, 공통 Validation 채점 및 결과 자동 저장 |
 | `test_compare.py` | 저장된 모델의 Validation·Test 평가, 공식 채점용 예측 CSV 생성, 과적합 분석 및 그래프 출력 |
+| `train_compare_intro.py` | 개론 데이터 재학습, 오답 가중치 적용, 기존·재학습 모델의 공통 Validation 채점 및 학습 곡선 저장 |
+| `compare_prediction_example.py` | 저장된 별도 예측 CSV와 원본 데이터의 풀이별 비교 |
 | `README.md` | 실행 환경, 검증 방법, 학습·채점 결과 및 제한 사항 |
 
 ### 1. 기본 LSTM과의 관계
@@ -109,6 +114,8 @@ gap_log = math.log1p(gap_days)
 개별 전처리에서는 두 값을 Python float로 반환하며, PyTorch 배치 전처리에서는 `(batch_size, 2)` 형태의 `torch.float32` 텐서를 생성한다.
 
 ## 실행 조건
+
+아래 실행 조건은 2026-11-22~25의 `common-input-f8-20261118` 실험 기록이다. 2026-12-07의 추가 데이터 실험 조건과 결과는 결과와 오류 사례 14절에 별도로 기록한다.
 
 | 항목 | 실제 사용한 값 |
 |---|---|
@@ -211,6 +218,8 @@ TimeGapLSTM 파라미터: 19886
 ## 다른 사람이 실행할 방법
 
 저장소 루트 `C:\programming-study`에서 실행한다.
+
+아래 1~8절은 2026-11-22~25 당시의 데이터 및 경로를 기준으로 작성한 실행 기록이다. 현재 PR #425의 데이터 경로·공통 채점 결과 경로와 실제 Colab 재현 명령은 9절 및 결과와 오류 사례 14절을 참고한다.
 
 실제 데이터 검증을 위해서는 공통 v8 Recorded 데이터와 프로젝트 의존성이 준비되어 있어야 한다.
 
@@ -358,7 +367,7 @@ python -m experiments.kimjs85529_a11y.train_compare
 
 2026-11-25 공통 채점 모듈을 적용한 후에는 위 학습 명령만으로 두 모델의 최적 가중치를 복원하여 Validation 정답 확률을 계산하고, [공통 검증 채점기](../../docs/LEARNING_STARTER.md#공통-검증-채점기)의 `score_validation()`과 `render()`를 통해 공식 채점 결과를 출력·저장한다. 별도의 예측 CSV 생성 및 채점 명령은 필수 과정이 아니다.
 
-`output_root`는 지정하지 않아 공통 기본 경로인 `.local/validation-results/<날짜>/<모델명>-<날짜>-v<번호>/`를 사용한다. 이번 실행에서 생성된 경로는 다음과 같다.
+2026-11-25 당시에는 `output_root`를 지정하지 않아 공통 기본 경로인 `.local/validation-results/<날짜>/<모델명>-<날짜>-v<번호>/`를 사용한다. 이번 실행에서 생성된 경로는 다음과 같다.
 
 ```text
 .local/validation-results/2026-11-25/
@@ -400,7 +409,7 @@ python -m experiments.kimjs85529_a11y.test_compare --analyze-overfitting
 python -m experiments.kimjs85529_a11y.test_compare --split validation --export-predictions
 ```
 
-예측 파일은 저장소 외부 `C:\study-data\model-predictions`에 `small-lstm-retrained-validation.csv`, `timegap-lstm-validation.csv` 이름으로 생성한다. CSV 열은 `event_id,probability,model_version`이며 기존 파일이 존재하면 덮어쓰지 않고 `FileExistsError`가 발생한다.
+2026-11-25 당시 예측 파일은 저장소 외부 `C:\study-data\model-predictions`에 `small-lstm-retrained-validation.csv`, `timegap-lstm-validation.csv` 이름으로 생성한다. CSV 열은 `event_id,probability,model_version`이며 기존 파일이 존재하면 덮어쓰지 않고 `FileExistsError`가 발생한다.
 
 #351에서 재학습한 SmallLSTM의 `model_version`은 `small-lstm-retrained-v1`으로 변경하여 #352의 `small-lstm-v1`과 구분한다. TimeGapLSTM은 기존 `timegap-lstm-v1`을 유지한다.
 
@@ -433,6 +442,21 @@ python -m learning_server.score --dataset C:\study-data\common-input-f8-20261118
 ```
 
 기존 파일명(`small-lstm-validation.csv`, `timegap-lstm-validation.csv`)으로 Validation 공식 채점을 완료하였다. 위 명령은 변경된 예측 CSV의 재채점용이며, 2026-11-25에 별도로 생성한 기존 방식의 CSV에 대한 공식 재채점은 수행하지 않았다. 이후 공통 채점 모듈로 새 예측 CSV를 생성하고 공식 Validation 채점을 완료했다. 아래 공식 채점 원문은 2026-11-25 공통 모듈 실행 결과로 갱신했으며, 기존 실행과 표시된 평가 수치가 일치한다. `--split` 생략 시 Validation 구간이며, 공식 Test 채점은 아직 수행하지 않았다. 생성된 원자료, 체크포인트, 개별 예측 CSV, 점수 JSON은 GitHub에 공개하지 않는다.
+
+### 9. 추가 데이터 학습 및 개론 재학습 실행 (2026-12-07)
+
+PR #425의 수정 코드로 Google Colab(Tesla T4)에서 저장소 루트 `/content/programming-study`로 이동한 후 다음 두 명령을 순서대로 실행했다.
+
+```bash
+python -u -m experiments.kimjs85529_a11y.train_compare
+python -u -m experiments.kimjs85529_a11y.train_compare_intro
+```
+
+첫 번째 명령으로 전체 Train 데이터에서 학습한 두 모델의 최적 가중치를 새로 생성하고 전체 Validation을 공식 채점한다. 두 번째 명령은 해당 가중치를 읽어 개론 Validation에서 기존 모델을 평가하고, 개론 Train으로 별도 재학습한 두 모델을 같은 개론 Validation에서 평가한다. 첫 번째 명령을 먼저 실행해야 하며, 재실행 시 학습 결과 파일을 덮어쓸 수 있다.
+
+현재 데이터 경로는 `study-data/common-input-f8-ai-addition-20261130/recorded`이며, 데이터 묶음 폴더 바로 아래의 `comparison_results`, `comparison_results_intro_weight3_patience50`, `model-predictions`를 사용한다. 실제 데이터는 저장소 외부에서 관리한다.
+
+`test_compare.py`의 별도 CSV 내보내기와 `compare_prediction_example.py`는 동일한 `model-predictions` 경로의 평면 CSV 파일을 사용한다. 공통 채점기가 생성하는 모델별 하위 폴더의 `predictions.csv`와는 별도이므로, 비교 스크립트를 실행하려면 필요한 별도 예측 CSV를 먼저 생성해야 한다. 이번 추가 검증에서는 두 학습 스크립트를 실행했으며 별도 CSV 내보내기 및 예측 비교 스크립트는 재실행하지 않았다.
 
 ## 결과와 오류 사례
 
@@ -844,9 +868,180 @@ python -m experiments.kimjs85529_a11y.train_compare
 
 비교 대상 5개 파일의 해시가 모두 일치하여 동일 환경·데이터에서 기존 학습 결과가 파일 단위로 재현되었음을 확인했다. 이번 검증에서는 자동 버전 증가를 위한 두 번째 실행 및 독립적인 Test 평가를 수행하지 않았다. Validation은 최적 Epoch 선택에 사용한 구간이며 독립적인 최종 평가가 아니다. 생성된 개별 예측 CSV와 채점 JSON은 공개 PR에 포함하지 않는다.
 
+### 14. 개론 재학습 및 공통 채점기 리뷰 대응 검증 (2026-12-07)
+
+#### 14-1. 수정 사항
+
+PR #425의 리뷰에서 지적된 채점 호출 들여쓰기 및 결과·예측 폴더 경로 불일치를 수정하고, 개론 재학습 비교의 ROC-AUC 직접 계산을 공통 채점 방식으로 변경했다.
+
+| 파일 | 수정 내용 |
+|---|---|
+| `train_compare.py` | 예측 개수 검증 조건문 밖에서 `score_validation()`을 호출하도록 수정하고 `output_root=PREDICTION_DIR` 전달 |
+| `test_compare.py` | 가중치 읽기 및 평가 결과 저장 경로를 데이터 묶음의 `comparison_results`로, 별도 예측 경로를 `model-predictions`로 통일 |
+| `compare_prediction_example.py` | 별도 예측 CSV 읽기 경로를 데이터 묶음의 `model-predictions`로 통일 |
+| `train_compare_intro.py` | 기존·재학습 모델의 개론 Validation 평가에 `score_validation()` 및 `render()` 사용, `course="intro"`와 `output_root` 전달 |
+
+전체 학습 코드의 경로는 다음과 같이 설정했다.
+
+```python
+OUTPUT_DIR = DATASET_PATH.parent / 'comparison_results'
+PREDICTION_DIR = DATASET_PATH.parent / 'model-predictions'
+```
+
+개론 학습의 기존 가중치 읽기 경로도 `comparison_results`로 일치시켰고, 개론 재학습 결과는 기존 가중치와 분리된 `comparison_results_intro_weight3_patience50`에 저장했다.
+
+#### 14-2. 실행 환경 및 학습 조건
+
+| 항목 | 전체 데이터 학습 | 개론 재학습 |
+|---|---|---|
+| 데이터 묶음 | `common-input-f8-ai-addition-20261130` | 동일 |
+| 자료 버전 / 종류 / 트랙 | 8 / Recorded / ai | 동일 |
+| Train / Validation | 2,080 / 121 | 2,076 / 115 (intro) |
+| 학습 방식 / 과거 이력 길이 | Full Batch / 32 | 동일 |
+| Seed / 최대 Epoch | 42 / 500 | 동일 |
+| Optimizer | Adam(lr 0.001, weight_decay 0.001) | 동일 |
+| Train 손실 | BCEWithLogitsLoss | BCEWithLogitsLoss(weight=sample_weights) |
+| 오답 / 정답 가중치 | 1.0 / 1.0 | 3.0 / 1.0 |
+| Validation 손실 | 가중치 없는 BCEWithLogitsLoss | 동일 |
+| Early Stopping patience | 20 | 50 |
+| 실행 환경 | Google Colab / Tesla T4 / cuda | 동일 |
+| PyTorch | 2.14.1+cu130 | 동일 |
+| 파라미터 수 (SmallLSTM / TimeGapLSTM) | 27,097 / 27,099 | 동일 구조 |
+
+Colab에서 브랜치 `model/kimjs85529-a11y-intro-training`의 커밋 `26f525f`를 복제하고 공통 채점기를 적용한 `train_compare_intro.py` 수정본을 별도로 업로드하여 실행했다. 따라서 당시 실행 기준은 해당 커밋과 업로드한 수정본의 조합이다.
+
+Windows에서 압축한 데이터의 역슬래시 경로가 Linux에서 파일명으로 처리되어 최초 경로 확인에서 AssertionError가 발생했다. Colab에서 경로 구분자를 복구한 후 필수 파일 7개의 존재 여부와 모델 경로 일치를 검증했다. 데이터 내용이나 모델 설정을 변경하기 위한 작업은 아니었다.
+
+실제 실행 명령은 다음과 같다(Colab 셀에서는 앞에 `!`를 붙여 실행).
+
+```bash
+cd /content/programming-study
+python -u -m experiments.kimjs85529_a11y.train_compare
+python -u -m experiments.kimjs85529_a11y.train_compare_intro
+```
+
+#### 14-3. 공통 채점기 인자 및 경로 검증
+
+다음 Python 코드로 공통 채점기의 함수 시그니처를 확인했다.
+
+```python
+import inspect
+from learning_server.score import score_validation
+
+print(inspect.signature(score_validation))
+```
+
+실제 출력:
+
+```text
+(*, dataset_path, track, event_ids, probabilities, model_name, output_root=None, course=None)
+```
+
+`output_root`와 `course`가 지원되는 것을 확인했다. 학습 환경 검증에서 실제 출력된 경로는 다음과 같다.
+
+```text
+DATASET_PATH: /content/study-data/common-input-f8-ai-addition-20261130/recorded
+OUTPUT_DIR: /content/study-data/common-input-f8-ai-addition-20261130/comparison_results
+PREDICTION_DIR: /content/study-data/common-input-f8-ai-addition-20261130/model-predictions
+INTRO DATA: /content/study-data/common-input-f8-ai-addition-20261130/recorded
+INTRO OLD: /content/study-data/common-input-f8-ai-addition-20261130/comparison_results
+INTRO OUT: /content/study-data/common-input-f8-ai-addition-20261130/comparison_results_intro_weight3_patience50
+환경 검증 PASS
+```
+
+#### 14-4. 전체 데이터 학습 및 공식 Validation 채점
+
+| 항목 | SmallLSTM | TimeGapLSTM |
+|---|---:|---:|
+| 최적 Epoch | 54 | 53 |
+| 종료 Epoch | 74 | 73 |
+| 최적 Train Loss | 0.480801 | 0.476493 |
+| 최적 Validation Loss | 0.620846 | 0.618260 |
+| 최적 Train Accuracy | 0.876923 | 0.876923 |
+| 최적 Validation Accuracy | 0.685950 | 0.685950 |
+
+`train_compare.py`에서 공식 Validation 채점 지표가 두 모델 모두 출력됐다. 아래는 실제 출력 중 모델별 지표를 발췌한 결과이다.
+
+```text
+ai validation 구간: 121행, 오답 38행, 가명 3개 미만, 끼운 변형 4행 (자료 버전 8, 묶음 2feba60c601c)
+```
+
+| 모델 | Log Loss | Brier | ROC-AUC | Accuracy |
+|---|---:|---:|---:|---:|
+| small-lstm-retrained-v1 | 0.6208 | 0.2150 | 0.5566 | 0.6860 |
+| timegap-lstm-v1 | 0.6183 | 0.2138 | 0.5823 | 0.6860 |
+
+실제 마지막 출력:
+
+```text
+===== 공통 Validation 채점 완료 =====
+Validation은 최적 Epoch 선택에 사용한 구간이며 독립적인 Test 평가가 아닙니다.
+```
+
+이번 `train_compare.py` 실행으로 생성한 최적 가중치를 개론 비교의 기존 모델로 사용했다. 이전 실험의 최적 Epoch 54 / 53과 종료 Epoch 74 / 73이 재현됐다. 이전 실험 당시 가중치 파일의 정확한 생성 이력이나 파일 단위 동일성은 확인하지 못했으므로, 이번 실행에서 새로 생성한 가중치를 기준으로 비교했다.
+
+#### 14-5. 개론 재학습 및 공통 채점 결과
+
+전체 Train 2,080건 중 개론 2,076건, 전체 Validation 121건 중 개론 115건을 선택했다. 학습에서는 오답 가중치를 3.0으로 설정하고 Validation에서는 가중치 없는 손실로 최적 Epoch를 선택했다.
+
+```python
+sample_weights = torch.where(train_targets == 0, 3.0, 1.0)
+train_criterion = nn.BCEWithLogitsLoss(weight=sample_weights)
+criterion = nn.BCEWithLogitsLoss()
+```
+
+기존 모델과 재학습 모델의 정답 확률 및 대응하는 `event_ids`를 공통 채점기에 전달하고 `course="intro"`를 지정했다. ROC-AUC는 별도로 직접 계산하지 않고 공통 채점 결과에서 가져왔다.
+
+| 모델 | 기존 최적 Epoch | 재학습 최적 Epoch | 변화량 | 기존 종료 Epoch | 재학습 종료 Epoch |
+|---|---:|---:|---:|---:|---:|
+| SmallLSTM | 54 | 128 | +74 | 74 | 178 |
+| TimeGapLSTM | 53 | 125 | +72 | 73 | 175 |
+
+동일한 개론 Validation 115건에 대한 공식 채점 결과:
+
+| 모델 | Log Loss | Brier | ROC-AUC | Accuracy |
+|---|---:|---:|---:|---:|
+| small-lstm-original-intro-v1 | 0.6085 | 0.2090 | 0.535403 | 0.7043 |
+| small-lstm-retrained-intro-v1 | 0.5769 | 0.1956 | 0.659223 | 0.7043 |
+| timegap-lstm-original-intro-v1 | 0.6066 | 0.2082 | 0.557553 | 0.7043 |
+| timegap-lstm-retrained-intro-v1 | 0.5769 | 0.1954 | 0.654866 | 0.7043 |
+
+| 모델 | 기존 ROC-AUC | 재학습 ROC-AUC | 증가량 |
+|---|---:|---:|---:|
+| SmallLSTM | 0.535403 | 0.659223 | +0.123820 |
+| TimeGapLSTM | 0.557553 | 0.654866 | +0.097313 |
+
+기존 직접 계산 방식의 최적 Epoch 및 ROC-AUC가 표시된 정밀도(소수점 6자리)에서 동일하게 재현됐다. 두 모델 모두 개론 Validation에서 Log Loss와 Brier가 감소하고 ROC-AUC가 증가했으나 정확도는 동일했다. 전체 Validation 121건의 점수와 개론 Validation 115건의 점수는 평가 범위가 다르므로 직접 비교하지 않는다.
+
+#### 14-6. 결과 파일 생성 및 다운로드 검증
+
+`output_root`로 지정한 `/content/study-data/common-input-f8-ai-addition-20261130/model-predictions` 아래에 다음 여섯 폴더가 생성됐으며, 각 폴더에 `predictions.csv`와 `score.json`이 존재하는 것을 확인했다.
+
+```text
+model-predictions/
+    small-lstm-retrained-v1/
+    timegap-lstm-v1/
+    small-lstm-original-intro-v1/
+    small-lstm-retrained-intro-v1/
+    timegap-lstm-original-intro-v1/
+    timegap-lstm-retrained-intro-v1/
+```
+
+두 학습 결과 폴더에는 각각 두 모델의 `*_best.pt`, `*_history.csv`가 생성됐으며, 전체 학습의 `validation_loss_comparison.png`와 개론 재학습의 `learning_curves.png`도 생성됐다.
+
+다운로드한 `lstm_results.zip`의 파일 22개에 대해 압축 무결성 검사 및 학습 이력 CSV의 최적·종료 Epoch, 공식 채점 JSON의 ROC-AUC를 확인했다. 개별 예측 CSV 및 공식 채점 JSON은 공개 PR에 포함하지 않는다.
+
+#### 14-7. 검증 범위와 한계
+
+- 전체 Validation은 121행·오답 38행·가명 3개 미만이며, 개론 Validation은 115행·오답 34행·가명 3개 미만이다. 공식 채점기가 모델 비교 근거로 쓰기 어렵다고 경고했으며 가명 묶음 표준오차는 계산되지 않았다.
+- 개론 재학습에서는 데이터 범위, 오답 가중치, patience를 함께 변경했다. 따라서 ROC-AUC 개선이나 최적 Epoch 증가를 특정 조건 하나의 효과로 단정할 수 없다.
+- Validation은 최적 Epoch 선택에도 사용됐으며, 이번 실험에서는 독립적인 Test 평가 및 새로운 학습자에 대한 일반화 검증을 수행하지 않았다.
+- CUDA RNN 가중치 메모리 배치에 관한 UserWarning이 출력됐지만 두 학습 및 모든 공식 채점은 정상 완료됐다. 해당 경고에 대한 별도 코드 수정은 수행하지 않았다.
+- 이번 실행으로 두 학습 스크립트의 공식 채점 호출, 인자 지원 및 결과 저장을 검증했다. 경로를 수정한 별도 평가·예측 비교 스크립트는 경로 일치 확인까지만 수행했다.
+
 ## Validation 예측 비교 방법
 
-두 모델의 예측 CSV와 원본 Validation 데이터 299건을 `event_id` 기준으로 1:1 연결했다. 풀이별로 두 정답 확률의 절대 차이를 계산하고, 최댓값에 해당하는 모든 풀이를 선택한다.
+2026-12-04에 기존 데이터 묶음(`common-input-f8-20261118`)의 두 모델 예측 CSV와 원본 Validation 데이터 299건을 `event_id` 기준으로 1:1 연결했다. 풀이별로 두 정답 확률의 절대 차이를 계산하고, 최댓값에 해당하는 모든 풀이를 선택한다.
 
 선택한 풀이에 포함된 모든 등록 개념의 이름과 간격 확인 여부를 출력한다. 간격이 확인된 개념은 초 단위 값을 함께 표시하고, 그중 가장 짧은 간격을 가진 개념을 표시한다. 모델 시간 입력 `[gap_log, gap_known]`은 `make_model_inputs()`가 생성한 `time_features`에서 직접 읽는다. 두 모델의 정답 확률과 실제 정오답 사이의 절대오차를 비교하며, 개별 풀이의 상세 결과는 비공개로 공유한다.
 
@@ -921,6 +1116,10 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 
 `train_compare.py`의 `score_model_validation()`은 최적 모델의 Validation Logit을 sigmoid 확률로 변환하고 `batch()`에서 반환된 `event_ids` 및 정답 개수와 일치하는지 확인한다. 두 모델에 각각 `score_validation()`을 호출하여 공식 점수와 예측 CSV를 자동 저장하고 `render()`로 결과를 출력한다. 기존 `test_compare.py`의 별도 평가·예측 기능은 유지한다.
 
+### 13. 개론 재학습 및 공통 채점
+
+`train_compare_intro.py`는 전체 데이터에서 학습한 기존 가중치를 불러와 개론 Validation에서 평가하고, 개론 Train으로 별도 재학습한 모델을 동일한 개론 Validation에서 평가한다. 오답 가중치 3.0을 학습 손실에만 적용하고, 가중치 없는 Validation Loss로 최적 Epoch를 선택한다. `score_validation()`에 개론 행의 `event_ids`, sigmoid 확률, `course="intro"`, `output_root`를 전달하고 `render()`로 공식 지표를 출력한다. 기존 모델과 재학습 모델의 점수는 서로 다른 모델 식별자로 저장한다.
+
 ## 질문을 받고 바꾼 부분
 
 | 확인 항목 | 구현 및 검증 방법 | 확인 결과 |
@@ -953,8 +1152,13 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 | 기본 평가 구간 변경 | `--split` 기본값을 `validation`으로 변경 | 기본 Validation 299건, 명시적 Test 260건 평가 확인 |
 | 공통 Validation 채점 적용 | `train_compare.py`에서 `score_validation()` 호출 및 모델별 식별자 구분 | 공식 채점 및 CSV·JSON 자동 저장 확인 |
 | 기존 학습 결과 재현성 | 재학습 전후 가중치·학습 이력·그래프 SHA-256 비교 | 비교 대상 5개 파일 모두 일치 |
+| 채점 호출 들여쓰기 오류 | 예측 개수 검증 조건문 밖으로 `score_validation()` 호출 이동 | 전체 모델 2개 공식 채점 및 완료 메시지 확인 |
+| 결과·예측 폴더 경로 불일치 | 학습·평가·예측 비교 경로를 데이터 묶음 폴더 기준으로 통일 | 경로 일치 확인 및 학습 결과 저장 확인 |
+| `output_root` 인자 지원 여부 | `inspect.signature(score_validation)` 확인 | `output_root=None`, `course=None` 지원 확인 |
+| 개론 비교의 공통 채점기 사용 | `train_compare_intro.py`에서 공통 채점 및 `course="intro"` 적용 | 기존·재학습 모델 4개 공식 채점 완료 |
+| 추가 실험 재현 및 결과 저장 | 전체 학습 후 개론 재학습 실행 | 최적 Epoch 및 ROC-AUC 재현, 공식 결과 폴더 6개 생성 확인 |
 
-공개 저장소의 실험 소스 파일은 다음 8개로 구성된다.
+공개 저장소의 실험 소스 파일은 다음 9개로 구성된다.
 
 - `inspect_gaps.py`
 - `test_gaps.py`
@@ -964,5 +1168,6 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 - `test_compare.py`
 - `README.md`
 - `compare_prediction_example.py`
+- `train_compare_intro.py`
 
 모델 구현 및 기능 검증, 실제 Recorded AI 데이터 학습, Validation·Test 자체 평가, 과적합 분석, 공식 Validation 채점을 완료했다. 공개 PR에는 전처리·모델·학습·평가 코드와 실험 기록 README만 포함했으며, 실제 학습 데이터, 모델 가중치, 학습 이력 CSV, 그래프 이미지, 개별 예측 CSV 및 공식 채점 JSON은 포함하지 않았다.
