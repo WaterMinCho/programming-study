@@ -31,7 +31,7 @@ def train_one_epoch(model, rows, vocabulary, loss_fn, optimizer, device, batch_s
     return train_one_epoch_tensors(model, inputs, targets, loss_fn, optimizer, batch_size=batch_size)
 
 
-def train_one_epoch_tensors(model, inputs, targets, loss_fn, optimizer, batch_size=0):
+def train_one_epoch_tensors(model, inputs, targets, loss_fn, optimizer, batch_size=0, wrong_weight=1.0):
     """batch_size <= 0이면 전체 배치(1 epoch = 1 optimizer step)로 학습."""
     total_count = int(targets.size(0))
     if total_count == 0:
@@ -48,7 +48,13 @@ def train_one_epoch_tensors(model, inputs, targets, loss_fn, optimizer, batch_si
 
         optimizer.zero_grad()
         logits = model(batch_inputs)
-        loss = loss_fn(logits, batch_targets)
+        if wrong_weight != 1.0:
+            batch_weights = torch.where(batch_targets == 0, wrong_weight, 1.0)
+            loss = nn.functional.binary_cross_entropy_with_logits(
+                logits, batch_targets, weight=batch_weights
+            )
+        else:
+            loss = loss_fn(logits, batch_targets)
         loss.backward()
         optimizer.step()
 
@@ -141,8 +147,11 @@ def load_model(path, device=None):
 def parse_args():
     base_dir = Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser(description="SmallTransformer 학습·검증 및 공통 채점(score_validation)")
-    parser.add_argument("--dataset", default=str(base_dir / "learning-demo-f8"))
-    parser.add_argument("--track", choices=("python", "ai"), default="python")
+    parser.add_argument(
+        "--dataset",
+        default=str(base_dir / "study-data" / "common-input-f8-ai-addition-20261130" / "recorded"),
+    )
+    parser.add_argument("--track", choices=("python", "ai"), default="ai")
     parser.add_argument("--epochs", type=int, default=500)
     parser.add_argument(
         "--batch-size",
@@ -153,7 +162,9 @@ def parse_args():
     parser.add_argument("--length", type=int, default=32)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--weight-decay", type=float, default=1e-3)
-    parser.add_argument("--patience", type=int, default=20)
+    parser.add_argument("--patience", type=int, default=50)
+    parser.add_argument("--wrong-weight", type=float, default=3.0)
+    parser.add_argument("--course", default="intro", help="특정 과정만 필터링 (전체 사용 시 all)")
     parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--model-name", default="small-transformer")
@@ -170,6 +181,16 @@ def main():
     dataset_path = Path(args.dataset)
     train_rows, vocabulary = load(str(dataset_path), args.track, "train")
     val_rows, _ = load(str(dataset_path), args.track, "validation")
+
+    # AI 개론만 (course="all"이면 전체 과정 사용)
+    score_course = None
+    if args.course != "all":
+        filtered_train = [row for row in train_rows if row.get("course") == args.course]
+        filtered_val = [row for row in val_rows if row.get("course") == args.course]
+        if filtered_train and filtered_val:
+            train_rows = filtered_train
+            val_rows = filtered_val
+            score_course = args.course
 
     num_questions = len(vocabulary["questions"])
     num_concepts = len(vocabulary["concepts"])
@@ -220,17 +241,27 @@ def main():
     history = []
 
     step_mode = "full-batch (1 epoch = 1 step)" if args.batch_size <= 0 else f"batch_size={args.batch_size}"
+    course_label = score_course if score_course is not None else "all"
     print(
-        f"\n[2] 학습·검증 시작 (track={args.track}, device={device}, {step_mode}, "
+        f"\n[2] 학습·검증 시작 (track={args.track}, course={course_label}, device={device}, {step_mode}, "
         f"train={len(train_rows)}건, validation={len(val_rows)}건, "
-        f"lr={args.lr}, weight_decay={args.weight_decay}, dropout={args.dropout}, patience={args.patience})"
+        f"lr={args.lr}, weight_decay={args.weight_decay}, wrong_weight={args.wrong_weight}, "
+        f"dropout={args.dropout}, patience={args.patience})"
     )
 
     for epoch in range(1, args.epochs + 1):
-        train_one_epoch_tensors(model, train_inputs, train_targets, loss_fn, optimizer, batch_size=args.batch_size)
+        w_tr_loss = train_one_epoch_tensors(
+            model,
+            train_inputs,
+            train_targets,
+            loss_fn,
+            optimizer,
+            batch_size=args.batch_size,
+            wrong_weight=args.wrong_weight,
+        )
         train_loss, train_acc = evaluate_one_epoch_tensors(model, train_inputs, train_targets, loss_fn, batch_size=0)
         val_loss, val_acc = evaluate_one_epoch_tensors(model, val_inputs, val_targets, loss_fn, batch_size=0)
-        history.append((epoch, train_loss, train_acc, val_loss, val_acc))
+        history.append((epoch, train_loss, train_acc, val_loss, val_acc, w_tr_loss))
 
         if val_loss < best_val_loss:
             best_val_loss = val_loss
@@ -247,9 +278,12 @@ def main():
     if best_state is not None:
         model.load_state_dict(best_state)
 
-    for ep, tr_l, tr_a, va_l, va_a in history:
+    for ep, tr_l, tr_a, va_l, va_a, w_tr_l in history:
         if ep in (1, best_epoch, history[-1][0]) or ep % 50 == 0:
-            print(f"  epoch {ep:3d} | train_loss: {tr_l:.6f} (acc={tr_a:.4f}) | val_loss: {va_l:.6f} (acc={va_a:.4f})")
+            print(
+                f"  epoch {ep:3d} | w_train_loss: {w_tr_l:.6f} | "
+                f"train_loss: {tr_l:.6f} (acc={tr_a:.4f}) | val_loss: {va_l:.6f} (acc={va_a:.4f})"
+            )
 
     # 3) 저장·불러오기 확인 (같은 CPU·평가 모드에서 최대 오차 <= 1e-6 확인)
     cpu_device = torch.device("cpu")
@@ -283,6 +317,7 @@ def main():
         event_ids=val_event_ids,
         probabilities=val_probabilities,
         model_name=args.model_name,
+        course=score_course,
     )
     print("\n[4] 공통 검증 채점 결과")
     print(render(result))
