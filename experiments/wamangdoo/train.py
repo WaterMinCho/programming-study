@@ -172,15 +172,16 @@ def main():
     base_dir = Path(__file__).resolve().parents[3]
     dataset_path = Path(args.dataset)
     train_rows, vocabulary = load(str(dataset_path), args.track, "train")
-    all_val_rows, _ = load(str(dataset_path), args.track, "validation")
-    val_rows = all_val_rows
+    val_rows, _ = load(str(dataset_path), args.track, "validation")
 
     # AI 개론만
+    score_course = None
     filtered_train = [row for row in train_rows if row.get("course") == "intro"]
     filtered_val = [row for row in val_rows if row.get("course") == "intro"]
     if filtered_train and filtered_val:
         train_rows = filtered_train
         val_rows = filtered_val
+        score_course = "intro"
 
     num_questions = len(vocabulary["questions"])
     num_concepts = len(vocabulary["concepts"])
@@ -291,22 +292,16 @@ def main():
     print(f"  불러온 뒤 예측 확률 (앞 {len(preview_after)}건 / 전체 {len(after_probs)}건): {preview_after}")
     print(f"  최대 절대 차이: {max_diff:.8f} (기준 <= 0.000001)")
 
-    # 4) 공통 검증 채점 (전체 validation 행 기준 — 예측 CSV, 채점 JSON 자동 저장 및 기준선 비교표 출력)
-    score_probs = (
-        after_probs
-        if len(all_val_rows) == len(val_rows)
-        else predict_probabilities(
-            loaded_model, all_val_rows, vocabulary, cpu_device, batch_size=args.batch_size, length=args.length
-        )
-    )
-    val_event_ids = [row["event_id"] for row in all_val_rows]
-    val_probabilities = [float(p) for p in score_probs]
+    # 4) 공통 검증 채점 (예측 CSV, 채점 JSON 자동 저장 및 기준선 비교표 출력)
+    val_event_ids = [row["event_id"] for row in val_rows]
+    val_probabilities = [float(p) for p in after_probs]
     result, run_dir = score_validation(
         dataset_path=dataset_path,
         track=args.track,
         event_ids=val_event_ids,
         probabilities=val_probabilities,
         model_name=args.model_name,
+        course=score_course,
     )
     print("\n[4] 공통 검증 채점 결과")
     print(render(result))
