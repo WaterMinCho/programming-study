@@ -102,17 +102,17 @@ OK
 > 아래 출력은 **로컬 환경 (`Windows` / `Python 3.13.15` / `pytorch: 2.15.0+cu132` / `GTX 1660 Ti (cuda)`, `[3]` 저장·불러오기 비교는 `CPU`)**에서 **합성 자료(`learning-demo-f8`, `python`, `train` 8건 / `validation` 2건)**로 실행한 결과입니다.
 
 ```powershell
-python -m experiments.wamangdoo.train
+python -m experiments.wamangdoo.train --dataset ..\learning-demo-f8 --track python --patience 20 --wrong-weight 1.0 --course all
 ```
 ```text
 [1] 소량(8건) 과적합 확인: epoch 1 손실 1.024027 -> epoch 200 학습 손실 0.210206
     학습 종료 후 평가 모드(eval) 손실: 0.191674 (acc=0.8750)
 
-[2] 학습·검증 시작 (track=python, device=cuda, full-batch (1 epoch = 1 step), train=8건, validation=2건, lr=0.001, weight_decay=0.001, dropout=0.1, patience=20)
+[2] 학습·검증 시작 (track=python, course=all, device=cuda, full-batch (1 epoch = 1 step), train=8건, validation=2건, lr=0.001, weight_decay=0.001, wrong_weight=1.0, dropout=0.1, patience=20)
   early stopping at epoch 29 (best_epoch=9, best_val_loss=0.694010)
-  epoch   1 | train_loss: 1.044350 (acc=0.2500) | val_loss: 0.832043 (acc=0.5000)
-  epoch   9 | train_loss: 0.765433 (acc=0.5000) | val_loss: 0.694010 (acc=0.5000)
-  epoch  29 | train_loss: 0.696444 (acc=0.5000) | val_loss: 0.775701 (acc=0.5000)
+  epoch   1 | w_train_loss: 1.118497 | train_loss: 1.044350 (acc=0.2500) | val_loss: 0.832043 (acc=0.5000)
+  epoch   9 | w_train_loss: 0.803565 | train_loss: 0.765433 (acc=0.5000) | val_loss: 0.694010 (acc=0.5000)
+  epoch  29 | w_train_loss: 0.707833 | train_loss: 0.696444 (acc=0.5000) | val_loss: 0.775701 (acc=0.5000)
 
 [3] 저장·불러오기 확인 (CPU, eval 모드)
   저장 전 예측 확률 (앞 2건 / 전체 2건): [0.48335, 0.483669]
@@ -124,7 +124,7 @@ python validation 구간: 2행, 오답 1행, 가명 2개, 끼운 변형 0행 (�
 합성 자료입니다. 실행 확인용이며 모델 비교 근거로 쓰지 않습니다.
 표의 값: 값 ± 행 독립 표준오차 / 가명 묶음 표준오차
 이름 | 로그 손실 | Brier | ROC-AUC | 정확도
-small-transformer-2026-12-04-v1 | 0.6940 ± 0.0330 / 0.0330 | 0.2504 ± 0.0165 / 0.0165 | 0.0000 ± 0.0000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+small-transformer-2026-12-07-v7 | 0.6940 ± 0.0330 / 0.0330 | 0.2504 ± 0.0165 / 0.0165 | 0.0000 ± 0.0000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
 majority | - | 0.5000 ± 0.5000 / 0.5000 | - | 0.5000 ± 0.3536 / 0.5000
 overall-mean | 0.8370 ± 0.5493 / 0.5493 | 0.3125 ± 0.2500 / 0.2500 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
 per-question | 0.8370 ± 0.5493 / 0.5493 | 0.3125 ± 0.2500 / 0.2500 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
@@ -135,7 +135,7 @@ past-concept-ratio-v1 | 0.7520 ± 0.3466 / 0.3466 | 0.2778 ± 0.1667 / 0.1667 | 
 
 처음 보는 문제(학습 번호표에 없는 문제) 0개: 0행, 오답 0행, 가명 0개, 끼운 변형 0행
 처음 보는 문제 행이 없어 표를 내지 않습니다.
-검증 결과 저장: .local\validation-results\2026-12-04\small-transformer-2026-12-04-v1
+검증 결과 저장: .local\validation-results\2026-12-07\small-transformer-2026-12-07-v7
 ```
 
 - **학습·검증 구현 선택 이유 및 에포크 루프 구조**:
@@ -157,7 +157,7 @@ past-concept-ratio-v1 | 0.7520 ± 0.3466 / 0.3466 | 0.2778 ± 0.1667 / 0.1667 | 
 > - 원자료, 체크포인트(`.pt`), 개별 예측 `predictions.csv`, 점수 `score.json` 파일 자체는 GitHub에 공개하지 않습니다.
 
 ```powershell
-python -m experiments.wamangdoo.train --dataset ..\study-data\common-input-f8-20261118\recorded --track ai --batch-size 0 --epochs 500 --lr 1e-3 --weight-decay 1e-3 --patience 20 --dropout 0.1 --skip-overfit-check --model-name small-transformer
+python -m experiments.wamangdoo.train --dataset ..\study-data\common-input-f8-20261118\recorded --track ai --batch-size 0 --epochs 500 --lr 1e-3 --weight-decay 1e-3 --patience 20 --wrong-weight 1.0 --course all --dropout 0.1 --skip-overfit-check --model-name small-transformer
 ```
 
 - **동일 스텝 비교 요약 (`recorded`, `ai` validation 299건)**
@@ -220,7 +220,8 @@ python -m experiments.wamangdoo.train
 | `past-concept-ratio-v1` (기준선, AI 개론 115건) | - | AI 개론 115건 | - | `0.6545` | `0.2314` | `0.5833` |
 
 - **확인 포인트 3가지 정리:**
-  1. **`acc`가 정답 비율의 평평한 선에서 벗어나는지:** `train_acc`는 `0.8767`(epoch 50) → `0.8671`(epoch 156) → `0.8603`(epoch 206)으로 내려오며 오답 구분 시도가 나타났고, AI 개론 `val_acc`도 `0.7043`에서 `epoch 206` 시점 `0.7217`로 변동함을 확인했습니다.
+  > ※ 아래 적용 전(전체 121건)과 적용 후(AI 개론 115건)는 평가 대상 행 수와 세 조건(오답 가중치 `3.0`, `patience 50`, AI 개론 필터)이 함께 바뀐 비교이므로, 단일 조건만의 효과로 단정하지 않습니다.
+  1. **`acc`가 정답 비율의 평평한 선에서 벗어나는지:** 학습 추이에서 `train_acc`는 `0.8767`(epoch 50) → `0.8671`(epoch 156) → `0.8603`(epoch 206)으로 내려오며 오답 구분 시도가 나타났고, AI 개론 `val_acc`도 `epoch 206` 시점에는 `0.7217`로 변동했습니다. 단, **실제 복원·채점된 `best_epoch=156` 모델의 공식 정확도(`0.7043`)는 `majority` 기준선(`0.7043`)과 동일**합니다.
   2. **`Validation Loss`가 `0.62` 아래로 내려가는지:** `best_epoch=156`에서 AI 개론 115건 `val_loss = 0.583041`(공식 Log Loss `0.5830`)으로 `0.62` 아래로 내려갔습니다.
   3. **채점 결과 ROC-AUC:** AI 개론 115건 공식 채점 ROC-AUC가 **`0.6374 ± 0.0543`**으로 기준선 `past-concept-ratio-v1`(`0.5833`)보다 높게 나왔습니다. (처음 보는 문제 51행 ROC-AUC `0.5548`)
 
@@ -286,6 +287,7 @@ past-concept-ratio-v1 | 0.6690 ± 0.0469 / 계산할 수 없음 | 0.2363 ± 0.02
 | PR `#353` 교차 검토          | 기준 차원 `16·16` 참고 위치에 `michae18`님 `#352`의 `constants.py` (`Modelconfig`)도 연결하기                     | 1절 참고 코드 항목에 `PR #352`의 `experiments/michae18/constants.py` (`Modelconfig`)를 함께 명시.                                                   |
 | PR `#363` · 스터디 공지        | 공통 검증 채점기(`score_validation`)를 각자 `train.py`에 연결해 실행 시 자동 저장되도록 반영하고 `michae18` 기준 스텝 맞추기 | `train.py`에 풀배치(1 epoch = 1 step), `Adam(lr=1e-3, weight_decay=1e-3)`, `patience=20`, CLI 인자 및 `score_validation` 연동을 반영하고 합성 자료로 `[1]`~`[4]` 실행 확인 완료. |
 | 스터디 피드백 (`20261130`)   | 학습 손실에 오답 가중치 `3.0` 적용, `--patience 50`, AI 개론(`intro`)만 걸러 validation 115건 기준 `acc` 변동·`val_loss < 0.62`·`ROC-AUC` 확인 | `train_loss_fn` (`weight=torch.where(train_targets == 0, 3.0, 1.0)`), `--patience 50`, AI 개론(`course == "intro"`) 필터 및 `score_validation(..., course="intro")` 반영 후 115건 기준 `val_loss=0.5830 (< 0.62)`, `ROC-AUC=0.6374`, `acc` 변동 확인 및 기록. |
+| PR `#427` 리뷰 (Codex · WaterMinCho) | ① 미니배치(`--batch-size > 0`) 시 오답 가중치 크기 불일치 `RuntimeError` 수정 ② README 합성 자료 명령·출력 재현성 맞추기 | ① `train_one_epoch_tensors` 내부에서 매 배치 `batch_targets` 크기로 오답 가중치를 계산하도록 수정(`--batch-size 4` 및 `0` 검증 완료) ② `--wrong-weight`, `--course` 인자 추가 및 `[2]` 로그 출력, README 합성/20261118 명령과 출력 갱신. |
 
 ### 8. 현재 미실행 항목 (다음 단계)
 - 저장한 모델을 별도 새 실행(새 프로세스, `predict.py`)에서 불러와 최대 오차 `<= 0.000001` 확인
