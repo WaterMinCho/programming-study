@@ -24,6 +24,7 @@ from tools.study_checks import AUTHORS, REVIEW_CONTEXT
 ROOT = Path.home()/".rokey-collector/review-worker"
 LABEL = "com.rokey.study-review"
 MODEL_RETRY_DELAYS = (600, 600, 3600, 10800, 21600)
+DRAFT_STATUS = "초안 리뷰 등록 · Ready for review로 바꾸면 승인 확인"
 RUNTIME_FILES = ("tools/study_review_worker.py", "tools/learning_review.py", "tools/study_checks.py",
                  "tools/pr_title.py", "tools/check_style.py", "learning_data/privacy.py")
 RUNTIME_PACKAGES = ("tools/__init__.py", "learning_data/__init__.py")
@@ -198,7 +199,7 @@ def finding_text(data, item, *, required):
 
 def body_for(data, assessment, marker, event, *, checked=None, conflicted=False):
     if data.get("draft"):
-        outcome = "초안에 검토 의견을 남깁니다."
+        outcome = "Draft PR이라 승인하지 않고 의견만 남깁니다. Ready for review로 바꾸면 승인 여부를 다시 확인합니다."
     elif event == "APPROVE":
         outcome = "현재 변경을 승인했습니다."
     elif event == "REQUEST_CHANGES":
@@ -321,13 +322,17 @@ def passed_review(event, assessment, reviews, head):
                                       and assessment == "APPROVE")
 
 
-def finish(pr, state_path, row, passed, *, manual_review=False):
+def final_status(pr, row, passed, manual_review):
     if pr.get("draft"):
-        status(pr, "pending", "초안 리뷰 등록", row["html_url"])
+        status(pr, "pending", DRAFT_STATUS, row["html_url"])
     elif manual_review:
         status(pr, "pending", "리뷰 등록 · 운영자 승인 대기", row["html_url"])
     else:
         status(pr, "success" if passed else "failure", "검토 통과" if passed else "피드백 확인 필요", row["html_url"])
+
+
+def finish(pr, state_path, row, passed, *, manual_review=False):
+    final_status(pr, row, passed, manual_review)
     save(state_path, {"phase": "done", "reason": "review_"+row["state"].lower(), "at": now(),
                       "review_id": row["id"], "passed": passed, "manual_review": manual_review})
 
@@ -471,6 +476,9 @@ def process(pr, root):
                        decision["html_url"])
             else:
                 status(pr, "pending", "리뷰 등록 · 운영자 승인 대기", row["html_url"])
+        elif state.get("phase") == "done":
+            # 일시 실패가 남긴 상태 글을 저장한 결과로 되돌림.
+            final_status(pr, row, state.get("passed", False), False)
         return "이미 검토함"
     if state.get("phase") in {"posting", "unconfirmed"}:
         status(pr, "error", "게시 응답을 확인하지 못해 중복 게시를 보류함")
@@ -581,10 +589,12 @@ def once(root=ROOT):
                 with contextlib.suppress(Exception):
                     status(pr, "pending" if error.retrying else "error", str(error))
                 outputs.append((pr["number"], "검토 보류"))
-            except (review.ReviewError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            except (review.ReviewError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
                 with contextlib.suppress(Exception):
                     status(pr, "error", "검토를 완료하지 못함. 인증·구독·검토 로그 확인 필요")
-                # 도구 오류를 코드 문제라는 리뷰로 게시하지 않음.
+                # 도구 오류를 코드 문제라는 리뷰로 게시하지 않음. 비공개 로그에는 오류 종류와 정해진 문구만 남김.
+                detail = type(error).__name__ + (": "+str(error) if isinstance(error, review.ReviewError) else "")
+                print("%s PR %d 검토 보류: %s" % (now(), pr["number"], detail), file=sys.stderr)
                 outputs.append((pr["number"], "검토 보류"))
         return outputs
 

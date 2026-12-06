@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """외부 게시·모델 실행 없이 검토 판정과 게시 복구를 검사함."""
+import contextlib
 import copy
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -286,8 +288,9 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual("이미 검토함", self.process())
         self.assertEqual("COMMENT", self.posted()[0]["event"])
         self.assertIn("수정 필요", self.posted()[0]["body"])
+        self.assertIn("Draft PR이라 승인하지 않고 의견만 남깁니다. Ready for review로 바꾸면", self.posted()[0]["body"])
         self.assertEqual(["pending", "pending"], self.states())
-        self.assertEqual("초안 리뷰 등록", self.statuses[HEAD, worker.REVIEW_CONTEXT]["description"])
+        self.assertEqual(worker.DRAFT_STATUS, self.statuses[HEAD, worker.REVIEW_CONTEXT]["description"])
         self.pr["draft"] = self.current["draft"] = False
         self.assertEqual("리뷰 게시함", self.process())
         self.assertEqual(["COMMENT", "REQUEST_CHANGES"], [row["event"] for row in self.posted()])
@@ -713,6 +716,40 @@ class WorkerTest(unittest.TestCase):
             self.assertEqual("리뷰 게시함", self.process())
         self.assertEqual(6, len(list((self.folder()/"quarantine").iterdir())))
         self.assertEqual(["APPROVE"], [row["event"] for row in self.posted()])
+
+    def fail_once_then_recover(self, error):
+        """리뷰를 게시한 뒤 리뷰 목록 조회가 한 번 실패하고 다음 실행은 정상인 상황을 만듦."""
+        self.assertEqual([(12, "리뷰 게시함")], worker.once(self.root))
+
+        def pages(path):
+            if path == "pulls/12/reviews":
+                raise error
+            return self.pages(path)
+        self.pages_mock.side_effect = pages
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            self.assertEqual([(12, "검토 보류")], worker.once(self.root))
+        self.pages_mock.side_effect = self.pages
+        failed = copy.deepcopy(self.statuses[HEAD, worker.REVIEW_CONTEXT])
+        self.assertEqual([(12, "이미 검토함")], worker.once(self.root))
+        self.assertEqual(1, len(self.posted()))
+        return log.getvalue(), failed, self.statuses[HEAD, worker.REVIEW_CONTEXT]
+
+    def test_finished_status_returns_after_temporary_failure(self):
+        log, failed, status = self.fail_once_then_recover(OSError("temporary network failure"))
+        self.assertIn("PR 12 검토 보류: OSError\n", log)
+        self.assertNotIn("temporary network failure", log)
+        self.assertEqual(("error", "검토를 완료하지 못함. 인증·구독·검토 로그 확인 필요"), (failed["state"], failed["description"]))
+        self.assertEqual(("success", "검토 통과"), (status["state"], status["description"]))
+        self.assertEqual("이미 검토함", self.process())
+        self.assertEqual(["pending", "success", "error", "success"], self.states())
+
+    def test_draft_status_returns_after_temporary_failure(self):
+        self.pr["draft"] = self.current["draft"] = True
+        log, failed, status = self.fail_once_then_recover(worker.review.ReviewError("명령을 완료하지 못했습니다."))
+        self.assertIn("PR 12 검토 보류: ReviewError: 명령을 완료하지 못했습니다.\n", log)
+        self.assertEqual(("pending", "검토를 완료하지 못함. 인증·구독·검토 로그 확인 필요"), (failed["state"], failed["description"]))
+        self.assertEqual(("pending", worker.DRAFT_STATUS), (status["state"], status["description"]))
 
     def test_login_failure_records_reason_and_waits_for_login(self):
         self.model_mock.side_effect = worker.review.ModelFailure("login_required")
