@@ -21,6 +21,7 @@ NUM_EPOCH = 500
 WEIGHT_DECAY = 1e-3
 PATIENCE = 20
 OUTPUT_DIR = DATASET_PATH.parent / 'comparison_results'
+PREDICTION_DIR = DATASET_PATH.parent / 'model-predictions'
 
 
 def load_data(split, vocabulary, device):
@@ -129,13 +130,13 @@ def score_model_validation(model, inputs, targets, event_ids, model_name):
         raise ValueError('Validation 예측 확률, event_id, 정답 개수가 일치하지 않습니다.')
 
     # 공통 검증 채점 모듈을 사용하여 공식 채점 및 결과 저장
-        result, run_dir = score_validation(
+    result, run_dir = score_validation(
         dataset_path=DATASET_PATH,
         track=TRACK,
         event_ids=event_ids,
         probabilities=probabilities,
         model_name=model_name,
-        output_root=DATASET_PATH.parent / "model-predictions",
+        output_root=PREDICTION_DIR,
     )
 
     print(f'\n===== {model_name} 공식 Validation 채점 =====')

@@ -30,13 +30,13 @@ from experiments.kimjs85529_a11y.model import (
 
 # 기존 학습 결과 저장 위치
 RESULT_DIR = (
-    CURRENT_FILE.parent
+    DATASET_PATH.parent
     / "comparison_results"
 )
 
 # 공식 채점용 예측 CSV는 Git 저장소 밖에 저장
 PREDICTION_DIR = (
-    DATASET_PATH.parent.parent
+    DATASET_PATH.parent
     / "model-predictions"
 )
 
