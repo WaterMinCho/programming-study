@@ -156,6 +156,8 @@ AI 응용 비율이 Train 0.19%, Validation 4.96%, Test 23.38%로 서로 달라 
 | Prediction Threshold | — | 0.5 | 0.7 |
 | Wrong Weight | 미적용 | 3.0 | 3.0 |
 
+2026-12-07 에 세 모델의 조건을 맞추면서 `constants.py` 의 dropout 기본값을 0.3 에서 0.2 로 바꿨습니다. 이 절의 12월 6일 v15 와 12월 7일 v1 수치는 0.3 으로 낸 값입니다. 0.2 로 다시 돌린 결과는 [같은 조건으로 돌린 검증 결과](../../docs/LEARNING_MISSIONS.md#같은-조건으로-돌린-검증-결과)에 있습니다.
+
 개론 필터링 이후 확인한 Train 입력 구조:
 
 ```text
