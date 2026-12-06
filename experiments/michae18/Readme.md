@@ -276,7 +276,7 @@ result = evaluate(dataset_path, track, "validation", predictions,
 
 ### 7. 추가 수정 및 검증 예정
 
-- [x] `constants.py`에 `COURSE = "intro"`를 추가하고 `input_check.py`와 `train.py`에서 공통 사용하도록 변경(전체 실험 시 `None` 지원).
+- [ ] `constants.py`에 `COURSE = "intro"`를 추가하고 `input_check.py`와 `train.py`에서 공통 사용하도록 변경(전체 실험 시 `None` 지원).
 - [x] 개론 Validation 115건 채점 성공(v1).
 - [ ] 최신 공통 채점기 소스 및 결과 JSON의 과목 기록 확인.
 - [ ] `input_check.py`에서 개론 필터링 후 정오답 분포 및 이력에 응용 기록이 포함되는지 확인. 현재 필터는 대상 행만 선택하며 이력 내부를 재구성하지 않습니다.
