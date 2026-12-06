@@ -250,6 +250,66 @@ class ScoreTest(unittest.TestCase):
         self.assertIn('"participants": 3', saved)
         self.assertIsNotNone(result["table"][0]["metrics"]["brier"]["se_group"])
 
+    def with_courses(self):
+        """합성 자료는 course 가 비어 있어 학습·검증 구간 행에 intro 와 applied 를 번갈아 붙이는 inspect 를 돌려줌."""
+        inspect = score.sample.inspect
+
+        def changed(folder, **kwargs):
+            report, content, digest = inspect(folder, **kwargs)
+            for part in ("train", "validation"):
+                if part in content["ai"]:
+                    for index, row in enumerate(content["ai"][part][0]):
+                        row["course"] = ("intro", "applied")[index % 2]
+            return report, content, digest
+
+        return mock.patch.object(score.sample, "inspect", changed)
+
+    def test_course_scores_only_that_course_rows(self):
+        intro = self.rows[0::2]
+        with self.with_courses():
+            result = score.evaluate(self.data, "ai", "validation", self.predictions("intro.csv", rows=intro),
+                                    course="intro")
+            # 구간 전체의 예측을 넣으면 다른 과정 행이 채점할 구간 밖으로 잡힘
+            with self.assertRaisesRegex(ValueError, "채점할 구간에 없는 event_id 가 %d개" % (len(self.rows) - len(intro))):
+                score.evaluate(self.data, "ai", "validation", self.predictions("all.csv"), course="intro")
+            with self.assertRaisesRegex(ValueError, "채점할 구간에 없는 event_id 가 1개"):
+                score.evaluate(self.data, "ai", "validation", self.predictions("mixed.csv", rows=intro + self.rows[1:2]),
+                               course="intro")
+            with self.assertRaisesRegex(ValueError, "basic 과정 풀이가 없습니다"):
+                score.evaluate(self.data, "ai", "validation", self.predictions("intro.csv", rows=intro), course="basic")
+        self.assertEqual("intro", result["course"])
+        self.assertEqual(len(intro), result["cell"]["rows"])
+        self.assertEqual(sum(1 - row["target"] for row in intro), result["cell"]["wrong"])
+        text = score.render(result).splitlines()
+        self.assertTrue(text[0].startswith("ai validation 구간 intro 과정: %d행," % len(intro)))
+        self.assertIn("past-concept-ratio-v1 은 전체 과정으로 저장한 기준선", "\n".join(text))
+
+    def test_without_course_result_has_no_course_key(self):
+        with self.with_courses():
+            result = score.evaluate(self.data, "ai", "validation", self.predictions())
+        self.assertNotIn("course", result)
+        self.assertEqual(len(self.rows), result["cell"]["rows"])
+        self.assertTrue(score.render(result).startswith("ai validation 구간: "))
+
+    def test_score_validation_and_cli_pass_course(self):
+        intro = self.rows[0::2]
+        with self.with_courses():
+            result, run_dir = score.score_validation(
+                dataset_path=self.data, track="ai", event_ids=[row["event_id"] for row in intro],
+                probabilities=[0.7] * len(intro), model_name="small-lstm", output_root=self.tmp / "scores",
+                course="intro",
+            )
+            output = self.tmp / "course.json"
+            argv = ["score", "--dataset", str(self.data), "--track", "ai", "--course", "intro",
+                    "--predictions", str(self.predictions("intro.csv", rows=intro)), "--out", str(output)]
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()) as printed:
+                score.main()
+        self.assertEqual("intro", result["course"])
+        self.assertEqual(len(intro), result["cell"]["rows"])
+        self.assertEqual("intro", json.loads((run_dir / "score.json").read_text())["course"])
+        self.assertEqual("intro", json.loads(output.read_text(encoding="utf-8"))["course"])
+        self.assertIn("intro 과정:", printed.getvalue().splitlines()[0])
+
 
 if __name__ == "__main__":
     unittest.main()

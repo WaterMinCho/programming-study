@@ -153,7 +153,8 @@ def baselines(train, rows, saved):
     ]
 
 
-def evaluate(folder, track, split, predictions, *, inspect_all=True):
+def evaluate(folder, track, split, predictions, *, inspect_all=True, course=None):
+    """course 를 주면 채점할 구간과 학습 구간에서 그 과정 행만 남긴 뒤 채점함. 처음 보는 문제는 전체 과정의 번호표로 정함."""
     if split not in PARTS:
         raise ValueError("채점할 구간은 train, validation, test 가운데 하나로 지정해 주세요.")
     probabilities, version, predictions_sha256 = read_predictions(predictions)
@@ -172,6 +173,12 @@ def evaluate(folder, track, split, predictions, *, inspect_all=True):
             or hashlib.sha256(baseline_raw).hexdigest() != json.loads(manifest_raw)["files"]["baseline.json"]):
         raise ValueError("채점 도중 자료가 바뀌었습니다. 받은 원본을 확인해 주세요.")
     rows, train = content[track][split][0], content[track]["train"][0]
+    if course is not None:
+        rows = [row for row in rows if row.get("course") == course]
+        train = [row for row in train if row.get("course") == course]
+        if not rows or not train:
+            parts = "train" if split == "train" else "train·%s" % split
+            raise ValueError("이 자료의 %s 구간에는 %s 과정 풀이가 없습니다." % (parts, course))
     expected = {row["event_id"] for row in rows}
     missing, extra = len(expected - set(probabilities)), len(set(probabilities) - expected)
     if missing:
@@ -194,10 +201,14 @@ def evaluate(folder, track, split, predictions, *, inspect_all=True):
         unseen["warning"] = "처음 보는 문제 행이 없어 표를 내지 않습니다."
     elif unseen["warning"] is None and unseen["table"][0]["metrics"]["roc_auc"]["value"] is None:
         unseen["warning"] = "처음 보는 문제 행은 정답이나 오답 한쪽만 있어 ROC-AUC 를 계산할 수 없습니다."
-    return {"dataset_manifest_sha256": manifest_sha256, "features_version": report["features_version"],
-            "synthetic": report["synthetic"], "track": track, "split": split,
-            "predictions_sha256": predictions_sha256, "model_version": version,
-            "cell": cell, "table": table, "warning": message, "unseen": unseen}
+    result = {"dataset_manifest_sha256": manifest_sha256, "features_version": report["features_version"],
+              "synthetic": report["synthetic"], "track": track, "split": split,
+              "predictions_sha256": predictions_sha256, "model_version": version,
+              "cell": cell, "table": table, "warning": message, "unseen": unseen}
+    # course 를 주지 않은 결과는 고치기 전과 같은 키만 남김
+    if course is not None:
+        result["course"] = course
+    return result
 
 def _previous_validation_version(root, model_name):
     prefix = f"{model_name}-v"
@@ -232,7 +243,7 @@ def _previous_validation_version(root, model_name):
     return max(versions, default=0)
 
 
-def score_validation(*, dataset_path, track, event_ids, probabilities, model_name, output_root=None):
+def score_validation(*, dataset_path, track, event_ids, probabilities, model_name, output_root=None, course=None):
     """검증 예측을 채점하고 예측 CSV, 결과 JSON, 저장 경로를 반환함."""
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", model_name):
         raise ValueError("모델 이름에는 소문자, 숫자, 하이픈을 써 주세요.")
@@ -270,7 +281,7 @@ def score_validation(*, dataset_path, track, event_ids, probabilities, model_nam
         writer.writerows((key, value, version) for key, value in zip(ids, values))
         dataset.write_private(predictions, out.getvalue())
 
-        result = evaluate(dataset_path, track, "validation", predictions, inspect_all=False)
+        result = evaluate(dataset_path, track, "validation", predictions, inspect_all=False, course=course)
         dataset.write_private(run_dir / "score.json", packed(result) + "\n")
     except (OSError, ValueError, KeyError, TypeError, csv.Error):
         shutil.rmtree(run_dir, ignore_errors=True)
@@ -308,11 +319,16 @@ def render(result):
 
     info = result["cell"]
     people = info["participants"] if info["participants"] == FEW_LABEL else "%d개" % info["participants"]
-    out = ["%s %s 구간: %d행, 오답 %d행, 가명 %s, 끼운 변형 %d행 (자료 버전 %s, 묶음 %s)" % (
-        result["track"], result["split"], info["rows"], info["wrong"], people, info["linked_rows"],
+    course = result.get("course")
+    part = "%s 구간" % result["split"] if course is None else "%s 구간 %s 과정" % (result["split"], course)
+    out = ["%s %s: %d행, 오답 %d행, 가명 %s, 끼운 변형 %d행 (자료 버전 %s, 묶음 %s)" % (
+        result["track"], part, info["rows"], info["wrong"], people, info["linked_rows"],
         result["features_version"], result["dataset_manifest_sha256"][:12])]
     if result["synthetic"]:
         out.append("합성 자료입니다. 실행 확인용이며 모델 비교 근거로 쓰지 않습니다.")
+    if course is not None:
+        out.append("%s 과정 행만 채점했습니다. past-concept-ratio-v1 은 전체 과정으로 저장한 기준선에서 이 과정 행만 골랐고, "
+                   "처음 보는 문제는 전체 과정의 학습 번호표로 정합니다." % course)
     out.append("표의 값: 값 ± 행 독립 표준오차 / 가명 묶음 표준오차")
 
     def table(lines, message):
@@ -342,6 +358,7 @@ def main():
     parser.add_argument("--split", choices=PARTS, default="validation",
                         help="기본은 검증 구간입니다. 평가 구간(test)은 설정을 모두 정한 뒤 한 번만 채점합니다")
     parser.add_argument("--predictions", required=True)
+    parser.add_argument("--course", help="이 과정(예: intro)의 풀이만 채점합니다. 적지 않으면 구간 전체를 채점합니다")
     parser.add_argument("--out", help="결과 JSON. Git 저장소 밖의 새 파일만 받습니다")
     args = parser.parse_args()
     try:
@@ -350,7 +367,7 @@ def main():
             target = sample.private_path(args.out)
             if target.exists():
                 raise ValueError("이미 있는 결과 파일은 덮어쓰지 않습니다. 다른 파일 이름을 지정해 주세요.")
-        result = evaluate(args.dataset, args.track, args.split, args.predictions)
+        result = evaluate(args.dataset, args.track, args.split, args.predictions, course=args.course)
         print(render(result))
         if target is not None:
             dataset.write_private(target, packed(result) + "\n")
