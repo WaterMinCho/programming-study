@@ -169,6 +169,24 @@ class SealedVersionTest(Base):
             fresh.start_mock("m90")
         self.assertEqual(2, fresh.start_mock("m90", repeat=True).attempt)
 
+    def test_unsubmitted_wording_revision_continues_with_the_saved_questions(self):
+        exam = self.session().start_mock("m90", seed=1)
+        exam.save_answer(["3"], "m90-01")
+        before = Path(exam.path).read_bytes()
+        meta = os.path.join(self.folder, "meta.json")
+        study.write_text(meta, json.dumps({"resume_wording": [exam.fingerprint]}))
+        self.reseal(lambda items: items[0].update(stem="빈칸에 수를 쓰세요. ____"))
+        fresh = self.session()
+        self.assertFalse(fresh.mock_info("m90")["restart_required"])
+        reopened = fresh.start_mock("m90")
+        self.assertEqual(exam.fingerprint, reopened.fingerprint)
+        self.assertEqual(exam.items, reopened.items)
+        self.assertEqual(before, Path(reopened.path).read_bytes())
+        with self.assertRaisesRegex(AiError, "먼저 제출하세요"):
+            fresh.start_mock("m90", repeat=True)
+        self.assertEqual(1, reopened.submit()["score"])
+        self.assertNotEqual(exam.fingerprint, fresh.start_mock("m90", repeat=True).fingerprint)
+
     def test_kept_version_that_does_not_match_its_name_is_refused(self):
         _, first = self.submit_first_try()
         self.reseal(self.new_second_item)
@@ -247,6 +265,20 @@ class LoadVersionTest(unittest.TestCase):
                       "versions/%s/spec.json" % self.fingerprint: json.dumps({key: self.old[key] for key in mock.VERSION_KEYS})}
         os.makedirs(self.folder)
         write_sealed(self.folder, self.files)
+
+    def test_archived_translation_changes_prose_only_for_the_named_item(self):
+        question = self.items[1]
+        original = question["stem"]
+        option_text = question["options"][0]["text"]
+        self.files[f"wording/{self.fingerprint}.json"] = json.dumps({
+            question["id"]: {original: "맞는 보기를 고르세요.", option_text: "바뀐 보기"},
+        })
+        write_sealed(self.folder, self.files)
+        _, items = mock.load_version(self.root, self.current, self.fingerprint)
+        self.assertEqual("맞는 보기를 고르세요.", items["m9-02"]["stem"])
+        self.assertEqual(question["options"], items["m9-02"]["options"])
+        self.assertEqual(self.items[0], items["m9-01"])
+        self.assertEqual(self.files, sealed_files(self.folder))
 
     def test_old_spec_values_rebuild_the_old_fingerprint(self):
         spec, items = mock.load_version(self.root, self.current, self.fingerprint)

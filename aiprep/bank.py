@@ -88,8 +88,8 @@ def _list(value):
     return [str(v) for v in (value or [])]
 
 
-def read_review_variants(root=None):
-    """내용을 대조한 변형 연결을 읽음. 예전 은행은 빈 연결을 사용함."""
+def read_review_variants(root=None, *, unit_transfers=False):
+    """내용을 대조한 일반 복습 또는 단원 연습 연결을 읽음. 예전 은행은 빈 연결을 사용함."""
     path = os.path.join(root or AI_DIR, "review_variants.json")
     if not os.path.isfile(path):
         return {}
@@ -97,10 +97,12 @@ def read_review_variants(root=None):
     if (not isinstance(data, dict) or data.get("version") != 1
             or not isinstance(data.get("pairs"), dict)):
         raise AiBankError("복습 변형 목록의 형식을 확인해 주세요.")
-    pairs = data["pairs"]
-    if any(not CARD_ID.fullmatch(cid) or not isinstance(ids, list)
-           or any(not isinstance(other, str) or not CARD_ID.fullmatch(other) for other in ids)
-           for cid, ids in pairs.items()):
+    pairs = data.get("unit_transfers", {}) if unit_transfers else data["pairs"]
+    if not isinstance(pairs, dict) or any(
+        not CARD_ID.fullmatch(cid) or not isinstance(ids, list)
+        or any(not isinstance(other, str) or not CARD_ID.fullmatch(other) for other in ids)
+        for cid, ids in pairs.items()
+    ):
         raise AiBankError("복습 변형 목록의 문항 번호를 확인해 주세요.")
     return pairs
 
@@ -724,6 +726,11 @@ def load_items(lesson, root=None, with_gens=True):
     out = {"dir": idir, "meta": meta, "items": [], "topics": [], "facts": {}, "errata": {}, "review": secrets.get("review.json"),
            "gens": [], "gens_loaded": bool(with_gens), "sources": {}}
     try:
+        if "resume_wording.json" in secrets:
+            saved = json.loads(secrets["resume_wording.json"])
+            if not isinstance(saved, dict) or any(not isinstance(rows, dict) for rows in saved.values()):
+                raise ValueError("resume_wording.json")
+            out["resume_wording"] = saved
         if "items.json" in secrets:
             out["items"] = list(json.loads(secrets["items.json"]).get("items") or [])
         if "statements.json" in secrets:
@@ -744,6 +751,14 @@ def load_items(lesson, root=None, with_gens=True):
                 raise genlib.GenError("생성기를 읽는 동안 파일이 바뀌었습니다.")
             for spec in out["gens"]:
                 try:
+                    # 생성기 파일의 바이트는 풀이 버전에 들어가므로 출처만 바뀌면 서명한 메타데이터에서 적용함.
+                    fix = meta.get("resume_source_refs", {}).get(spec.id)
+                    if fix is not None:
+                        if (not isinstance(fix, dict) or spec.meta["ref"] != fix.get("previous")
+                                or not isinstance(fix.get("current"), list) or not fix["current"]
+                                or not all(isinstance(ref, str) and ref.strip() for ref in fix["current"])):
+                            raise ValueError("생성기 출처 정정과 원래 선언이 맞지 않습니다.")
+                        spec.meta["ref"] = list(fix["current"])
                     generation.validate_declaration(spec.meta)
                     base = genlib.bases().get(spec.meta.get("base"))
                     hashes = {"generator": source_hash, "common": getattr(base, "collection_source_hash", None),

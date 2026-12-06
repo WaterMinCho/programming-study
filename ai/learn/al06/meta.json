@@ -53,6 +53,21 @@
    "what": "이미지를 갱신하는 Adam 루프와 LBFGS closure",
    "url": "https://docs.pytorch.org/tutorials/advanced/neural_style_tutorial.html",
    "checked": "2026-11-19"
+  },
+  {
+   "what": "a6a·a6d · Gram 행렬 실습 셀 6~11, 13. VGG를 직접 정의해 생성하고 이미지 텐서만 LBFGS로 갱신",
+   "url": "https://colab.research.google.com/drive/1ItUu2lNy7zxxO80kfqS9nIMzuK5zY1ma#scrollTo=f7JpmPZ4Pfea",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a6a·a6d · 스타일 전이 실습 셀 9~11. 사전학습 VGG19를 불러와 특징 추출부를 고정",
+   "url": "https://colab.research.google.com/drive/1UxRKMr0SPfTiR8iO5ZtdcSisV3FKxbvT#scrollTo=fKNmgQgzVUZH",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a6f · 스타일 전이 과제 셀 9, 11. 반환한 Gram 손실과 모듈에 저장한 손실을 합산하는 예",
+   "url": "https://colab.research.google.com/drive/1ho8Iyc2VGzNhuIhg6eaeW9OAStCziJpd#scrollTo=crbfPapFSjrs",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

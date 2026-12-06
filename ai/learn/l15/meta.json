@@ -72,6 +72,11 @@
       "what": "RandomErasing의 텐서 입력과 정규화 뒤 적용 예",
       "url": "https://docs.pytorch.org/vision/stable/generated/torchvision.transforms.RandomErasing.html",
       "checked": "2026-11-16"
+    },
+    {
+      "what": "VGG 학습 실습 셀 6·8에서 로더와 모델을 만듭니다. 셀 10의 저장 출력에는 첫 인자 model을 찾지 못한 오류가 있습니다. 셀 15는 배치마다 학습률을 조정합니다. 셀 17의 저장·복원 함수는 모델, 옵티마이저, 스케줄러의 상태와 에폭 번호를 다룹니다.",
+      "url": "https://drive.google.com/file/d/1BYqQFaqfRY9BTW5RM4E-K253jzCtDHz0/view",
+      "checked": "2026-11-29"
     }
   ],
   "credits": [],

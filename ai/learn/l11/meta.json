@@ -91,6 +91,16 @@
       "what": "표시할 값의 범위를 제한하는 clip",
       "url": "https://numpy.org/doc/stable/reference/generated/numpy.clip.html",
       "checked": "2026-11-05"
+    },
+    {
+      "what": "CNN 강의 PDF 9쪽에서는 같은 합성곱 필터를 이미지 여러 위치에 적용하고, 14쪽에서는 분류기에 넣기 전에 특징을 펼칩니다.",
+      "url": "https://drive.google.com/file/d/1521MO6DC1eWXpVVxthC0Dk80GeYUuzUx/view",
+      "checked": "2026-11-29"
+    },
+    {
+      "what": "CNN 과제 셀 1에서 이미지를 펼쳐 받는 완전연결층과 이웃 픽셀에 필터를 적용하는 합성곱 층을 비교합니다.",
+      "url": "https://drive.google.com/file/d/1RatPHNhLYqSwXVEY0pdmUAT3FhU_IZYU/view",
+      "checked": "2026-11-29"
     }
   ],
   "credits": [],

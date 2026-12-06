@@ -28,7 +28,7 @@ import threading
 import adaptive
 import session
 import study
-from aiprep import bank, gen, grade, mixed_mock, mock, notes, plan, review, skel
+from aiprep import bank, gen, grade, mixed_mock, mock, note_archive, notes, plan, review, skel
 from learning_data import collection
 from webprep import record
 
@@ -36,6 +36,7 @@ SET_SIZE = 20
 SET_MIN = 8
 UNIT_NEW = 8
 UNIT_REVIEW = 10
+UNIT_TRANSFERS = 3
 UNIT_OTHER_SHARE = 0.3
 GAP_WRONG = 3
 GAP_CONFIRM = 5
@@ -263,6 +264,11 @@ class AiSession(object):
             self.review_variants = bank.read_review_variants(self.root)
         except bank.AiBankError as error:
             self.errors["review_variants"] = str(error)
+        self.unit_transfers = {}
+        try:
+            self.unit_transfers = bank.read_review_variants(self.root, unit_transfers=True)
+        except bank.AiBankError as error:
+            self.errors["unit_transfers"] = str(error)
         try:
             bank.load_common(self.root)
         except bank.AiBankError as error:
@@ -383,7 +389,8 @@ class AiSession(object):
         exam = self._mock_exams.get(mid)
         latest = next((row for row in reversed(self.record.log) if row.get("kind") == "mock_start" and row.get("mock") == mid), None)
         restart_required = (latest is not None and latest.get("fingerprint") != fingerprint
-                            and not any(int(row.get("try") or 1) == int(latest.get("try") or 1) for row in rows))
+                            and not any(int(row.get("try") or 1) == int(latest.get("try") or 1) for row in rows)
+                            and not (exam and exam.result is None and exam.fingerprint == latest.get("fingerprint")))
         return dict(self.mocks[mid], blanks=sum(item['kind'] == 'blank' for item in items.values()),
                     choices=sum(item['kind'] == 'choice' for item in items.values()),
                     codes=sum(item['kind'] == 'code' for item in items.values()),
@@ -528,7 +535,7 @@ class AiSession(object):
         for cid, card in self.cards.items():
             if card.get("mock"):
                 continue
-            content = dict(card)
+            content = dict(_statement_revision_card(card, self.items))
             content.pop("gen", None)
             source_text = []
             if card["kind"] == "gen":
@@ -990,18 +997,26 @@ class AiSession(object):
     def note_target(self, cid):
         """실제로 공개된 학습 단계만 참고 대상으로 돌려줌. 외부 자료 위치는 포함하지 않음."""
         self._state()
-        card = self.cards.get(cid)
+        card = self.cards.get(cid) or self.mock_code_cards.get(cid)
         if card is None:
             return None
         lid = card.get("after") if card.get("mock") else card.get("lesson")
         note = self.notes.get(lid)
-        found = re.fullmatch(r"(a?[0-9]{1,2}[a-i])/([1-9][0-9]*)", str(card.get("step") or ""))
+        found = re.fullmatch(r"(a?[0-9]{1,2}[a-z])/([1-9][0-9]*)", str(card.get("step") or ""))
         if note is None or found is None:
             return None
         key, number = found.group(1), int(found.group(2))
-        if key not in note["visible"] or not any(s["no"] == number for s in note["units"][key]["steps"]):
+        if key not in note["visible"] or not any(s["no"] == number and s["scope"] != "trend" for s in note["units"][key]["steps"]):
             return None
-        return {"lesson": lid, "step": "%s/%d" % (key, number), "label": "%s %d단계" % (self.unit_name(lid, key), number)}
+        target = {"lesson": lid, "step": "%s/%d" % (key, number), "label": "%s %d단계" % (self.unit_name(lid, key), number)}
+        reference = (card.get("item") or {}).get("learning_reference")
+        if isinstance(reference, dict) and reference.get("section"):
+            try:
+                bank.resolve_code_reference(reference, self.root)
+            except bank.AiBankError:
+                return None
+            target.update(reference=reference, label=reference["section"])
+        return target
 
     # 연습
 
@@ -1017,8 +1032,13 @@ class AiSession(object):
                     _, fingerprint = mock.load_items(self.root, self.mocks[mid], self.mock_lessons)
                     exam = mixed_mock.cached(self, mid)
                     starts = [r for r in self.record.reload() if r.get("kind") == "mock_start" and r.get("mock") == mid]
-                    latest = max((int(r.get("try") or 1) for r in starts), default=0)
-                    if repeat or exam is None or exam.fingerprint != fingerprint or exam.attempt != latest:
+                    latest = max(starts, key=lambda row: int(row.get("try") or 1), default={})
+                    same_archived = (exam is not None and exam.fingerprint != fingerprint
+                                     and exam.fingerprint == latest.get("fingerprint")
+                                     and (exam.result is not None or mock.resumable_version(
+                                         self.root, self.mocks[mid], exam.fingerprint) is not None))
+                    if (repeat or exam is None or exam.attempt != int(latest.get("try") or 1)
+                            or (exam.fingerprint != fingerprint and not same_archived)):
                         exam = mock.MockExam(self, mid, repeat=repeat, seed=seed, clock=clock or (lambda: now()),
                                              monotonic=monotonic, submit_expired=_submit_expired)
                         mixed_mock.remember(self, exam)
@@ -1195,13 +1215,14 @@ class AiSession(object):
         texts = {s["id"]: s for s in card["topic"].get("statements", [])}
         shown = [texts[i] for i in entry.get("shown") or [] if i in texts]
         if shown:
-            return {"kind": "choice", "stem": "%s에 대한 설명으로 **%s** 것을 고르세요."
-                    % (card["topic"].get("title", ""), "옳은" if statement.get("ok") else "옳지 않은"),
+            pick = entry.get("pick") or ("right" if statement.get("ok") else "wrong")
+            return {"kind": "choice", "stem": statement_choice_stem(card["topic"], pick, shown),
                     "options": [{"text": s["text"], "ok": bool(s.get("ok")), "why": s.get("why", "")} for s in shown],
-                    "pick": entry.get("pick") or ("right" if statement.get("ok") else "wrong"), "explain": statement.get("why", "")}
+                    "pick": pick, "explain": statement.get("why", "")}
         if entry.get("kind") == "answer" and statement.get("cloze"):  # 고르기판 답에는 shown 이 늘 있으니 빈칸판에서 틀린 것
             return cloze_item(statement)
-        return {"kind": "choice", "stem": "다음 문장이 맞는지 고르세요.\n\n%s" % statement["text"], "options": [],
+        stem = "다음 문장이 맞는지 고르세요.\n\n%s" % statement["text"]
+        return {"kind": "choice", "stem": _with_statement_context(stem, card["topic"], [statement]), "options": [],
                 "explain": statement.get("why", "")}
 
     def explain(self, key):
@@ -1440,7 +1461,9 @@ class _State(object):
             for e in reversed(self.log):
                 if e.get("kind") == "mock_submit" and e.get("mock") not in mock_order:
                     mock_order.append(e.get("mock"))
-            self._notes = notes.wrong_notes(self.events, cards, read, self.sess.lessons, self.sess.mocks, self.leeches,
+            marks = note_archive.load(self.sess.mock_home, self.sess.course)
+            visible = note_archive.visible_events(self.events, marks)
+            self._notes = notes.wrong_notes(visible, cards, read, self.sess.lessons, self.sess.mocks, self.leeches,
                                             mock_order, patterns=self.sess.patterns)
         return self._notes
 
@@ -1723,11 +1746,45 @@ def _fix_blanks(sess, state, chosen, pools, protected):
     return chosen
 
 
+def _statement_revision_card(card, items):
+    """보기의 판정이 같은 문장 수정에도 기존 답과 이어 풀기를 연결함."""
+    if card["kind"] != "stmt":
+        return card
+    topic = card["topic"]
+    saved = items.get(card["lesson"], {}).get("resume_wording", {}).get("topics", {}).get(topic["id"], {})
+    if not isinstance(saved, dict) or saved.get("current") != topic or not isinstance(saved.get("previous"), dict):
+        return card
+    previous = saved["previous"]
+    statement = next((s for s in previous.get("statements", []) if s["id"] == card["id"]), None)
+    return dict(card, topic=previous, stmt=statement) if statement is not None else card
+
+
+def statement_choice_stem(topic, pick, statements):
+    """문장형 객관식의 지문과 참고 코드를 만듦."""
+    title = (topic.get("title") or "").strip()
+    direction = "옳은" if pick == "right" else "옳지 않은"
+    stem = ("%s에 대한 설명으로 **%s** 것을 고르세요." % (title, direction) if title
+            else "다음 중 **%s** 설명을 고르세요." % direction)
+    return _with_statement_context(stem, topic, statements)
+
+
+def _with_statement_context(stem, topic, statements):
+    notes = dict.fromkeys(s["context_note"] for s in statements if s.get("context_note"))
+    for note in notes:
+        stem += "\n\n" + note
+    if code := topic.get("context_code"):
+        stem += "\n\n```python\n%s\n```" % code.rstrip()
+    return stem
+
+
 def cloze_item(statement):
     """문장 카드의 빈칸판 문항."""
     cloze = statement["cloze"]
+    blank = {"answer": cloze["answer"], "mode": cloze.get("mode") or "word", "hint": cloze.get("hint", "")}
+    if "places" in cloze:
+        blank["places"] = cloze["places"]
     return {"kind": "blank", "stem": cloze["text"],
-            "blanks": [{"answer": cloze["answer"], "mode": cloze.get("mode") or "word", "hint": cloze.get("hint", "")}],
+            "blanks": [blank],
             "explain": statement.get("why", "")}
 
 
@@ -1914,6 +1971,38 @@ def _note_variant(state, lead):
     return _variants(state, lead, fixed=True)[:1]
 
 
+def _unit_transfers(state, sources, skip, cap, selected=(), reserved_families=()):
+    """이미 읽은 다른 단원에서 아직 풀지 않은 검토 문항을 고름."""
+    sess = state.sess
+    selected = set(selected)
+    occupied = {sess.cards[cid]["family"]: cid for cid in selected}
+    picked, families = {}, set(reserved_families)
+    for source in sources:
+        if len(picked) == UNIT_TRANSFERS:
+            break
+        lead = sess.cards[source]
+        for cid in sess.unit_transfers.get(source, []):
+            card = sess.cards.get(cid)
+            if not card or (cid in skip and cid not in selected) or cid in state.events or card["family"] in families:
+                continue
+            if occupied.get(card["family"]) not in (None, source, cid):
+                continue
+            if (card["lesson"], card["unit"]) != (lead["lesson"], lead["unit"]):
+                continue
+            if (card["kind"] not in ("blank", "choice") or card["kind"] == lead["kind"]
+                    or card["deep"] or card.get("mock")):
+                continue
+            if cid not in selected and not state.is_open(card):
+                # 이미 읽은 내용의 복습이므로 핵심 상자와 시험 전 새 문항 마감은 기다리지 않음.
+                if cap <= 0:
+                    continue
+                cap -= 1
+            picked[source] = cid
+            families.add(card["family"])
+            break
+    return picked
+
+
 def _review_pairs(sess, state, chosen, pools, size):
     """다시 풀 원문항에 변형을 최대 세 장 연결함. 복습 일정과 정오답은 바꾸지 않음."""
     chosen = list(chosen)
@@ -1981,18 +2070,29 @@ def _split_done(state, ids):
     return [cid for cid in ids if cid not in state.completed_today], sorted(done, key=key)
 
 
+def _in_read_scope(state, lesson, unit, card):
+    """지금 단원과 학습 기록상 읽은 단원을 확인함."""
+    place = card["lesson"], card["unit"]
+    return place == (lesson, unit) or place in state.reads
+
+
 def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=None):
     """모드별 묶음 카드 id 목록(설계 2.9). 화면 순서까지 정해서 돌려줌."""
     cards = sess.cards
     today = state.today
-    again = [c for c in state.again if c in cards]
-    due = [c for c in state.due_cards() if c not in again]
+    scoped = bool(lesson and unit and mode in ("unit", "mixed"))
+
+    def allowed(card):
+        return not scoped or _in_read_scope(state, lesson, unit, card)
+
+    again = [c for c in state.again if c in cards and allowed(cards[c])]
+    due = [c for c in state.due_cards() if c not in again and allowed(cards[c])]
     cap = state.new_cap_left()
 
     def new_cards(where=None):
         rows, extra = [], 0
         for c in sorted(cards.values(), key=lambda c: (sess._home(c)["no"], c["kind"] == "skel", c["unit"], c["order"])):
-            if where and not where(c):
+            if not allowed(c) or where and not where(c):
                 continue
             if not state.eligible_new(c):
                 continue
@@ -2005,7 +2105,8 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
         return rows
 
     def read_cards(where=None):
-        return [c["id"] for c in cards.values() if state.is_open(c) and c["id"] in state.events and (not where or where(c))]
+        return [c["id"] for c in cards.values()
+                if allowed(c) and c["id"] in state.events and state.is_open(c) and (not where or where(c))]
 
     def weighted(ids):
         pool = list(ids)
@@ -2028,9 +2129,13 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
     size = SET_SIZE
     pattern = None
     overflow = []
-    protected = {"again", "due", "new", "lead", "transfer", "pair"}
+    unit_transfers = {}
+    protected = {"again", "due", "new", "lead", "transfer", "pair", "unit_transfer"}
     if mode == "unit":
-        fresh = new_cards(lambda c: c["lesson"] == lesson and c["unit"] == unit)
+        def current(cid):
+            return (cards[cid]["lesson"], cards[cid]["unit"]) == (lesson, unit)
+
+        fresh = new_cards(lambda c: current(c["id"]))
         # 핵심을 푼 뒤에는 고정 문항 뒤에 밀린 변형 문항도 한 장 먼저 연습함.
         # 이미 복습할 생성기가 있으면 기존 순서와 생성기 상한을 유지함.
         cores = [cid for cid in fresh if cards[cid]["core"]]
@@ -2041,12 +2146,33 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
             if candidate is not None:
                 fresh.remove(candidate)
                 fresh.insert(len(cores), candidate)
-        others = [c for c in read_cards(lambda c: (c["lesson"], c["unit"]) != (lesson, unit)) if c not in due and c not in again]
+        others = [c for c in read_cards() if c not in due and c not in again]
         rng.shuffle(others)
         others, done = _split_done(state, others)
-        pools = [("again", again), ("new", fresh[:UNIT_NEW]), ("due", due[:UNIT_REVIEW]), ("other", others)]
-        # 묶음이 SET_MIN 보다 작을 때만 씀. 오늘 마친 문항은 맨 뒤에 둠
-        overflow = [("new", fresh[UNIT_NEW:]), ("due", due[UNIT_REVIEW:]), ("done", done)]
+        carry = [cid for cid in again if not current(cid)]
+        past_due = [cid for cid in due if not current(cid) and cid in state.events and cards[cid]["kind"] != "gen"]
+        other_gens = [cid for cid in others if cards[cid]["kind"] == "gen"]
+        other_fixed = [cid for cid in others if cards[cid]["kind"] != "gen"]
+        skip = set(again + due) | state.completed_today
+        current_again = [cid for cid in again if cid not in carry]
+        due = [cid for cid in due if cid not in past_due]
+        extra = cap - sum(not cards[cid]["core"] for cid in fresh[:UNIT_NEW])
+        past_fixed = [cid for cid in other_fixed if not current(cid)]
+        reserved = {cards[cid]["family"] for cid in current_again + fresh[:UNIT_NEW] + due[:UNIT_REVIEW]}
+        unit_transfers = _unit_transfers(state, carry + past_due + past_fixed, skip, extra, reserved_families=reserved)
+        extra -= sum(not state.is_open(cards[cid]) for cid in unit_transfers.values())
+        extra_fresh = []
+        for cid in fresh[UNIT_NEW:]:
+            if not cards[cid]["core"]:
+                if extra <= 0:
+                    continue
+                extra -= 1
+            extra_fresh.append(cid)
+        pools = [("again", current_again), ("new", fresh[:UNIT_NEW]),
+                 ("unit_transfer", list(unit_transfers.values())), ("due", due[:UNIT_REVIEW]), ("other", other_gens)]
+        # 새 문항과 변형으로 짧은 묶음도 못 채우면 이미 본 고정 지문을 다시 씀.
+        overflow = [("new", extra_fresh), ("due", due[UNIT_REVIEW:]),
+                    ("carry", carry), ("due", past_due), ("other", other_fixed), ("done", done)]
         pattern = "NNR"
     elif mode in ("review", "sweep"):
         low = sorted([c for c in read_cards() if c not in due and c not in again and c not in state.completed_today
@@ -2083,7 +2209,7 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
             mates = [i["key"] for i in target[0]["items"] if i["state"] == target[1]["state"] and i["key"] != card]
         transfer = []
         if cards[card].get("mock"):
-            candidates = mixed_mock.practice_candidates(cards[card]["item"], cards, [card])
+            candidates = mixed_mock.practice_candidates(cards[card]["item"], cards, [card], session=sess)
             if candidates:
                 saved = cards[card].get("related_practice")
                 transfer = [saved if any(c["id"] == saved for c in candidates) else candidates[0]["id"]]
@@ -2096,6 +2222,8 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
     if trace is not None:
         # 2026-11-17 #278 부터 unit·lesson·mixed 는 오늘 마친 문항을 후보에서 빼고 모자랄 때만 채우므로 rules-v6
         policy = "rules-v6" if mode in ("unit", "lesson", "mixed") else "rules-v2"
+        if scoped:
+            policy = "rules-v10"
         if mode == "note" and any(name == "transfer" and ids for name, ids in pools):
             policy = "rules-v3" if cards[card].get("mock") else "rules-v2"
         trace.update(policy=policy, retry_policy=RETRY_POLICY,
@@ -2109,6 +2237,9 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
                      selection_probability=None)
     chosen = _choose(sess, state, pools, size, rng)
     if len(chosen) < SET_MIN and overflow:
+        used = {cid for cid, pool in chosen if pool == "unit_transfer"}
+        overflow = [(name, [cid for cid in ids if used.isdisjoint(sess.unit_transfers.get(cid, []))])
+                    if name in ("carry", "due", "other", "done") else (name, ids) for name, ids in overflow]
         chosen = _choose(sess, state, overflow, SET_MIN, rng, taken=chosen)
     pairs = {}
     if mode in ("review", "sweep"):
@@ -2126,6 +2257,30 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
     if mode in ("review", "sweep"):
         keep.update(cid for cid, pool in chosen if pool in ("again", "due"))
     chosen = _gen_trim(sess, chosen, keep=keep, minimum=1 if mode == "unit" else 0)
+    if mode == "mixed" and scoped:
+        # 다시 보기에서 고른 단원과 예정 복습을 담은 뒤, 다른 단원 문항 자리에 변형을 씀.
+        selected_cards = [cards[cid] for cid, _ in chosen]
+        prior = {c["id"] for c in selected_cards if (c["lesson"], c["unit"]) != (lesson, unit)}
+        sources = [cid for cid in again + due if cid in prior and cid in state.events]
+        sources.extend(cid for cid, pool in chosen if cid in prior and pool == "rest")
+        skip = set(again + due) | state.completed_today
+        extra = cap - sum(not state.is_open(c) for c in selected_cards)
+        unit_transfers = _unit_transfers(state, sources, skip, extra, selected=(cid for cid, _ in chosen))
+        targets = set(unit_transfers.values())
+        previous_size = len(chosen)
+        chosen = [(unit_transfers[cid], "unit_transfer") if cid in unit_transfers else (cid, pool)
+                  for cid, pool in chosen if cid not in targets]
+        if unit_transfers:
+            available = [(name, [cid for cid in ids if cid not in unit_transfers and state.is_open(cards[cid])])
+                         for name, ids in pools]
+            if len(chosen) < previous_size:
+                # 변형이 새 문항에도 들어 있었다면 한 번만 출제하고 열린 카드로 빈자리를 채움.
+                chosen = _choose(sess, state, available, previous_size, rng, taken=chosen)
+            chosen = _fix_blanks(sess, state, chosen, available, protected)
+        if trace is not None and unit_transfers:
+            linked = list(unit_transfers.values())
+            trace["candidate_pools"].append({"name": "unit_transfer", "ids": linked, "overflow": False})
+            trace["candidate_ids"] = list(dict.fromkeys(trace["candidate_ids"] + linked))
     if trace is not None:
         if mode == "note" and not cards[card].get("mock") and any(pool == "transfer" for _, pool in chosen):
             trace["policy"] = "rules-v4" if any(cards[cid]["kind"] == "gen"
@@ -2133,6 +2288,10 @@ def build_set(sess, state, mode, rng, lesson=None, unit=None, card=None, trace=N
                                                if pool == "transfer") else "rules-v5"
         if trace["policy"] == "rules-v5":
             trace["variant_catalog_revision"] = collection.digest(sess.review_variants)
+        actual_transfers = {source: target for source, target in unit_transfers.items()
+                            if (target, "unit_transfer") in chosen}
+        if actual_transfers:
+            trace.update(unit_transfers=actual_transfers, variant_catalog_revision=collection.digest(sess.unit_transfers))
         trace["selected_pools"] = dict(chosen)
         trace["selected_sources"] = {cid: "learner_choice" if mode == "note" and cid == card else "rules"
                                      for cid, _ in chosen}
@@ -2179,13 +2338,19 @@ class PracticeSet(object):
         self.card, self.draft = None, {}
         self.fill = None  # 오늘 마친 문항을 빼거나 채운 수 {"done", "skipped"}. start_set 이 정함
 
-    def fingerprint(self, previous_refs=False, skeletons=None):
-        """묶음 전체를 대조함. 출처 정정은 등록한 이전 ref로만 다시 계산함. skeletons 를 주면 세션 뼈대 대신 그 값을 넣음."""
+    def fingerprint(self, previous_refs=False, skeletons=None, previous_wording=False, previous_skeleton_wording=None):
+        """묶음 전체를 대조함. 등록한 이전 출처·문구나 뼈대 목록은 예전 묶음을 복원할 때만 씀.
+        카드 문구와 뼈대 문구는 따로 바뀌므로 이전 문구도 따로 고름. previous_skeleton_wording 을 주지 않으면 previous_wording 을 따름."""
         def generator(value):
             if not isinstance(value, gen.GenSpec):
                 raise TypeError(type(value).__name__)
             sources = []
             for path in (value.path, os.path.join(self.sess.root, "items", "common", "gens.py")):
+                lesson = os.path.basename(os.path.dirname(path))
+                old = self.sess.items.get(lesson, {}).get("resume_wording", {}).get("generator_source", {})
+                if previous_wording and os.path.basename(path) in old:
+                    sources.append(old[os.path.basename(path)])
+                    continue
                 try:
                     with open(path, "rb") as stream:
                         sources.append(hashlib.sha256(stream.read()).hexdigest())
@@ -2194,20 +2359,43 @@ class PracticeSet(object):
             return {"id": value.id, "meta": value.meta, "doc": value.doc, "sources": sources}
 
         skeletons = self.sess.skeletons if skeletons is None else skeletons
-        content = {"cards": [self.sess.cards[c] for c in self.stats], "terms": self.sess.terms,
+        cards = [_statement_revision_card(self.sess.cards[c], self.sess.items) for c in self.stats]
+        content = {"cards": cards, "terms": self.sess.terms,
                    "skeletons": {sid: skel.card_skeleton(value) for sid, value in skeletons.items()}}
+        if previous_wording:
+            cards = []
+            for card in content["cards"]:
+                old = self.sess.items.get(card["lesson"], {}).get("resume_wording", {})
+                earlier = old.get("cards", {}).get(card["id"], card)
+                order = old.get("order", {}).get(card["id"], earlier["order"])
+                cards.append(dict(earlier, order=order))
+            content["cards"] = cards
+        if previous_wording if previous_skeleton_wording is None else previous_skeleton_wording:
+            for group in self.sess.patterns:
+                old = self.sess.items.get(group, {}).get("resume_wording", {}).get("skeletons", {})
+                for sid in content["skeletons"].keys() & old.keys():
+                    content["skeletons"][sid] = skel.card_skeleton(old[sid])
         if previous_refs:
             cards, replaced = [], False
             for card in content["cards"]:
                 fixes = self.sess.items.get(card.get("lesson"), {}).get("meta", {}).get("resume_source_refs", {})
                 fix = fixes.get(card["id"]) if isinstance(fixes, dict) else None
                 if fix is not None:
-                    if (not isinstance(fix, dict) or card["kind"] not in ("blank", "choice")
+                    if (not isinstance(fix, dict) or card["kind"] not in ("blank", "choice", "gen")
                             or any(not isinstance(fix.get(key), list) or not all(isinstance(ref, str) for ref in fix[key])
                                    for key in ("previous", "current"))
-                            or card.get("ref") != fix["current"] or card["item"].get("ref") != fix["current"]):
+                            or card.get("ref") != fix["current"]):
                         return None
-                    card = dict(card, ref=fix["previous"], item=dict(card["item"], ref=fix["previous"]))
+                    if card["kind"] == "gen":
+                        spec = copy.copy(card["gen"])
+                        if spec.meta.get("ref") != fix["current"]:
+                            return None
+                        spec.meta = dict(spec.meta, ref=fix["previous"])
+                        card = dict(card, ref=fix["previous"], gen=spec)
+                    else:
+                        if card["item"].get("ref") != fix["current"]:
+                            return None
+                        card = dict(card, ref=fix["previous"], item=dict(card["item"], ref=fix["previous"]))
                     replaced = True
                 cards.append(card)
             if not replaced:
@@ -2240,10 +2428,11 @@ class PracticeSet(object):
             raise ValueError("문항이 바뀐 묶음")
         fingerprint = saved["fingerprint"]
         if fingerprint not in (result.fingerprint(), result.fingerprint(previous_refs=True)):
-            candidates = [*sess.previous_skeletons(saved.get("skeleton_ids")), sess.legacy_skeletons()]
-            if not any(fingerprint in (result.fingerprint(skeletons=previous),
-                                       result.fingerprint(previous_refs=True, skeletons=previous))
-                       for previous in candidates if previous is not None):
+            candidates = [sess.skeletons, *sess.previous_skeletons(saved.get("skeleton_ids")), sess.legacy_skeletons()]
+            if not any(fingerprint == result.fingerprint(previous_refs=refs, skeletons=previous, previous_wording=wording,
+                                                         previous_skeleton_wording=skeleton_wording)
+                       for previous in candidates if previous is not None
+                       for wording in (False, True) for skeleton_wording in (False, True) for refs in (False, True)):
                 raise ValueError("문항이 바뀐 묶음")
         result.before_due = {k: datetime.date.fromisoformat(d) if d else None for k, d in saved["before_due"].items()}
         result.sure_before = set(saved["sure_before"])
@@ -2308,22 +2497,45 @@ class PracticeSet(object):
                      if other["kind"] == "skel" and other["part"] == "slot" and other["pattern"] == card["pattern"]
                      and other["variant"] == card["variant"] and (other["id"] == card["id"] or state.is_open(other))}
         try:
-            return skel.view(card, sess.skeletons[card["pattern"]], entry["seed"], boxes, entry["again"])
+            skeleton = sess.skeletons[card["pattern"]]
+            item = skel.view(card, skeleton, entry["seed"], boxes, entry["again"])
+            if card["part"] == "slot" and item["skel"]["masked"] and any(
+                    previous["card"] != card["id"]
+                    and (previous.get("view") or {}).get("item", {}).get("stem") == item["stem"]
+                    for previous in self.queue[:self.pos]):
+                # 다른 주 자리의 앞 문항과 코드가 같으면 이번 주 자리만 가림.
+                item = skel.slot_view(card, skeleton, boxes, entry["again"],
+                                      masked=[], whole=item["skel"]["whole"])
+            return item
         except (bank.AiBankError, KeyError) as error:
             raise AiError("문항을 만들 수 없습니다: %s" % error)
 
     def _statement_choice(self, card, state, rng, again, seen=()):
-        """문장 카드의 고르기판. 참 문장이면 거짓 문장 셋과 pick right, 거짓이면 참 문장 셋과 pick wrong. 함께 낼 문장은 열린
+        """문장 카드의 객관식. 참 문장이면 거짓 문장 셋과 pick right, 거짓이면 참 문장 셋과 pick wrong. 함께 낼 문장은 열린
         것부터 상자가 낮은 순(다시 낼 때는 열린 것 가운데 아무거나), 모자라면 같은 차시 같은 tag 주제에서 빌림. 다시 낼 때는
         seen(이 묶음에서 이미 보인 보기 id 집합들)과 같은 조합을 피함."""
         sess, statement, topic = self.sess, card["stmt"], card["topic"]
         want = not bool(statement.get("ok"))
-        pool = [s for s in topic.get("statements", []) if bool(s.get("ok")) == want and s["id"] != statement["id"]]
+        scoped = self.mode in ("unit", "mixed") and self.lesson and self.unit
+
+        def allowed(other):
+            return not scoped or _in_read_scope(state, self.lesson, self.unit, other)
+
+        pool = [s for s in topic.get("statements", []) if bool(s.get("ok")) == want and s["id"] != statement["id"]
+                and (not scoped or s["id"] in sess.cards and allowed(sess.cards[s["id"]]))]
         if len(pool) < 3:
             for other in sess.cards.values():
                 if other["kind"] == "stmt" and other["lesson"] == card["lesson"] and other["topic"]["id"] != topic["id"] \
-                        and set(other["tags"]) & set(card["tags"]) and bool(other["stmt"].get("ok")) == want:
+                        and set(other["tags"]) & set(card["tags"]) and bool(other["stmt"].get("ok")) == want and allowed(other):
                     pool.append(other["stmt"])
+        if scoped and not pool:
+            # 아직 배우지 않은 문장을 보기로 빌리지 않고 이 문장만 확인함.
+            options = [{"id": statement["id"] + suffix, "text": text, "ok": ok, "why": statement.get("why", "")}
+                       for suffix, text, ok in (("-true", "맞습니다", not want), ("-false", "틀렸습니다", want))]
+            rng.shuffle(options)
+            stem = "다음 문장이 맞는지 고르세요.\n\n" + statement["text"]
+            return {"kind": "choice", "stem": _with_statement_context(stem, topic, [statement]),
+                    "options": options, "pick": "right", "multi": False, "explain": statement.get("why", "")}
         rows = list(pool)
         rng.shuffle(rows)
         opened = [s for s in rows if s["id"] in sess.cards and state.is_open(sess.cards[s["id"]])]
@@ -2334,10 +2546,12 @@ class PracticeSet(object):
         if again and seen:
             mates = next((list(combo) for combo in itertools.combinations(opened + closed, 3)
                           if {statement["id"]} | {s["id"] for s in combo} not in seen), mates)
-        options = [{"id": s["id"], "text": s["text"], "ok": bool(s.get("ok")), "why": s.get("why", "")} for s in [statement] + mates]
+        selected = [statement] + mates
+        options = [{"id": s["id"], "text": s["text"], "ok": bool(s.get("ok")), "why": s.get("why", "")} for s in selected]
         rng.shuffle(options)
-        return {"kind": "choice", "stem": "%s에 대한 설명으로 **%s** 것을 고르세요." % (topic.get("title", ""), "옳은" if statement.get("ok") else "옳지 않은"),
-                "options": options, "pick": "right" if statement.get("ok") else "wrong", "multi": False,
+        pick = "right" if statement.get("ok") else "wrong"
+        return {"kind": "choice", "stem": statement_choice_stem(topic, pick, selected),
+                "options": options, "pick": pick, "multi": False,
                 "explain": statement.get("why", "")}
 
     def current(self, *, measure_input=False):
@@ -2358,6 +2572,8 @@ class PracticeSet(object):
             chips.append(self.sess.lesson_label(lesson))
         elif card["lesson"] in self.sess.patterns:
             chips.append(card.get("name") or self.sess.place(card["lesson"])["label"])
+        if self.mode in ("unit", "mixed") and self.lesson and self.unit and (card["lesson"], card["unit"]) != (self.lesson, self.unit):
+            chips.append("다른 단원 복습")
         if card["kind"] == "skel":
             chips.append(skel.PART_CHIP[card["part"]])
         else:

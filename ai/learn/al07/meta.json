@@ -63,6 +63,11 @@
    "what": "U-Net 건너뛰기 연결과 pix2pix 판별기 입력",
    "url": "https://arxiv.org/abs/1611.07004",
    "checked": "2026-11-23"
+  },
+  {
+   "what": "a7c · GAN 과제 셀 8~9. 합성곱 필터와 배치 정규화의 계수·편향에 서로 다른 초기값 지정",
+   "url": "https://colab.research.google.com/drive/1LZR0dARalNwcltrBkelqIgaY6cn4dkfj#scrollTo=Li9fefqpZKQq",
+   "checked": "2026-11-29"
   }
  ],
  "units": {

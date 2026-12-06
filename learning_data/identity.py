@@ -188,7 +188,14 @@ class Identity:
         settings = self.settings()
         if not settings.get("team"):
             raise CollectionError("스터디원에게만 제공하는 통계입니다.")
-        result = request(self.base, "/v1/team/summary?days=" + str(days), token=settings["token"], method="GET", error_detail=True)
+        try:
+            # 15일·30일 통계는 서버 계산이 5초를 넘기는 때가 있어 기본 대기 시간보다 길게 기다림
+            result = request(self.base, "/v1/team/summary?days=" + str(days), token=settings["token"], method="GET",
+                             timeout=20, error_detail=True)
+        except CollectionError as failure:
+            if failure.code != "network":
+                raise
+            raise CollectionError("수집 서버에서 통계를 받지 못했습니다. 잠시 뒤 [새로고침]을 눌러 주세요.", code="network") from None
         try:
             if result["days"] != days:
                 raise ValueError()

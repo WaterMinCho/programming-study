@@ -1,0 +1,128 @@
+{
+ "format": 1,
+ "id": "S113",
+ "title": "점수를 통과한 SSD 검출 묶기",
+ "ref": [
+  "응용 13차시 노트북 03 [12]",
+  "응용 13차시 노트북 03 [14]",
+  "응용 13차시 노트북 03 [16]"
+ ],
+ "tags": [
+  "SSD 결과 필터"
+ ],
+ "prio": 3,
+ "variants": {
+  "표준형": {
+   "situation": "한 사진의 상자, 클래스 번호, 점수가 같은 길이의 리스트에 검출 순서대로 들어 있습니다. 기준보다 높은 점수만 골라 (상자, 클래스 번호, 점수) 튜플의 리스트로 돌려줍니다. 점수가 같아도 원래 순서를 유지합니다.",
+   "lines": [
+    "def select_detections(boxes, labels, scores, cutoff):",
+    "    kept = []",
+    "    for i, score in enumerate(scores):",
+    "        if score > cutoff:",
+    "            kept.append((boxes[i], labels[i], score))",
+    "    return kept"
+   ]
+  }
+ },
+ "slots": [
+  {
+   "id": "apc-k016",
+   "line": 3,
+   "token": "score > cutoff",
+   "answer": [
+    "score > cutoff",
+    "cutoff < score",
+    "scores[i] > cutoff",
+    "cutoff < scores[i]"
+   ],
+   "line_answer": [
+    "if score > cutoff:",
+    "if cutoff < score:",
+    "if scores[i] > cutoff:",
+    "if cutoff < scores[i]:"
+   ],
+   "mode": "code",
+   "hint": "if와 콜론 사이에 들어갈 비교식",
+   "explain": "점수가 기준과 같으면 건너뜁니다. 점수가 기준보다 클 때만 아래 줄을 실행합니다.",
+   "step": "a18m/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1301"
+   ],
+   "core": true,
+   "level": 2,
+   "ref": [
+    "응용 13차시 노트북 03 [12]",
+    "응용 13차시 노트북 03 [14]",
+    "응용 13차시 노트북 03 [16]"
+   ]
+  },
+  {
+   "id": "apc-k017",
+   "line": 4,
+   "token": "(boxes[i], labels[i], score)",
+   "answer": [
+    "(boxes[i], labels[i], score)",
+    "(boxes[i], labels[i], scores[i])"
+   ],
+   "line_answer": [
+    "kept.append((boxes[i], labels[i], score))",
+    "kept.append((boxes[i], labels[i], scores[i]))"
+   ],
+   "mode": "code",
+   "hint": "append에 전달할 튜플 하나",
+   "explain": "i는 이번 점수의 원래 위치입니다. 같은 i에서 좌표와 라벨을 가져와 현재 점수와 한 튜플로 묶습니다.",
+   "step": "a18m/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1302"
+   ],
+   "core": true,
+   "level": 2,
+   "ref": [
+    "응용 13차시 노트북 03 [12]",
+    "응용 13차시 노트북 03 [14]",
+    "응용 13차시 노트북 03 [16]"
+   ]
+  }
+ ],
+ "orders": [],
+ "picks": [
+  {
+   "id": "apc-p013",
+   "line": 1,
+   "stem": "함수는 통과한 검출을 kept.append(...)로 모으고 마지막에 kept를 반환합니다. 통과한 검출이 없을 때도 빈 리스트를 반환하려면 kept를 어떤 줄로 초기화해야 하나요?",
+   "wrong": [
+    {
+     "text": "kept = [None]",
+     "aim": "빈 목록과 빈 항목",
+     "why": "통과한 검출이 없어도 None 한 개가 결과에 남습니다."
+    },
+    {
+     "text": "kept = ()",
+     "aim": "튜플과 리스트",
+     "why": "빈 튜플에는 append 메서드가 없습니다."
+    },
+    {
+     "text": "kept = None",
+     "aim": "초깃값과 반환 형식",
+     "why": "검출이 없을 때 None이 반환되고, 있을 때는 append를 호출할 수 없습니다."
+    }
+   ],
+   "explain": "빈 리스트로 시작하면 통과할 때마다 한 건씩 추가할 수 있습니다. 아무것도 추가하지 않은 경우에는 그대로 빈 리스트를 반환합니다.",
+   "step": "a18m/4",
+   "variant": "표준형",
+   "facts": [
+    "FA18-1301"
+   ],
+   "core": true,
+   "level": 1,
+   "ref": [
+    "응용 13차시 노트북 03 [12]",
+    "응용 13차시 노트북 03 [14]",
+    "응용 13차시 노트북 03 [16]"
+   ]
+  }
+ ],
+ "changes": []
+}

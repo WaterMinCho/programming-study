@@ -1,0 +1,161 @@
+{
+ "format": 1,
+ "id": "al13",
+ "lesson": "a13",
+ "title": "응용 13차시 SSD로 물체를 찾고 의료 영상 분류 결과 해석하기",
+ "defines": [],
+ "needs": [
+  "al12"
+ ],
+ "sections": {
+  "a13a": "여러 크기의 특징 맵에 기본 상자 놓기",
+  "a13b": "기본 상자를 정답과 짝짓고 두 손실 구분하기",
+  "a13c": "검출 점수로 거른 뒤 같은 인덱스 읽기",
+  "a13d": "의료 영상을 전처리하고 환자별로 나누기",
+  "a13e": "훈련 분할의 클래스 수로 손실 가중치 구하기",
+  "a13f": "의료 영상의 분류 오류와 강조 영역 해석하기"
+ },
+ "outputs": [],
+ "credits": [],
+ "sources": [
+  {
+   "what": "a13d · 망막 사진 분할 연습. dataset 아래 이미지 481개와 repository 아래 124개를 파일 내용으로 대조했습니다. 두 경로에 같은 사진이 있고, 파일 대조만으로 환자를 구별할 수 없습니다.",
+   "url": "https://drive.google.com/drive/folders/10PrrJrvtw4nfKDbp40T3qb_3QxFKdTiR",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13a · SSD 교안 3~7쪽의 다중 특징 맵과 기본 상자, 8쪽의 맵별 개수를 세는 방식, 9쪽의 클래스 점수와 보정값 네 개",
+   "url": "https://drive.google.com/file/d/1kc03E-AeTT7XIQGJRZd8V5peHbYly_0r/view#page=3",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13a · 보강 01 Single Shot MultiBox Detector 3~6쪽, 해상도가 다른 맵과 위치별 기본 상자에서 두 종류의 예측을 내는 구조",
+   "url": "https://drive.google.com/file/d/1dSXkQaXDZTndpVXQPqMrIabqnBVLK2Wt/view#page=3",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13b · SSD 교안 20~21쪽, 가장 높은 IoU의 상자를 먼저 연결한 뒤 기준 이상인 상자를 추가하는 예",
+   "url": "https://drive.google.com/file/d/1kc03E-AeTT7XIQGJRZd8V5peHbYly_0r/view#page=20",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13b · SSD 교안 13~18쪽, 양성의 위치 보정과 Smooth L1, 분류 손실과 배경 후보 선택",
+   "url": "https://drive.google.com/file/d/1kc03E-AeTT7XIQGJRZd8V5peHbYly_0r/view#page=13",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13b · 보강 03 Default Box Matching 5~7쪽, 우선 매칭과 임계값 매칭. 7쪽 코드의 추가 조건은 엄격한 초과이며 본문 예제의 이상 조건은 SSD 교안 20~21쪽을 따름",
+   "url": "https://drive.google.com/file/d/1oEFCEiUBhdHNG3l-6yAURG3JqEZC7FPL/view#page=5",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13b · 보강 02 SSD Loss Function 3~7쪽, 위치 보정값과 Smooth L1, 분류에서 어려운 배경 고르기",
+   "url": "https://drive.google.com/file/d/1Hr5VkxV871YNHY-VE7xkDYs7CnuPVsNS/view#page=3",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13a·a13c · 실습 03 SSD 셀 2~4 모델·평가 모드·클래스 이름, 7~8 RGB 입력과 배치 차원, 12 같은 마스크로 세 필드 선택, 14 표시, 16 한 예측에서 임계값 비교 (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/15v8z9zWwl1JUn7sN7K5q3X5XWv5mav89",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13c · 탐지 보충 셀 39~40, YOLO 추론에서 점수 기준을 바꾸는 연습. SSD 결과 필드와 비교 연산은 실습 03 셀 12·16에서 확인 (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1WaBz5arbboKogQGQfstAC9rrvyxX_WjX",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13d · 의료영상분석 교안 5~8쪽 DICOM과 JPEG 흉부 영상, 14쪽 훈련·검증·테스트의 용도",
+   "url": "https://drive.google.com/file/d/1qjwSG238DWbQkzoLtNWs8J3AtXDfeFZ_/view#page=5",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13d · 의료 기초 셀 3 DICOM 구조 설명, 7 회색 3채널·ImageNet 정규화와 훈련·평가 변환, 8~9 이미지 읽기와 훈련·테스트용 변환, 11~12 ResNet18 마지막 분류층 교체와 두 클래스 점수로 손실을 구해 가중치를 갱신하는 과정 (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1TOIsZs-C0b8UsExZBLugav0af7dr8yFc",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13d · 의료 고급 셀 7 윈도 함수의 빈 영상과 안내 반환, 8 CT 표시 범위 설명, 15~16 JPEG 경로와 변환, 17 영상 인덱스 무작위 분할과 검증용 변환 (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1E6Z5TYhJg42JHG-eya06cXW0OBlXsrba",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13e · 의료 고급 셀 16 데이터셋 생성 시 라벨 집계와 역빈도 공식, 17 분할 뒤에도 분할 전 가중치 선택, 19 가중 교차 엔트로피 사용, 21 수업의 계산 순서 설명 (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1E6Z5TYhJg42JHG-eya06cXW0OBlXsrba",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13f · 의료영상분석 교안 12~13쪽 혼동 행렬과 Grad-CAM, 14~17쪽 검증·테스트와 ROC·정밀도·재현율",
+   "url": "https://drive.google.com/file/d/1qjwSG238DWbQkzoLtNWs8J3AtXDfeFZ_/view#page=12",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13f · 의료 기초 셀 13~14 정확도·혼동 행렬·보고서, 15 모델 구조 표시, 16 Grad-CAM (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1TOIsZs-C0b8UsExZBLugav0af7dr8yFc",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13f · 의료 고급 셀 22 정답과 양성 점수로 ROC·PR 곡선 계산, 23 예측 클래스를 대상으로 Grad-CAM 시각화 (노트북의 맨 첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1E6Z5TYhJg42JHG-eya06cXW0OBlXsrba",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13d · 컴퓨터비전 응용 3주차 요약본 53쪽 중 의료 영상은 15쪽 하단~20쪽 상단. 15~18쪽 X선, 18~20쪽 DICOM 구조를 보충하며 20쪽에서 강화학습이 시작됨",
+   "url": "https://drive.google.com/file/d/1l1p7ZgHW97PeObcocN1BmNITXUf-Cvzn/view#page=15",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13a·a13b · SSD 원논문 2.1~2.2절, 기본 상자·다중 특징 맵·매칭·손실",
+   "url": "https://arxiv.org/pdf/1512.02325",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13b·a13c · Torchvision SSD의 예측 필드와 좌표 순서, 분류와 위치 손실",
+   "url": "https://docs.pytorch.org/vision/stable/_modules/torchvision/models/detection/ssd.html",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13d · scikit-learn 그룹 분할, 같은 대상에서 얻은 여러 표본을 한 분할에 두는 평가 방법",
+   "url": "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13e · scikit-learn compute_class_weight 문서의 balanced 공식, 훈련 라벨 빈도로 가중치를 구하는 예제의 계산 근거",
+   "url": "https://scikit-learn.org/stable/modules/generated/sklearn.utils.class_weight.compute_class_weight.html",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a13f · Grad-CAM 원논문, 대상 클래스의 기울기로 분류에 기여한 대략적인 위치 표시",
+   "url": "https://arxiv.org/abs/1610.02391",
+   "checked": "2026-11-29"
+  }
+ ],
+ "units": {
+  "a13a": {
+   "minutes": 7,
+   "kind": "concept"
+  },
+  "a13b": {
+   "minutes": 7,
+   "kind": "concept",
+   "key_figure": "assets/a13b-1.png"
+  },
+  "a13c": {
+   "minutes": 7,
+   "kind": "concept",
+   "key_figure": "assets/a13c-1.png"
+  },
+  "a13d": {
+   "minutes": 7,
+   "kind": "concept"
+  },
+  "a13e": {
+   "minutes": 7,
+   "kind": "concept",
+   "key_figure": "assets/a13e-1.png"
+  },
+  "a13f": {
+   "minutes": 7,
+   "kind": "concept"
+  }
+ }
+}

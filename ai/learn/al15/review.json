@@ -1,0 +1,34 @@
+{
+ "format": 1,
+ "writer": "설명 편집",
+ "resolver": "계산 재풀이",
+ "reviewer": "독립 내용 검토",
+ "files": {
+  "assets/a15a-1.gif": "9d44652ea028dff08dbc95d1191cc69a10903b1c595f68911905a035508727fb",
+  "assets/a15b-21.png": "3ca14b43e4374b19693103b7ccb74cbfa3a18d490f053428efef3785cba3a028",
+  "assets/a15b-22.png": "1e8dbf6a0bd7a99b98b8adf964cd9a2dd03ce6ee646096dc7dfb61112d650297",
+  "assets/a15b-23.png": "3f174ac966ea831f6045c5dd36c05a4119165fe5ba565dda71b41374dfd52af4",
+  "assets/a15d-1.gif": "5965e19a6a76fbea3f5db599bac6106df27cf19d194073ec29201506c6473f3b",
+  "assets/a15d-31.png": "921c5f61a78722eec5f13a0d5ce6060a09070a6ece3d5ecbadd5fdca812a10f5",
+  "assets/a15d-32.png": "27e853f2deb5320c317b811f738db3f077390b16185599b28723aad04fe55060",
+  "assets/a15d-33.png": "919af6363f741f1e61808f91f05758814b374b84dfe0e2761ee8fda2c984afe6",
+  "assets/a15e-1.png": "1926f728b762ebe8fdd8e955ee9c44c135fbf9c7bb69085cf356f8967375fa47",
+  "assets/a15e-31.png": "ecbdad9b3338082072d663a2bc611b4f78000c93e440baa3b7ecc074cf4218eb",
+  "assets/a15e-32.png": "aafb3eeb0a3ecca0adc9df0ae4ca2d69310a5d67e5ec3fae7df9e9067eb80472",
+  "assets/a15e-33.png": "074e614e8b46faa0af253763753d173dfdc29bfe226be0c3924316e24dab66f1",
+  "meta.json": "69fb292e4c77cd69f080ad3d89217994ed6daded26e13c6013844301f23520ac",
+  "page.md": "5512aa66ca4ab3301e7f7cc501f0ace53eae385a34c95209891ce5780653bc12"
+ },
+ "findings": [
+  "세 수준 블록 3개의 물음 9개를 노트 없이 풀어 9/9 맞음. 이후 심화 착각 문장과 물음의 코드 위치 표현을 고쳤고 입력값·정답은 유지함.",
+  "그림 12장을 열어 칸 번호·이동 경로·Q값·gather 값이 본문과 al15.py와 같은지 확인함. 경로선이 글자를 가리던 GIF, 화살표 출발점, 라벨 위치, 답 모양을 보이던 심화 그림을 다시 그림.",
+  "실습 01 셀 2의 무작위 여섯 스텝과 셀 5의 Q-learning 저장 출력을 대조함. 성공률 0은 같은 지도와 규칙을 numpy로 다시 구현해 seed 42에서 목표 도달 0번을 확인했고, 본문에는 Q 표가 0일 때 argmax 동점 규칙만 설명함.",
+  "교안 3쪽 AlphaGo 설명과 27쪽 비율 자르기 문구는 정정 기록에 남기고 본문에는 원논문 기준의 설명만 씀. Stitch는 이 세션에 브라우저 도구가 없어 요청하지 못함.",
+  "그림 1의 경로 선을 칸 오른쪽 아래로 옮겨 다시 그렸고, 옛 그림과 장마다 대조해 장 수·시간·글자가 같음을 확인함",
+  "정책 경사·기준값·어드밴티지·done·DQN 손실·PPO-Clip 을 잇는 문장과 그림 a15b-22 의 설명 글을 고침. 바뀐 단계 글과 세 수준 v1 수준 15 를 다시 확인함.",
+  "12월 2일 갱신한 실습의 셀 위치와 예제 계산을 확인함.",
+  "얼음판 8장과 Q값 갱신 3장의 재생 시간, 실습 01 셀 2의 여섯 이동, 세 수준 물음 9개의 수치와 모양을 대조함. 밝고 어두운 학습 화면의 두 창 크기에서 그림 12개의 위치를 확인함.",
+  "그림을 공통 팔레트의 색으로 다시 생성함.",
+  "환경이 정한 종료와 외부 시간 제한에서 TD 목표를 계산하는 조건을 대조함."
+ ]
+}

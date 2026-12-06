@@ -263,6 +263,8 @@ print(run_dir)
 
 `model_name`에는 소문자·숫자·하이픈으로 만든 모델 이름을 넣으세요. `predictions.csv`와 `score.json`은 프로젝트의 `.local/validation-results/2026-11-25/small-lstm-2026-11-25-v1/`처럼 기기 날짜별로 저장됩니다. 같은 날짜에 같은 모델을 다시 돌리면 다음 번호가 붙습니다. 이 결과 폴더는 Git에서 제외하며, 입력 자료는 저장소 밖에 둡니다. 기존에 쓰던 저장소 밖 경로를 계속 쓰려면 `output_root`를 지정하세요.
 
+한 과정의 풀이만 학습한 모델은 `course="intro"`처럼 과정을 함께 넘기세요. 검증 구간과 학습 구간에서 그 과정 행만 남긴 뒤 채점하므로, 그 과정의 `event_id`만 넘깁니다. 결과와 `score.json`에는 `course`가 남고 출력 첫 줄에 과정 이름이 나옵니다.
+
 합성 자료로 호출을 확인한 뒤, 실제 모델을 비교할 때는 모두 같은 공통 자료의 `validation`을 사용하세요. 최종 평가 구간은 모델 설정을 정한 뒤 사용합니다.
 
 <a id="예측-파일-채점"></a>
@@ -275,7 +277,7 @@ print(run_dir)
 python -m learning_server.score --dataset ../learning-demo-f8 --track ai --predictions ../preds/lstm-validation.csv
 ```
 
-`--split`을 적지 않으면 검증 구간을 채점합니다. 평가 구간은 설정을 모두 정한 뒤 `--split test`로 한 번만 채점합니다. `--out ../preds/lstm-score.json`을 붙이면 같은 결과를 JSON 파일로도 저장합니다. 저장소 밖의 새 파일만 받고 이미 있는 파일은 덮어쓰지 않습니다.
+`--split`을 적지 않으면 검증 구간을 채점합니다. `--course intro`를 붙이면 그 과정의 풀이만 채점합니다. 기준선 다섯 개는 그 과정의 학습 구간 행으로 다시 계산하지만, `past-concept-ratio-v1`은 전체 과정으로 저장한 기준선에서 그 과정 행만 고른 값이고 처음 보는 문제는 전체 과정의 번호표로 정합니다. 평가 구간은 설정을 모두 정한 뒤 `--split test`로 한 번만 채점합니다. `--out ../preds/lstm-score.json`을 붙이면 같은 결과를 JSON 파일로도 저장합니다. 저장소 밖의 새 파일만 받고 이미 있는 파일은 덮어쓰지 않습니다.
 
 채점할 구간의 `event_id`가 예측 파일에 빠졌거나, 구간에 없는 `event_id`가 들어 있거나, 같은 `event_id`가 두 번 나오면 채점하지 않습니다. 확률이 0 이상 1 이하가 아니거나 한 파일에 `model_version`이 둘 이상이어도 채점하지 않습니다.
 

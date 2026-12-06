@@ -192,41 +192,41 @@ class CareerGuiTest(unittest.TestCase):
 
     def test_roadmap_sources_and_related_videos_open_selected_targets(self):
         source, video, magazine = Mock(), Mock(), Mock()
-        role = self.catalog.role("backend")
-        expected = [row for row in self.catalog.sources if row["id"] in role["source_ids"]]
-        mixed_role = dict(role, source_ids=role["source_ids"] + self.catalog.role("frontend")["source_ids"])
-        catalog = replace(self.catalog, roles=tuple(mixed_role if row["id"] == "backend" else row
-                                                   for row in self.catalog.roles))
-        page = self.show(CareerRoadmapPage, catalog=catalog, on_source=source, on_video=video, on_magazine=magazine)
-        page.select_role("frontend")
+        page = self.show(CareerRoadmapPage, catalog=self.catalog, on_source=source, on_video=video, on_magazine=magazine)
+        page.select_role("robot_control")
         self.settle(page)
         source.assert_not_called()
         self.assertTrue(page.sources_section.isHidden())
         self.assertEqual(page.sources_layout.count(), 0)
-        self.assertEqual(page.source_box.findChildren(QPushButton), [])
-        page.select_role("backend")
-        self.settle(page)
-        self.assertTrue(page.sources_section.isVisible())
-        self.assertTrue(page.source_box.isHidden())
-        guikit.click(page.sources_button)
-        links = page.source_box.findChildren(QPushButton)
-        self.assertEqual(len(links), len(expected))
-        for link, row in zip(links, expected):
-            self.assertEqual(link.toolTip(), row["url"])
-            guikit.click(link)
-            source.assert_called_with(row["url"])
-        page.select_role("frontend")
+        for role_id in ("backend", "platform_infrastructure", "frontend"):
+            page.select_role(role_id)
+            self.settle(page)
+            self.assertTrue(page.sources_section.isVisible())
+            page.sources_button.setChecked(True)
+            links = page.source_box.findChildren(QPushButton)
+            self.assertEqual(len(links), 1)
+            expected_url = next(row["url"] for row in self.catalog.sources if row["id"] == "S1")
+            self.assertEqual(links[0].toolTip(), expected_url)
+            guikit.click(links[0])
+            source.assert_called_with(expected_url)
+        page.select_role("robot_control")
         self.settle(page)
         self.assertTrue(page.sources_section.isHidden())
-        self.assertEqual(page.sources_layout.count(), 0)
         self.assertEqual(page.source_box.findChildren(QPushButton), [])
+        page.select_role("frontend")
+        self.settle(page)
         buttons = {button.text(): button for button in page.findChildren(QPushButton)}
-        for label, key in (("로봇 개발자의 업무", "H89Az-iZZrc"), ("로봇 개발 프로젝트 준비", "HCx2ICUe0eA")):
-            guikit.click(buttons[label])
-            video.assert_called_with(key)
+        self.assertTrue(buttons["로봇 개발자의 업무"].isHidden())
         guikit.click(buttons["매거진 열기"])
         magazine.assert_called_once()
         self.assertEqual(page.selected_role_id, "frontend")
+        page.select_role("robot_vision")
+        self.settle(page)
+        for label, key in (("로봇 개발자의 업무", "H89Az-iZZrc"), ("로봇 개발 프로젝트 준비", "HCx2ICUe0eA")):
+            guikit.click(buttons[label])
+            video.assert_called_with(key)
+        guikit.click(buttons["OpenCV로 이미지 읽기"])
+        video.assert_called_with("OkBfpY0dXCY")
 
     def test_external_video_work_only_follows_explicit_play_and_stop(self):
         play, stop, source = Mock(), Mock(), Mock()
@@ -654,7 +654,8 @@ class CareerGuiTest(unittest.TestCase):
 
     def test_existing_image_viewer_and_missing_image_preserve_role(self):
         page = self.show(CareerRoadmapPage)
-        self.assertEqual(page.image_button.text(), "학습 로드맵 크게 보기")
+        page.select_role("robot_control")
+        self.assertEqual(page.image_button.text(), "전체 지도 보기")
         repository = page.repository
         with tempfile.TemporaryDirectory() as directory:
             page.repository = Path(directory)

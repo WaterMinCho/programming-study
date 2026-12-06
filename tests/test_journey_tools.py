@@ -932,7 +932,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual({"STUDY_LEAN_CI": "1"}, jobs["bank"]["steps"][-1]["env"])
         self.assertEqual(9, len(jobs["bank"]["steps"]))
         parts = jobs["gui_parts"]
-        self.assertEqual({"group": ["1", "2"]}, parts["strategy"]["matrix"])
+        self.assertEqual({"group": ["1", "2", "3"]}, parts["strategy"]["matrix"])
         self.assertEqual("false", parts["strategy"]["fail-fast"])
         gui = parts["steps"][-1]
         self.assertEqual("python tools/check_gui.py --group ${{ matrix.group }}", gui["run"])
@@ -954,6 +954,22 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual("3.13", setup["with"]["python-version"])
         self.assertEqual("needs.scope.outputs.gui == 'true'", parts["if"])
         self.assertEqual([], check_style.check(text, path=".github/workflows/ci.yml"))
+
+    def test_gui_check_group_option_picks_one_of_three_ci_groups(self):
+        from tools import check_gui
+        self.assertEqual(3, check_gui.CI_GROUPS)
+        fake = ([["a"], ["b"], ["c"]], [1, 2, 3])
+        for argv, parts, expected in ((["--plan", "--group", "3"], 3, [["c"]]), (["--plan"], 2, fake[0])):
+            with self.subTest(argv=argv):
+                out = io.StringIO()
+                with mock.patch.object(sys, "argv", ["check_gui.py"] + argv), \
+                        mock.patch.object(check_gui, "groups", return_value=fake) as groups, contextlib.redirect_stdout(out):
+                    self.assertEqual(0, check_gui.main())
+                groups.assert_called_once_with(parts)
+                self.assertEqual(expected, json.loads(out.getvalue())["groups"])
+        with open(os.path.join(ROOT, "tools", "check_gui.py"), encoding="utf-8") as handle:
+            script = handle.read()
+        self.assertIn("target = min(range(parts), key=lambda index: loads[index])", script)
 
     def test_gui_check_scale_option_enlarges_the_virtual_screen(self):
         from tools import check_gui

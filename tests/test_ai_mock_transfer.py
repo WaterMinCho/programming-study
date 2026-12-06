@@ -33,6 +33,16 @@ class MockTransferTest(Base):
         sess.overview()
         return sess, result
 
+    def test_legacy_numpy_copy_question_retries_shared_tensor_memory(self):
+        with listing_legacy("m3"):
+            sess = self.session()
+            exam = sess.start_mock("m3", seed=7)
+            result = exam.submit()
+            state = sess._state()
+            self.assertEqual("i01-c07", result["related_by_question"]["m3-01"])
+            ids = service.build_set(sess, state, "note", random.Random(7), card="m3-01")
+            self.assertEqual(["m3-01", "i01-c07"], ids[:2])
+
     def test_new_exam_links_all_32_wrong_answers_within_each_course(self):
         self.check_wrong_links('m5')
 

@@ -7,6 +7,7 @@ from PyQt6.QtGui import QPainter, QPen, QPixmap, QTextLayout, QTextOption
 from PyQt6.QtWidgets import QBoxLayout, QComboBox, QDialog, QGridLayout, QMenu, QSizePolicy, QWidget
 
 from career.catalog import COURSE_LABELS, RELATION_LABELS, load_catalog
+from career.practice import PRACTICES
 from gui import kit, theme
 from gui.career_learning_path import CareerLearningPath
 from gui.career_map_viewer import RoadmapImageDialog
@@ -14,6 +15,16 @@ from gui.career_scene import RoleScene
 from gui.career_role_gallery import RoleGallery
 from gui.dialog_layout import DialogLayout
 from gui.disclosure import DisclosureButton
+
+
+ROBOT_ROLES = frozenset(("robot_control", "robot_navigation", "robot_vision", "field_integration",
+                         "robot_policy", "robot_backend"))
+ROLE_VIDEOS = (
+    ("로봇 개발자의 업무", "H89Az-iZZrc", ROBOT_ROLES),
+    ("로봇 개발 프로젝트 준비", "HCx2ICUe0eA", ROBOT_ROLES),
+    ("OpenCV로 이미지 읽기", "OkBfpY0dXCY", {"robot_vision"}),
+    ("로봇 파운데이션 모델", "YUN-ajOxS_o", {"robot_policy"}),
+)
 
 
 class OrganisationGuide(QDialog):
@@ -456,6 +467,27 @@ class CareerRoadmapPage(ReadingPage):
         self.detail_tabs.buttons[1].setAccessibleDescription(self.detail_tabs.buttons[1].toolTip())
         details.addWidget(self.detail_tabs)
         details.addSpacing(theme.GAP["description_content"])
+        self.practice_section = QWidget()
+        practice_outer = kit.box(self.practice_section, margins=(0, 0, 0, theme.GAP["description_content"]))
+        practice_card, practice_layout = kit.card(pad=16, spacing=0)
+        practice_outer.addWidget(practice_card)
+        self.practice_toggle = DisclosureButton("직무 체험 펼치기")
+        practice_layout.addWidget(self.practice_toggle)
+        self.practice_box = QWidget()
+        practice_layout.addWidget(self.practice_box)
+        practice = kit.box(self.practice_box, margins=(0, theme.GAP["detail"], 0, 0),
+                           spacing=theme.GAP["detail"])
+        self.practice_task = kit.para("")
+        self.practice_check = kit.para("", "body", "secondary")
+        self.follow_up = kit.para("", "body", "secondary")
+        practice.addWidget(self.practice_task)
+        practice.addWidget(kit.heading(kit.para("확인할 결과", "label", bold=True), self.practice_check))
+        self.follow_up_box = kit.heading(kit.para("이어서 해 볼 일", "label", bold=True), self.follow_up)
+        practice.addWidget(self.follow_up_box)
+        self.practice_toggle.toggled.connect(self.practice_box.setVisible)
+        self.practice_toggle.toggled.connect(lambda opened: self.practice_toggle.setText(
+            "직무 체험 접기" if opened else "직무 체험 펼치기"))
+        details.addWidget(self.practice_section)
         self.work_panel, self.path_panel = QWidget(), QWidget()
         self.work_panel.setProperty("reading_anchor", True)
         details.addWidget(self.work_panel)
@@ -464,7 +496,7 @@ class CareerRoadmapPage(ReadingPage):
         work = kit.box(self.work_panel)
         path = kit.box(self.path_panel)
         self.detail_tabs.picked.connect(self.show_detail_tab)
-        self.image_button = kit.button("학습 로드맵 크게 보기", "primary")
+        self.image_button = kit.button("전체 지도 보기")
         self.image_button.setToolTip("새 창에서 로드맵 그림을 확대하고 드래그로 이동할 수 있습니다.")
         self.image_button.setAccessibleDescription(self.image_button.toolTip())
         self.image_button.clicked.connect(self.open_image)
@@ -500,7 +532,8 @@ class CareerRoadmapPage(ReadingPage):
         team_box.addWidget(self.work_flow)
         learn_title = kit.para("학습 순서와 수업 포함 여부", "headline", bold=True)
         learn_title.setProperty("reading_anchor", True)
-        path.addWidget(RoleHeading(learn_title, self.image_button))
+        self.path_heading = RoleHeading(learn_title, self.image_button)
+        path.addWidget(self.path_heading)
         path.addWidget(self.image_notice)
         path.addSpacing(theme.GAP["detail"])
         self.relation = kit.para("", "caption", "secondary")
@@ -529,20 +562,28 @@ class CareerRoadmapPage(ReadingPage):
         source_panel_box.addWidget(self.source_box)
         self.source_box.hide()
         self.sources_button.toggled.connect(self._toggle_sources)
+        self.video_links = []
+        self.media_section = QWidget()
+        media = kit.box(self.media_section, margins=(0, theme.GAP["group"], 0, 0))
+        work.addWidget(self.media_section)
+        self.has_magazine = on_magazine is not None
         if on_video or on_magazine:
-            work.addSpacing(theme.GAP["group"])
             video_panel, video_box = kit.card(pad=24, spacing=theme.GAP["paragraph"])
-            work.addWidget(video_panel)
-            videos_title = kit.para("관련 영상", "headline", bold=True)
+            media.addWidget(video_panel)
+            videos_title = kit.para("더 읽고 보기", "headline", bold=True)
             videos_title.setProperty("reading_anchor", True)
             video_box.addWidget(videos_title)
             links = []
             if on_video:
-                for label, video_id in (("로봇 개발자의 업무", "H89Az-iZZrc"), ("로봇 개발 프로젝트 준비", "HCx2ICUe0eA")):
+                available = {video.video_id for video in self.catalog.videos}
+                for label, video_id, roles in ROLE_VIDEOS:
+                    if video_id not in available:
+                        continue
                     link = kit.button(label)
                     link.setToolTip("매거진에서 관련 영상의 표지를 찾습니다. 표지를 누르면 재생 창을 엽니다.")
                     link.setAccessibleDescription(link.toolTip())
                     link.clicked.connect(lambda checked=False, key=video_id: on_video(key))
+                    self.video_links.append((roles, link))
                     links.append(link)
             if on_magazine:
                 magazine = kit.button("매거진 열기", "text")
@@ -630,6 +671,7 @@ class CareerRoadmapPage(ReadingPage):
         self._reset_reading()
         self._detail_index = index
         self.detail_tabs.set_current(index)
+        self.practice_toggle.setChecked(index == 0)
         self.work_panel.setVisible(index == 0)
         self.path_panel.setVisible(index == 1)
         self.scroll.verticalScrollBar().setValue(0)
@@ -730,6 +772,16 @@ class CareerRoadmapPage(ReadingPage):
         self.notice.hide()
         if role is None:
             return
+        practice = PRACTICES.get(role["id"])
+        self.practice_section.setVisible(practice is not None)
+        self.practice_toggle.setChecked(self._detail_index == 0)
+        self.practice_task.setText(practice.task if practice else "")
+        self.practice_check.setText(practice.check if practice else "")
+        self.follow_up.setText(practice.follow_up if practice else "")
+        self.follow_up_box.setVisible(bool(self.follow_up.text()))
+        for roles, button in self.video_links:
+            button.setVisible(role["id"] in roles)
+        self.media_section.setVisible(self.has_magazine or any(role["id"] in roles for roles, _ in self.video_links))
         self.role_title.setText(role["title"])
         self.role_heading.refont()
         self.gallery.set_selected(self._catalog_role_id)
@@ -752,7 +804,23 @@ class CareerRoadmapPage(ReadingPage):
         ))
         link = role["goal_links"][0] if role["goal_links"] else None
         goal = self.catalog.goal(link["goal_id"]) if link else None
-        self.relation.setText(f"{RELATION_LABELS[link['relation']]} · {goal['title']}" if goal else "연결한 기존 로드맵이 없습니다.")
+        if goal:
+            shared = link["relation"] != "primary"
+            self.image_button.setText("공통 기술 참고 그림" if shared else "전체 지도 보기")
+            self.image_button.setToolTip(f"{goal['title']} 전체 지도를 새 창에서 확대합니다.")
+            self.image_button.setAccessibleDescription(self.image_button.toolTip())
+            explanation = ("아래에는 이 직무와 겹치는 단계만 담았습니다." if shared
+                           else "아래에는 이 직무에서 준비할 단계를 담았습니다.")
+            caption = f"{RELATION_LABELS[link['relation']]} · {goal['title']}"
+            if self.catalog.roadmap_updated:
+                caption += f" · 지도 갱신 {self.catalog.roadmap_updated}"
+            self.relation.setText(f"{caption}\n{explanation}")
+        else:
+            self.image_button.setText("전체 지도 보기")
+            self.image_button.setToolTip("연결한 지도가 없습니다.")
+            self.image_button.setAccessibleDescription(self.image_button.toolTip())
+            self.relation.setText("연결한 기존 로드맵이 없습니다.")
+        self.path_heading.refont()
         self.learning_path = CareerLearningPath(role["roadmap_nodes"], role["outputs"])
         self.learning_box.addWidget(self.learning_path)
         clear_layout(self.course_scope_layout)

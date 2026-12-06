@@ -147,9 +147,33 @@ def load_version(root, spec, fingerprint):
         _check_items(items)
         if fingerprint_of(old, items) != fingerprint:
             raise ValueError("보존한 문항이 제출 당시 문항과 맞지 않습니다")
+        # 응시 당시의 자료를 확인한 뒤 지문과 해설에만 해당 버전의 번역을 적용함.
+        wording = json.loads(saved.get(f"wording/{fingerprint}.json", "{}"))
+        for item in items:
+            if item["id"] not in wording:
+                continue
+            translations = wording[item["id"]]
+            for key in ("stem", "explain", "topic", "concept"):
+                if item.get(key) in translations:
+                    item[key] = translations[item[key]]
+            for option in item.get("options", []):
+                for key in ("aim", "why"):
+                    if option.get(key) in translations:
+                        option[key] = translations[option[key]]
     except (OSError, ValueError, KeyError, TypeError, AttributeError, webbank.BankError) as error:
         raise MockError("보존한 예전 버전 문항을 읽을 수 없습니다. %s" % error) from error
     return old, {item["id"]: item for item in items}
+
+
+def resumable_version(root, spec, fingerprint):
+    """지문을 다듬기 전에 시작한 시험은 지정한 보존본으로 이어 풂."""
+    try:
+        meta = study.read_json(os.path.join(bank.mock_dir(spec["id"], root), "meta.json"))
+    except (OSError, ValueError) as error:
+        raise MockError("모의고사 안내 파일을 읽을 수 없습니다.") from error
+    if fingerprint in (meta.get("resume_wording") or []):
+        return load_version(root, spec, fingerprint)
+    return None
 
 
 def submissions(log, mid):
@@ -195,9 +219,12 @@ class MockExam:
             submitted = {int(row.get("try") or 1): row for row in done}
             active = latest is not None and int(latest.get("try") or 1) not in submitted
             changed = latest is not None and latest.get("fingerprint") != self.fingerprint
-            if changed and not repeat and not active:
-                # 제출한 시도는 그 시도의 버전 보존본으로 결과·해설을 엶. 보존본이 없으면 아래에서 예전처럼 멈춤
-                kept = load_version(session.root, self.spec, latest.get("fingerprint"))
+            if changed:
+                kept = resumable_version(session.root, self.spec, latest.get("fingerprint")) if active else None
+                if not active and not repeat:
+                    kept = load_version(session.root, self.spec, latest.get("fingerprint"))
+                if repeat and kept is not None:
+                    raise MockError("풀고 있는 모의고사를 먼저 제출하세요.")
                 if kept is not None:
                     self.spec, self.items = kept
                     self.fingerprint = latest["fingerprint"]
@@ -506,7 +533,7 @@ class MockExam:
             if results[cid] in ('pass', 'ungraded'):
                 continue
             item = self.items[cid]
-            choices = mixed_mock.practice_candidates(item, cards, out)
+            choices = mixed_mock.practice_candidates(item, cards, out, session=self.sess)
             if choices:
                 out.append(choices[0]['id'])
                 if links is not None:

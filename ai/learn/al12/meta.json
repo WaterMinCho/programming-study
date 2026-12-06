@@ -1,0 +1,151 @@
+{
+ "format": 1,
+ "id": "al12",
+ "lesson": "a12",
+ "title": "응용 12차시 YOLO 검출 결과를 읽고 학습 자료 준비하기",
+ "defines": [],
+ "needs": [
+  "al11"
+ ],
+ "sections": {
+  "a12a": "후보 영역을 만드는 검출과 한 번에 예측하는 검출",
+  "a12b": "사진마다 돌아온 YOLO 결과 읽기",
+  "a12c": "두 모서리를 YOLO 라벨 한 줄로 바꾸기",
+  "a12d": "이미지와 라벨을 짝지어 나누기",
+  "a12e": "클래스 번호표를 맞추고 훈련과 평가 나누기",
+  "a12f": "YOLOv8에서 기록된 손실 구분하기"
+ },
+ "outputs": [],
+ "credits": [],
+ "sources": [
+  {
+   "what": "a12a · 객체검출 교안 15·37쪽의 YOLOv5 기준 상자와 YOLOv8 앵커 프리 방식 비교, 32~33쪽의 YOLOv10 학습 시 두 할당 방식과 추론 시 중복 처리",
+   "url": "https://drive.google.com/file/d/1yObS0lD0SS52CxDBFdtfI6_CrTXQfwp9/view#page=15",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "a12a·b · 실습 01 셀 2에서 YOLOv8 검출 모델을 선택하고 셀 11에서 기본 설정으로 추론한 뒤 셀 15에서 conf만 바꿔 결과를 비교함 (첫 셀은 0번)",
+   "url": "https://colab.research.google.com/drive/1mkUGQJetnIMwKIpEXItRVZBaufsI4R2s",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "실습 02 셀 5 · 버스 사진 검출용 YOLOv8s 가중치",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=ZshjdU4LMeiH",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 8 · 점수 기준 0.25로 사진 검출",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=UucvZIMKM5ZX",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 17 · XML 상자의 중심·너비·높이를 구하고 사진 크기로 나누는 함수",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=rBynW1P8XHmZ",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 19 · PNG·JPG 사진과 이름이 같은 XML 파일 찾기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=pI2WeU8Iad1T",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 20 · 사진 크기를 읽어 좌표를 변환하고 라벨이 있는 쌍만 모으기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=ILM-f5LIcfwi",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 21 · 자료를 섞어 학습·검증·테스트로 나누기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=R_q1NXnyc1Qx",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 22 · 각 분할의 사진을 복사하고 TXT 라벨 저장하기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=Z8Chi-IxdKio",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 23 · data.yaml에 분할 경로와 클래스 이름 쓰기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=Y95ftWVxeAX4",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 25 · YOLOv8n으로 안전모 검출 학습하기. 저장된 출력에서 세 손실 열 확인",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=h0md0JMJhJSr",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 27 · 학습 가중치와 클래스 이름 확인",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=c--_OHbtmC65",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "실습 02 셀 29 · 검증 결과를 확인하고 CSV에서 위치 손실과 클래스 손실 그리기",
+   "url": "https://colab.research.google.com/drive/1HtYSHC_1d_vsBIvWeG_UTBt-e5KSVfbV#scrollTo=gleaUsPVvlk7",
+   "checked": "2026-12-02"
+  },
+  {
+   "what": "보충 실습 3_1의 사진 표시와 TXT 라벨 읽기(0부터 센 셀 7~9, 12)",
+   "url": "https://colab.research.google.com/drive/1WaBz5arbboKogQGQfstAC9rrvyxX_WjX",
+   "checked": "2026-11-27"
+  },
+  {
+   "what": "과제의 검출 문제와 손실 참조",
+   "url": "https://colab.research.google.com/drive/17MJid6UR5HqE-NV-rZlC2o60zjWZRxoz",
+   "checked": "2026-11-26"
+  },
+  {
+   "what": "YOLOv8 모델과 사전학습 가중치",
+   "url": "https://docs.ultralytics.com/models/yolov8/",
+   "checked": "2026-11-26"
+  },
+  {
+   "what": "사진별 Results와 boxes, conf와 iou의 용도, agnostic_nms가 꺼진 기본 설정에서 같은 클래스끼리 후보를 비교하는 동작",
+   "url": "https://docs.ultralytics.com/modes/predict/",
+   "checked": "2026-11-29"
+  },
+  {
+   "what": "검출용 데이터 설정과 라벨 형식",
+   "url": "https://docs.ultralytics.com/datasets/detect/",
+   "checked": "2026-11-26"
+  },
+  {
+   "what": "검출 손실 구현",
+   "url": "https://docs.ultralytics.com/reference/utils/loss/",
+   "checked": "2026-11-26"
+  },
+  {
+   "what": "객체 검출 후처리에서 점수·IoU·클래스 통합 여부를 NMS에 전달하는 공식 구현",
+   "url": "https://docs.ultralytics.com/reference/models/yolo/detect/predict/#ultralytics.models.yolo.detect.predict.DetectionPredictor.postprocess",
+   "checked": "2026-11-29"
+  }
+ ],
+ "units": {
+  "a12a": {
+   "minutes": 7,
+   "kind": "concept"
+  },
+  "a12b": {
+   "minutes": 7,
+   "kind": "concept",
+   "key_figure": "assets/a12b-1.png"
+  },
+  "a12c": {
+   "minutes": 7,
+   "kind": "concept",
+   "key_figure": "assets/a12c-1.png"
+  },
+  "a12d": {
+   "minutes": 7,
+   "kind": "concept",
+   "key_figure": "assets/a12d-1.png"
+  },
+  "a12e": {
+   "minutes": 7,
+   "kind": "concept"
+  },
+  "a12f": {
+   "minutes": 7,
+   "kind": "concept"
+  }
+ }
+}

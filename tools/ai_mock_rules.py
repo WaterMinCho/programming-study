@@ -6,6 +6,7 @@ import fractions
 import re
 import unicodedata
 
+from aiprep import mixed_mock
 
 LESSON_COUNTS = {
     "m1": (1, 2, 2, 4, 2, 2, 2, 3, 2, 4, 3, 3, 0, 0, 0, 0, 0),
@@ -22,8 +23,61 @@ LESSON_SCORES = {
     "i17": (59, 6, 1, 1, 0),
     "a01": (44, 8, 2, 3, 3), "a02": (41, 6, 1, 2, 1), "a03": (57, 7, 2, 3, 1), "a04": (44, 7, 1, 1, 0),
     "a05": (36, 5, 2, 3, 1), "a06": (39, 6, 1, 2, 0), "a07": (44, 7, 1, 2, 0), "a08": (39, 6, 1, 2, 0),
-    "a09": (36, 6, 1, 2, 0),
+    "a09": (36, 6, 1, 2, 0), "a10": (36, 6, 2, 3, 0), "a11": (30, 6, 2, 2, 2), "a12": (24, 6, 2, 2, 0),
+    "a13": (24, 6, 2, 2, 0), "a14": (24, 6, 2, 2, 0), "a15": (28, 7, 2, 2, 0),
 }
+# 출제할 때 정한 차시별 문항 수와 공개한 회차의 기존 배분을 보관함.
+# 차시 추가나 배점 변경 뒤에도 등록한 배분을 그대로 씀.
+PINNED_BLUEPRINTS = {
+    "all52-v1": {
+        "i01": 1, "i02": 2, "i03": 2, "i04": 3, "i05": 3, "i06": 2, "i07": 2, "i08": 3, "i09": 2,
+        "i10": 2, "i11": 3, "i12": 3, "i13": 2, "i14": 2, "i15": 1, "i16": 2, "i17": 1,
+        "a01": 4, "a02": 2, "a03": 3, "a04": 1, "a05": 2, "a06": 1, "a07": 1, "a08": 1, "a09": 1,
+    },
+    "all54-v1": {
+        "i01": 2, "i02": 2, "i03": 2, "i04": 3, "i05": 3, "i06": 2, "i07": 2, "i08": 3, "i09": 2,
+        "i10": 3, "i11": 3, "i12": 3, "i13": 2, "i14": 2, "i15": 1, "i16": 2, "i17": 1, "a01": 3,
+        "a02": 1, "a03": 3, "a04": 1, "a05": 2, "a06": 1, "a07": 1, "a08": 1, "a09": 1, "a10": 2,
+    },
+    "all33-v1": {
+        "i01": 1, "i02": 1, "i03": 1, "i04": 1, "i05": 1, "i06": 1, "i07": 1, "i08": 1, "i09": 1,
+        "i10": 1, "i11": 3, "i12": 1, "i13": 1, "i14": 1, "i15": 1, "i16": 1, "i17": 1, "a01": 1,
+        "a02": 1, "a03": 3, "a04": 1, "a05": 3, "a06": 1, "a07": 1, "a08": 1, "a09": 1, "a10": 1,
+    },
+    "all42-v1": {
+        "i01": 1, "i02": 1, "i03": 1, "i04": 1, "i05": 1, "i06": 2, "i07": 1, "i08": 2, "i09": 2,
+        "i10": 2, "i11": 2, "i12": 2, "i13": 1, "i14": 1, "i15": 1, "i16": 2, "i17": 1, "a01": 1,
+        "a02": 2, "a03": 3, "a04": 2, "a05": 2, "a06": 1, "a07": 2, "a08": 2, "a09": 1, "a10": 2,
+    },
+}
+PINNED_BLUEPRINTS["all35-v1"] = {**PINNED_BLUEPRINTS["all33-v1"], "a11": 2}
+PINNED_BLUEPRINTS["all44-applied11-v1"] = {**PINNED_BLUEPRINTS["all42-v1"], "a11": 2}
+PINNED_BLUEPRINTS['all56-applied12-v1'] = {**PINNED_BLUEPRINTS['all52-v1'], 'a10': 1, 'a11': 1, 'a12': 2}
+PINNED_BLUEPRINTS['all57-applied12-v1'] = {**PINNED_BLUEPRINTS['all54-v1'], 'a11': 1, 'a12': 2}
+PINNED_BLUEPRINTS['all37-applied12-v1'] = {**PINNED_BLUEPRINTS['all35-v1'], 'a12': 2}
+PINNED_BLUEPRINTS['all46-applied12-v1'] = {**PINNED_BLUEPRINTS['all44-applied11-v1'], 'a12': 2}
+PINNED_BLUEPRINTS['all32-applied12-v1'] = {**{f'i{n:02d}': 1 for n in range(1, 18)}, **{f'a{n:02d}': 1 for n in range(1, 13)}, 'a10': 2, 'a11': 2, 'a12': 2}
+PINNED_BLUEPRINTS["all48-applied13-v1"] = {**PINNED_BLUEPRINTS["all46-applied12-v1"], "a13": 2}
+PINNED_BLUEPRINTS["all34-applied13-v1"] = {**PINNED_BLUEPRINTS["all32-applied12-v1"], "a13": 2}
+PINNED_BLUEPRINTS["all32-applied13-v1"] = {
+    **{f"i{n:02d}": 1 for n in range(1, 18)},
+    **{f"a{n:02d}": 1 for n in range(1, 14)}, "a12": 2, "a13": 2,
+}
+PINNED_BLUEPRINTS["all36-applied14-v1"] = {**PINNED_BLUEPRINTS["all34-applied13-v1"], "a14": 2}
+PINNED_BLUEPRINTS["all34-applied14-v1"] = {**PINNED_BLUEPRINTS["all32-applied13-v1"], "a14": 2}
+PINNED_BLUEPRINTS["all32-applied14-v1"] = {
+    **{f"i{n:02d}": 1 for n in range(1, 18)},
+    **{f"a{n:02d}": 1 for n in range(1, 15)}, "a14": 2,
+}
+PINNED_BLUEPRINTS["all36-applied15-v1"] = {**PINNED_BLUEPRINTS["all34-applied14-v1"], "a15": 2}
+PINNED_BLUEPRINTS["all34-applied15-v1"] = {**PINNED_BLUEPRINTS["all32-applied14-v1"], "a15": 2}
+PINNED_BLUEPRINTS["all33-applied15-v1"] = {
+    **{f"i{n:02d}": 1 for n in range(1, 18)},
+    **{f"a{n:02d}": 1 for n in range(1, 16)}, "a15": 2,
+}
+for revision, previous in mixed_mock.COURSEWORK_REVISIONS.items():
+    PINNED_BLUEPRINTS[revision] = PINNED_BLUEPRINTS[previous]
+
 LESSON_CAP = 4
 TOKEN = re.compile(r"\d+(?:\.\d+)?(?:e[+-]?\d+)?|[^\W\d]\w*", re.UNICODE)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s]*)\s*$")
