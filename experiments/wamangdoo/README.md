@@ -3,10 +3,10 @@
 - 담당 모델: Transformer
 - 담당 이슈: https://github.com/WaterMinCho/programming-study/issues/120
 - 이전 입력 확인 PR: https://github.com/WaterMinCho/programming-study/pull/189
-- 모델·학습 구현 PR: https://github.com/WaterMinCho/programming-study/pull/320 (머지 완료)
+- 모델·학습 구현 PR: https://github.com/WaterMinCho/programming-study/pull/320 (머지 완료), https://github.com/WaterMinCho/programming-study/pull/353 (머지 완료)
 - 개인 모델 저장소 주소: https://github.com/wamangdoo/learning-transformer
 - README 고정 주소: https://github.com/wamangdoo/learning-transformer/blob/f601a2541c141995a0f29ff23cbf6b6e51876d41/README.md
-- 현재 단계: 경량 Transformer(`model.py`), 학습 전 예측(`run.py`), 모델 단위 테스트(`test_model.py`), 합성 자료 기반 학습·검증 및 저장·불러오기(`train.py`) 구현 및 실행 확인 완료 (새 실행 저장·불러오기 분리, 실제 자료 학습·성능 비교·`learning_server.score` 채점은 미실행)
+- 현재 단계: 경량 Transformer(`model.py`), 학습 전 예측(`run.py`), 모델 단위 테스트(`test_model.py`), 학습·검증·저장·불러오기 및 공통 검증 채점기 연동(`train.py`) 구현 및 합성 자료 실행 확인 완료 (새 실행 저장·불러오기 분리, 실제 자료 오류 사례 분석 및 모델 개선은 다음 단계)
 
 ## 모델 구현, 예측 확인 및 학습·저장·불러오기 (`model.py` / `run.py` / `test_model.py` / `train.py`)
 
@@ -15,10 +15,11 @@
   - `model.py`: `SmallTransformer` 모델 본체 (과거 풀이 인코딩 + 이번 문제 결합 후 `logits` 반환)
   - `run.py`: 합성 자료(`learning-demo-f8`)에서 핵심 6개 입력을 골라 `set_seed(42)`와 `get_device()`(`cuda` / `mps` / `cpu`) 적용 후 배치 단위로 `.to(device)` 이동해 학습 전 예측 확률 출력
   - `test_model.py`: 일부/전원 빈 이력, 평가 모드 패딩 변경 불변성, 과거 풀이 순서(위치 정보) 반영 및 `train.py` 3개 함수 빈 입력(`rows=[]`) `ValueError` 방어 검증 (`unittest`)
-  - `train.py`: 합성 자료(`learning-demo-f8`)의 `train` / `validation` 구간으로 소량 과적합 확인(`evaluate_one_epoch` 재측정 포함), 학습·검증 루프(`BCEWithLogitsLoss`, `Adam`), CPU·평가 모드 저장·불러오기(`torch.save` / `torch.load`) 최대 오차 확인
+  - `train.py`: 합성 자료(`learning-demo-f8`, CLI `--dataset`/`--track`으로 전환 가능)의 `train` / `validation` 구간으로 소량 과적합 확인(`evaluate_one_epoch` 재측정 포함), 풀배치 기본값(`--batch-size 0`, 1 epoch = 1 step) 학습·검증 및 Early Stopping(`patience=20`), CPU·평가 모드 저장·불러오기(`torch.save` / `torch.load`) 최대 오차 확인, 공통 검증 채점기(`score_validation`) 호출 및 결과 자동 저장
 - **참고·사용한 공통 코드**
   - 공통 데이터 로딩 및 배치 생성: `learning_server.input_example` (`load`, `batch`)
-  - 비교 기준 입력 차원(`embed_num=16`, `hidden_num=16`) 및 핵심 입력 항목 기준: `experiments/michae18/model.py` (`SmallLSTM`) 및 [PR #352](https://github.com/WaterMinCho/programming-study/pull/352)의 `experiments/michae18/constants.py` (`Modelconfig`)
+  - 공통 검증 채점 및 결과 저장: `learning_server.score` (`score_validation`, `render`)
+  - 비교 기준 입력 차원(`embed_num=16`, `hidden_num=16`) 및 학습 설정 기준: `experiments/michae18/model.py` (`SmallLSTM`), `experiments/michae18/train.py`, [PR #352](https://github.com/WaterMinCho/programming-study/pull/352)의 `experiments/michae18/constants.py` (`Modelconfig`, `Trainconfig`)
 
 ### 2. 실행 조건 및 환경
 | 항목                         | 실제 사용한 값                                                                                                                                                                                |
@@ -28,9 +29,9 @@
 | 과목 / 분할 / 건수 / 이력 길이       | `python` / `train` 8건 (`run.py`, `train.py`), `validation` 2건 (`train.py`) / `length=32`                                                                                                |
 | 시드 / 장치 / 모드               | `set_seed(42)` (`random`/`numpy`/`torch`/`cuda`/`mps`), `get_device()`, 학습 `model.train()` / 검증·예측 `model.eval()` + `torch.no_grad()`                                                   |
 | 모델 설정 및 파라미터 수             | `embed_num=16`, `hidden_num=16`, `nhead=4`, `num_layers=2`, `dim_feedforward=32`, `max_len=128`, `dropout=0.1` / 총 `6,916`개 (`learning-demo-f8` 기준 `num_questions=3`, `num_concepts=3`) |
-| 학습 설정 (`train.py`)         | `nn.BCEWithLogitsLoss()`, `Adam` (1단계 과적합 확인 `lr=3e-3` 200 epoch / 2단계 학습·검증 `lr=1e-3` 20 epoch), `batch_size=4`                                                                        |
-| Python / PyTorch 버전        | 로컬: `Python 3.13.15` / `pytorch: 2.15.0+cu132`<br>Colab: `Python 3.13.16` / `torch.__version__: 2.14.1+cu130`                                                                           |
-| OS와 장비                     | 로컬: `Windows` / 학습·순전파 `GTX 1660 Ti` (`cuda`), 저장·불러오기 비교 `CPU`<br>Colab: `Linux` / `Tesla T4` (`cuda`)                                                                                 |
+| 학습 설정 (`train.py`)         | `nn.BCEWithLogitsLoss()`, `Adam` (1단계 과적합 확인 `lr=3e-3` 200 epoch / 2단계 학습·검증 `lr=1e-3`, `weight_decay=1e-3`, 최대 `500` epoch, Early Stopping `patience=20`), `batch_size=0` (풀배치, 1 epoch = 1 step, `michae18` 기준과 동일) |
+| Python / PyTorch 버전        | 로컬(최신 `train.py`): `Python 3.13.15` / `pytorch: 2.16.0.dev20261019+cu134`<br>이전 기록(`#320`/`#353`): 로컬 `2.15.0+cu132`, Colab `Python 3.13.16` / `2.14.1+cu130` |
+| OS와 장비                     | 로컬(최신 `train.py`): `Windows` / 학습·순전파 `NVIDIA GeForce RTX 3060 Ti` (`cuda`), 저장·불러오기 비교 `CPU`<br>이전 기록(`#320`/`#353`): 로컬 `GTX 1660 Ti` (`cuda`), Colab `Linux` / `Tesla T4` (`cuda`) |
 
 > `nn.TransformerEncoder`의 `enable_nested_tensor=False` 옵션은 PyTorch 버전에 따라 동작이나 패딩 오차 결과가 달라질 수 있어 실제 `torch.__version__` 출력값을 함께 기록했습니다.
 
@@ -97,39 +98,58 @@ OK
   - `[4]` 위치 정보(과거 풀이 순서) 변경 결과: 순서 A(`1번O -> 2번X`) `0.675672` vs 순서 B(`2번X -> 1번O`) `0.669025` (순서 반영 확인)
   - `[5~7]` `train_one_epoch`, `evaluate_one_epoch`, `predict_probabilities`에 `rows=[]` 전달 시 `ZeroDivisionError` 대신 `ValueError` 발생 확인
 
-#### 학습·검증 및 저장·불러오기 (`train.py`)
-> 아래 출력은 **로컬 환경 (`Windows` / `Python 3.13.15` / `pytorch: 2.15.0+cu132` / `GTX 1660 Ti (cuda)`, `[3]` 저장·불러오기 비교는 `CPU`)**에서 **합성 자료(`learning-demo-f8`, `train` 8건 / `validation` 2건)**로 실행한 결과입니다. (Colab 환경에서는 환경·메타데이터 호환만 확인했고, 아래 손실 수치는 로컬 실행 기준입니다.)
+#### 학습·검증, 저장·불러오기 및 공통 검증 채점 (`train.py`)
+> 아래 출력은 **로컬 환경 (`Windows` / `Python 3.13.15` / `pytorch: 2.16.0.dev20261019+cu134` / `NVIDIA GeForce RTX 3060 Ti (cuda)`, `[3]` 저장·불러오기 비교는 `CPU`)**에서 **합성 자료(`learning-demo-f8`, `python`, `train` 8건 / `validation` 2건)**로 실행한 결과입니다.
 
 ```powershell
 python -m experiments.wamangdoo.train
 ```
 ```text
 [1] 소량(8건) 과적합 확인: epoch 1 손실 1.024027 -> epoch 200 학습 손실 0.210206
-    학습 종료 후 평가 모드(eval) 손실: 0.191674
+    학습 종료 후 평가 모드(eval) 손실: 0.191674 (acc=0.8750)
 
-[2] 학습·검증 시작 (device=cuda, train=8건, validation=2건)
-  epoch  1 | train_loss: 1.074712 | val_loss: 0.799450
-  epoch  5 | train_loss: 0.782603 | val_loss: 0.693849
-  epoch 10 | train_loss: 0.713906 | val_loss: 0.728333
-  epoch 15 | train_loss: 0.704884 | val_loss: 0.765250
-  epoch 20 | train_loss: 0.678125 | val_loss: 0.779956
+[2] 학습·검증 시작 (track=python, device=cuda, full-batch (1 epoch = 1 step), train=8건, validation=2건, lr=0.001, weight_decay=0.001, dropout=0.1, patience=20)
+  early stopping at epoch 29 (best_epoch=9, best_val_loss=0.694010)
+  epoch   1 | train_loss: 1.044350 (acc=0.2500) | val_loss: 0.832043 (acc=0.5000)
+  epoch   9 | train_loss: 0.765433 (acc=0.5000) | val_loss: 0.694010 (acc=0.5000)
+  epoch  29 | train_loss: 0.696444 (acc=0.5000) | val_loss: 0.775701 (acc=0.5000)
 
 [3] 저장·불러오기 확인 (CPU, eval 모드)
-  저장 전 예측 확률: [0.697924, 0.698886]
-  불러온 뒤 예측 확률: [0.697924, 0.698886]
+  저장 전 예측 확률 (앞 2건 / 전체 2건): [0.48335, 0.483669]
+  불러온 뒤 예측 확률 (앞 2건 / 전체 2건): [0.48335, 0.483669]
   최대 절대 차이: 0.00000000 (기준 <= 0.000001)
+
+[4] 공통 검증 채점 결과
+python validation 구간: 2행, 오답 1행, 가명 2개, 끼운 변형 0행 (자료 버전 8, 묶음 b00f5cfd0a1b)
+합성 자료입니다. 실행 확인용이며 모델 비교 근거로 쓰지 않습니다.
+표의 값: 값 ± 행 독립 표준오차 / 가명 묶음 표준오차
+이름 | 로그 손실 | Brier | ROC-AUC | 정확도
+small-transformer-2026-12-04-v1 | 0.6940 ± 0.0330 / 0.0330 | 0.2504 ± 0.0165 / 0.0165 | 0.0000 ± 0.0000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+majority | - | 0.5000 ± 0.5000 / 0.5000 | - | 0.5000 ± 0.3536 / 0.5000
+overall-mean | 0.8370 ± 0.5493 / 0.5493 | 0.3125 ± 0.2500 / 0.2500 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+per-question | 0.8370 ± 0.5493 / 0.5493 | 0.3125 ± 0.2500 / 0.2500 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+per-concept | 0.8370 ± 0.5493 / 0.5493 | 0.3125 ± 0.2500 / 0.2500 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+per-participant | 0.8370 ± 0.5493 / 0.5493 | 0.3125 ± 0.2500 / 0.2500 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+past-concept-ratio-v1 | 0.7520 ± 0.3466 / 0.3466 | 0.2778 ± 0.1667 / 0.1667 | 0.5000 ± 0.5000 / 계산할 수 없음 | 0.5000 ± 0.3536 / 0.5000
+이 구간은 오답 1행, 가명 2개라 모델 비교 근거로 쓰기 어렵습니다.
+
+처음 보는 문제(학습 번호표에 없는 문제) 0개: 0행, 오답 0행, 가명 0개, 끼운 변형 0행
+처음 보는 문제 행이 없어 표를 내지 않습니다.
+검증 결과 저장: .local\validation-results\2026-12-04\small-transformer-2026-12-04-v1
 ```
 
 - **학습·검증 구현 선택 이유 및 에포크 루프 구조**:
-  - `train.py`의 `main()`은 두 개의 독립된 에포크 루프로 구성되어 있습니다. 1단계에서는 임시 모델(`check_model`)로 소량(최대 32건, 여기서는 8건)을 `lr=3e-3`으로 200 epoch 학습한 뒤 `evaluate_one_epoch`로 평가 모드 손실을 재측정해 학습 코드가 정상 수렴하는지 먼저 점검합니다. 그다음 2단계에서는 `set_seed(42)`로 난수를 다시 고정하고 완전히 새로운 `model`을 생성해 `lr=1e-3`으로 20 epoch 동안 매 바퀴 `train_one_epoch` → `evaluate_one_epoch`을 번갈아 실행합니다.
-  - `SmallTransformer`가 시그모이드 전 `logits`를 반환하므로 `nn.BCEWithLogitsLoss()`가 sigmoid와 손실 계산을 한 번에 처리해 줍니다. 그래서 실제 확률이 필요한 `predict_probabilities`에서만 시그모이드를 사용했습니다.
+  - `train.py`의 `main()`은 두 개의 독립된 에포크 루프로 구성되어 있습니다. 1단계에서는 임시 모델(`check_model`)로 소량(최대 32건, 여기서는 8건)을 `lr=3e-3`으로 200 epoch 학습한 뒤 `evaluate_one_epoch`로 평가 모드 손실을 재측정해 학습 코드가 정상 수렴하는지 먼저 점검합니다(`--skip-overfit-check`로 생략 가능). 그다음 2단계에서는 `set_seed(42)`로 난수를 다시 고정하고 완전히 새로운 `model`을 생성해 `michae18`님 `main` 기준과 동일한 풀배치(1 epoch = 1 step, `--batch-size 0`), `Adam(lr=1e-3, weight_decay=1e-3)`, 최대 `500` epoch, Early Stopping(`patience=20`)으로 학습·검증하고 최저 `val_loss` 시점의 가중치(`best_state`)를 복원합니다.
+  - 매 에포크마다 `input_example.batch()`를 반복 호출하지 않고 `prepare_tensors()`로 학습·검증 행을 1회만 텐서화해 재사용하도록 개선했습니다. 기존 `train_one_epoch`, `evaluate_one_epoch`, `predict_probabilities` 함수와 빈 입력(`rows=[]`) `ValueError` 방어는 `test_model.py` 호환을 위해 그대로 유지했습니다.
+  - `SmallTransformer`가 시그모이드 전 `logits`를 반환하므로 `nn.BCEWithLogitsLoss()`가 sigmoid와 손실 계산을 한 번에 처리해 줍니다. 그래서 실제 확률이 필요한 `predict_probabilities` 및 `[3]`/`[4]` 예측 단계에서만 시그모이드를 사용했습니다.
   - 이번 정답표(`targets`)는 모델 입력(`inputs`)에 절대 넣지 않고 손실 계산에만 사용했으며, 과거 이력용 `mask`를 `targets`에 곱하지 않았습니다.
-  - 학습(`train_one_epoch`) 때는 `model.train()`으로 가중치를 업데이트하고, 검증(`evaluate_one_epoch`) 때는 `model.eval()`과 `torch.no_grad()`를 써서 가중치가 바뀌지 않게 막았습니다. (빈 입력 방어 `if not rows: raise ValueError(...)` 포함)
-  - `save_model`은 `model.state_dict()`와 모델 복원에 필요한 `num_questions`, `num_concepts`를 함께 저장하며, 저장소에 `.pt` 파일이 남지 않도록 Git 저장소 밖(`..\temp_small_transformer.pt`)에 임시 저장해 불러오기 확인 후 삭제했습니다.
+  - `save_model`은 `model.state_dict()`와 모델 복원에 필요한 `num_questions`, `num_concepts`, `dropout`을 함께 저장하며, 저장소에 `.pt` 파일이 남지 않도록 Git 저장소 밖(`..\temp_small_transformer.pt`)에 임시 저장해 불러오기 확인 후 삭제했습니다.
+  - `[4]` 단계에서 복원된 최적 모델의 검증 예측 확률과 `val_event_ids`를 `learning_server.score.score_validation()`에 전달해 기준선 6종 표를 출력하고, Git에서 제외되는 `.local/validation-results/<날짜>/`에 `predictions.csv`와 `score.json`을 자동 저장합니다.
 - **출력 결과 해석 (관찰과 추정 구분)**:
-  - `[1]` 소량 8건 과적합 확인: 기존 `lr=1e-2` 50 epoch에서 평가 모드 손실을 재측정했을 때는 `0.354550`으로 덜 수렴한 상태였습니다. 학습률과 에포크를 `lr=3e-3` 200 epoch로 조정한 뒤 `evaluate_one_epoch`로 Dropout을 끈 평가 모드 손실을 다시 재자 **`0.191674`**까지 내려왔습니다. `learning-demo-f8`의 `python-train.jsonl` 8건 중 2번째·6번째 행은 입력이 완전히 같고 정답(`target`)만 반대(`1` vs `0`)여서, 그 한 쌍을 `0.5`로 예측할 때의 이론 하한(`0.693 × 2 / 8 ≈ 0.173`) 근처까지 정상 수렴함을 확인했습니다.
-  - `[2]` **관찰:** 20 epoch 동안 `train_loss`는 `1.074712 → 0.678125`로 감소했고, `val_loss`는 epoch 5(`0.693849`) 이후 `0.779956`으로 상승했습니다. **추정:** 마지막 `train_loss`(`0.678125`)는 모든 행을 `0.5`로 예측할 때의 손실(`ln 2 ≈ 0.693`)과 거의 같아서 아직 학습 자료 8건을 다 외웠다고 단정하기 어렵고, 검증 자료가 2건뿐인 소규모 합성 자료에서의 우연한 변동이나 초기 과적합 가능성으로 추정됩니다.
-  - `[3]` 같은 CPU·평가 모드(`model.eval()`)에서 저장 전 확률 `[0.697924, 0.698886]`과 불러온 뒤 확률 `[0.697924, 0.698886]`이 완전히 일치하여 **최대 절대 차이 `0.00000000` (`<= 0.000001`)**을 확인했습니다.
+  - `[1]` 소량 8건 과적합 확인: 기존 `lr=1e-2` 50 epoch에서 평가 모드 손실을 재측정했을 때는 `0.354550`으로 덜 수렴한 상태였습니다. 학습률과 에포크를 `lr=3e-3` 200 epoch로 조정한 뒤 `evaluate_one_epoch`로 Dropout을 끈 평가 모드 손실을 다시 재자 **`0.191674`**(`acc=0.8750`)까지 내려왔습니다. `learning-demo-f8`의 `python-train.jsonl` 8건 중 2번째·6번째 행은 입력이 완전히 같고 정답(`target`)만 반대(`1` vs `0`)여서, 그 한 쌍을 `0.5`로 예측할 때의 이론 하한(`0.693 × 2 / 8 ≈ 0.173`) 근처까지 정상 수렴함을 확인했습니다.
+  - `[2]` **관찰:** 풀배치 기준 `train_loss`는 `1.044350 → 0.696444`로 감소했고, `val_loss`는 epoch 9(`0.694010`)에서 최저점을 기록한 뒤 20회 연속 개선이 없어 epoch 29에서 조기 종료(`best_epoch=9` 복원)되었습니다. **추정:** 합성 자료의 검증 행이 2건뿐이고 `best_epoch=9`의 `train_loss`(`0.765433`)도 아직 충분히 수렴하기 전 단계이므로, 이 구간 결과는 학습·조기종료 루프 동작 확인용일 뿐 일반화 성능 근거로 해석하지 않습니다.
+  - `[3]` 같은 CPU·평가 모드(`model.eval()`)에서 저장 전 확률 `[0.48335, 0.483669]`과 불러온 뒤 확률 `[0.48335, 0.483669]`이 완전히 일치하여 **최대 절대 차이 `0.00000000` (`<= 0.000001`)**을 확인했습니다.
+  - `[4]` `score_validation` 출력은 합성 자료(오답 1행, 가명 2개)이므로 채점기 경고 문구 그대로 모델 비교 근거로 쓰지 않으며, `event_id` 매칭·확률 범위 검증·`.local/validation-results/` 자동 저장 동작 확인 용도로 기록했습니다.
 
 ### 6. 이번 작업을 하며 새로 알게 된 것들 (Transformer 기본 개념 정리)
 - **Transformer의 기본 원리**:
@@ -162,9 +182,9 @@ python -m experiments.wamangdoo.train
 | PR `#353` 리뷰 (`3808c7e`) | 빈 입력 방어 3개 함수를 `test_model.py`의 `assertRaises(ValueError)` 테스트로 고정하기                             | `test_model.py`에 `rows=[]` 테스트 3개를 추가하고 `python -m unittest experiments.wamangdoo.test_model -v` 실행으로 7/7 통과 확인.                  |
 | PR `#353` 리뷰 (`3808c7e`) | 5절 출력 블록이 로컬과 Colab 중 어느 환경에서 나온 값인지 명시하기                                                        | 5절 `run.py`/`test_model.py` 및 `train.py` 출력 블록 바로 위에 로컬 실행 환경(`Windows / Python 3.13.15 / pytorch 2.15.0+cu132 / GTX 1660 Ti`, 저장·불러오기 비교 `CPU`)을 명시. |
 | PR `#353` 교차 검토          | 기준 차원 `16·16` 참고 위치에 `michae18`님 `#352`의 `constants.py` (`Modelconfig`)도 연결하기                     | 1절 참고 코드 항목에 `PR #352`의 `experiments/michae18/constants.py` (`Modelconfig`)를 함께 명시.                                                   |
+| PR `#363` · 스터디 공지        | 공통 검증 채점기(`score_validation`)를 각자 `train.py`에 연결해 실행 시 자동 저장되도록 반영하고 `michae18` 기준 스텝 맞추기 | `train.py`에 풀배치(1 epoch = 1 step), `Adam(lr=1e-3, weight_decay=1e-3)`, `patience=20`, CLI 인자 및 `score_validation` 연동을 반영하고 합성 자료로 `[1]`~`[4]` 실행 확인 완료. |
 
 ### 8. 현재 미실행 항목 (다음 단계)
-- 저장한 모델을 별도 새 실행(새 프로세스)에서 불러와 최대 오차 `<= 0.000001` 확인
+- 저장한 모델을 별도 새 실행(새 프로세스, `predict.py`)에서 불러와 최대 오차 `<= 0.000001` 확인
 - 학습·검증 가중치 갱신/고정 여부 자동 테스트 코드 추가
-- 검증 구간의 풀이 ID와 정답 확률을 [공통 검증 채점기](../../docs/LEARNING_STARTER.md#공통-검증-채점기)에 연결
-- 실제 자료 기반 학습·검증, 오류 사례 분석 및 같은 조건의 `michae18`님 LSTM 모델과 성능 비교
+- 실제 자료 기반 오류 사례 분석 및 같은 조건의 `michae18`님 LSTM 대비 성능 차이 원인 분석·개선 (실제 자료 상세 수치는 비공개 전달)
