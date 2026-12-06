@@ -12,7 +12,7 @@ SEQUENCE_LENGTH = 32
 class Modelconfig:
     embedding_num : int = 16
     hidden_num : int = 16
-    dropout : float = 0.3
+    dropout : float = 0.2
 
 @dataclass(frozen=True)
 class Trainconfig:
