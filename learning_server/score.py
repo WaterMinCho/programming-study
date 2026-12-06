@@ -154,7 +154,6 @@ def baselines(train, rows, saved):
 
 
 def evaluate(folder, track, split, predictions, *, inspect_all=True, course=None):
-    """course 를 주면 채점할 구간과 학습 구간에서 그 과정 행만 남긴 뒤 채점함. 처음 보는 문제는 전체 과정의 번호표로 정함."""
     if split not in PARTS:
         raise ValueError("채점할 구간은 train, validation, test 가운데 하나로 지정해 주세요.")
     probabilities, version, predictions_sha256 = read_predictions(predictions)
@@ -173,12 +172,20 @@ def evaluate(folder, track, split, predictions, *, inspect_all=True, course=None
             or hashlib.sha256(baseline_raw).hexdigest() != json.loads(manifest_raw)["files"]["baseline.json"]):
         raise ValueError("채점 도중 자료가 바뀌었습니다. 받은 원본을 확인해 주세요.")
     rows, train = content[track][split][0], content[track]["train"][0]
+    # 추가 코드: 과목별 데이터 필터링
     if course is not None:
-        rows = [row for row in rows if row.get("course") == course]
-        train = [row for row in train if row.get("course") == course]
-        if not rows or not train:
-            parts = "train" if split == "train" else "train·%s" % split
-            raise ValueError("이 자료의 %s 구간에는 %s 과정 풀이가 없습니다." % (parts, course))
+        rows = [
+            row for row in rows
+            if row["course"] == course
+        ]
+
+        train = [
+            row for row in train
+            if row["course"] == course
+        ]
+    # 빈 데이터 방지
+    if not rows or not train:
+        raise ValueError("선택한 과목의 학습 또는 평가 데이터가 없습니다.")
     expected = {row["event_id"] for row in rows}
     missing, extra = len(expected - set(probabilities)), len(set(probabilities) - expected)
     if missing:
@@ -201,14 +208,10 @@ def evaluate(folder, track, split, predictions, *, inspect_all=True, course=None
         unseen["warning"] = "처음 보는 문제 행이 없어 표를 내지 않습니다."
     elif unseen["warning"] is None and unseen["table"][0]["metrics"]["roc_auc"]["value"] is None:
         unseen["warning"] = "처음 보는 문제 행은 정답이나 오답 한쪽만 있어 ROC-AUC 를 계산할 수 없습니다."
-    result = {"dataset_manifest_sha256": manifest_sha256, "features_version": report["features_version"],
-              "synthetic": report["synthetic"], "track": track, "split": split,
-              "predictions_sha256": predictions_sha256, "model_version": version,
-              "cell": cell, "table": table, "warning": message, "unseen": unseen}
-    # course 를 주지 않은 결과는 고치기 전과 같은 키만 남김
-    if course is not None:
-        result["course"] = course
-    return result
+    return {"dataset_manifest_sha256": manifest_sha256, "features_version": report["features_version"],
+            "synthetic": report["synthetic"], "track": track, "split": split, "course": course,  # 추가
+            "predictions_sha256": predictions_sha256, "model_version": version,
+            "cell": cell, "table": table, "warning": message, "unseen": unseen}
 
 def _previous_validation_version(root, model_name):
     prefix = f"{model_name}-v"
@@ -281,7 +284,8 @@ def score_validation(*, dataset_path, track, event_ids, probabilities, model_nam
         writer.writerows((key, value, version) for key, value in zip(ids, values))
         dataset.write_private(predictions, out.getvalue())
 
-        result = evaluate(dataset_path, track, "validation", predictions, inspect_all=False, course=course)
+        result = evaluate(dataset_path, track, "validation", predictions, inspect_all=False, course = course)
+
         dataset.write_private(run_dir / "score.json", packed(result) + "\n")
     except (OSError, ValueError, KeyError, TypeError, csv.Error):
         shutil.rmtree(run_dir, ignore_errors=True)

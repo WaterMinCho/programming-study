@@ -62,6 +62,8 @@ def data_to_tensor(data):
 # 3. 데이터 불러오기
 def load_data(split, return_event_ids = False):
     rows, vocabulary  = load(DATASET_PATH, TRACK, split)
+    # AI 개론 데이터만 사용
+    rows = [row for row in rows if row["course"] == "intro"]
     data = batch(rows, vocabulary, length=SEQUENCE_LENGTH)
     # Tensor 변환
     inputs, targets = data_to_tensor(data)
