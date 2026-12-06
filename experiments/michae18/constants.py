@@ -3,7 +3,7 @@ from dataclasses import dataclass
 SEED = 42
 
 # input_check.py 에서 사용하는 상수
-DATASET_PATH = "../study-data/common-input-f8-20261118/recorded"
+DATASET_PATH = "../study-data/common-input-f8-ai-addition-20261130/recorded"
 TRACK = 'ai'
 SEQUENCE_LENGTH = 32
 
@@ -12,12 +12,13 @@ SEQUENCE_LENGTH = 32
 class Modelconfig:
     embedding_num : int = 16
     hidden_num : int = 16
-    dropout : float = 0.2
+    dropout : float = 0.3
 
 @dataclass(frozen=True)
 class Trainconfig:
     lr : float = 1e-3
     weight_decay : float = 1e-3
     max_epoch: int = 500
-    patience : int = 20
+    patience : int = 100
     prediction_threshold : float = 0.5
+    wrong_weight : float = 3.0

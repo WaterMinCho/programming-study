@@ -3,6 +3,7 @@ from experiments.michae18.input_check import load_data
 from learning_server.score import render, score_validation
 
 from experiments.michae18.constants import DATASET_PATH, TRACK, SEED, Trainconfig, Modelconfig
+from experiments.michae18.error_analysis import analyze_wrong_predictions, analyze_fp_case
 import random
 import numpy as np
 import torch
@@ -69,8 +70,28 @@ def train_model(
     model = SmallLSTM(num_questions, num_concepts, config = model_config).to(device)
     # 데이터 많아진 만큼 embeding_num, hidden_num 수정 필요?
 
-    # 손실 함수 정의
+    num_correct = (train_targets == 1).sum().item()
+    num_wrong = (train_targets == 0).sum().item()
+
+    if num_correct == 0 or num_wrong == 0:
+        raise ValueError("Train 데이터에 두 클래스가 모두 필요합니다.")
+
+    wrong_weight =  config.wrong_weight # num_correct / num_wrong # 7.0934 -> 1 -> 2 -> 5 -> 3 -> 4 현재 3이 가장 좋음
+
+    sample_weights = torch.where(
+        train_targets == 0,
+        wrong_weight,
+        1.0
+    )
+    # 학습용 손실 함수
+    train_criterion = nn.BCEWithLogitsLoss(
+        weight=sample_weights
+    )
+
+    # 평가용 손실 함수
     criterion = nn.BCEWithLogitsLoss()
+
+    print("오답 가중치:", wrong_weight)
 
     # 최적화 정의
     # 가중치 과도한 상승을 막기 위한 weight_decay 비교하기(0, 1e-5, 1e-4,1e-3)
@@ -117,7 +138,7 @@ def train_model(
         # train 입력값 넣은 모델의 출력 값 = logit 값
         logits = model(train_inputs)
         # 손실값 정의
-        loss = criterion(logits, train_targets)
+        loss = train_criterion(logits, train_targets)
         # 기울기 계산
         loss.backward()
 
@@ -150,6 +171,10 @@ def train_model(
             logits = model(train_inputs)
             # 손실값 확인
             train_loss = criterion(logits, train_targets).item()
+            # 추가: 가중치 적용 Train Loss
+            weighted_train_loss = train_criterion(
+                logits, train_targets
+            ).item()
             
             # 확률로 변환
             predicted = (torch.sigmoid(logits) >= config.prediction_threshold).float()
@@ -183,6 +208,7 @@ def train_model(
             history.append({
                 'epoch': epoch + 1,
                 'train_loss': train_loss,
+                'weighted_train_loss': weighted_train_loss,
                 'train_acc': train_acc,
                 'val_loss': val_loss,
                 'val_acc': val_acc
@@ -193,7 +219,7 @@ def train_model(
                 print(f'early stopping at epoch {epoch + 1}')
                 break
 
-            if epoch % 100 == 0:
+            if epoch % 50 == 0:
                 print(f'''epoch: {epoch} | train_loss: {train_loss:.4f} | val_loss: {val_loss:.4f} 
                 | train_acc: {train_acc:.4f} | val_acc: {val_acc:.4f} \n''')
 
@@ -232,6 +258,7 @@ def compare_train_eval(model, inputs, device):
     print("Eval :", eval_logits[:5])
     print("Max difference:", difference.max().item())
     print("Mean difference:", difference.mean().item())
+    print()
 
     return train_logits, eval_logits
 
@@ -250,12 +277,13 @@ def predict_probabilities(model, inputs, device):
     return probabilities.cpu().numpy()
 
 def make_plt(history):
-    history_name = ['epoch', 'train_loss', 'val_loss', 'train_acc', 'val_acc']
+    history_name = ['epoch', 'train_loss', 'weighted_train_loss', 'val_loss', 'train_acc', 'val_acc']
     key_name = {name: [record[name] for record in history] for name in history_name}
 
     plt.figure(figsize=(10,6))
     plt.subplot(1,2,1)
     plt.plot(key_name["epoch"],key_name["train_loss"],label="Train Loss")
+    plt.plot(key_name["epoch"],key_name["weighted_train_loss"],label="Weighted Train Loss")
     plt.plot(key_name["epoch"],key_name["val_loss"],label="validation loss")
     plt.title("Train and Validation Loss")
     plt.xlabel("Epoch")
@@ -289,7 +317,25 @@ def main():
     # input_check에서 텐서변화된 데이터들(train, validation, test) 불러오기. vocabulary는 동일하여 _ 처리
     train_inputs, train_targets, train_vocabulary = load_data('train')
     val_inputs, val_targets, _, val_event_ids = load_data('validation', return_event_ids=True)
+
+    # 데이터 불균형 확인 코드
+    for name, targets in [
+    ("Train", train_targets),
+    ("Validation", val_targets)
+    ]:
+        total = targets.numel()
+        correct = (targets == 1).sum().item()
+        wrong = (targets == 0).sum().item()
+
+        print(f"\n=== {name} Distribution ===")
+        print("전체:", total)
+        print("정답:", correct)
+        print("오답:", wrong)
+        print(f"정답률: {correct / total:.4%}")
+        print(f"오답률: {wrong / total:.4%}")
     # test_inputs, test_targets, _ = load_data('test')
+
+
 
     # vocabulary의 크기로 Embedding 크기 설정 (수정 후)
     num_questions = len(train_vocabulary["questions"])
@@ -307,6 +353,26 @@ def main():
         model_config=model_config
     )
 
+    # Train 데이터도 모두 정답으로 예측하는지 확인
+    train_probabilities = predict_probabilities(
+        model,
+        train_inputs,
+        device
+    )
+
+    train_predictions = (
+        train_probabilities >= train_config.prediction_threshold
+    ).astype(int)
+
+    print("\n=== Train Prediction Analysis ===")
+    print("전체:", len(train_predictions))
+    print("정답 예측:", (train_predictions == 1).sum())
+    print("오답 예측:", (train_predictions == 0).sum())
+    print("최소 확률:", train_probabilities.min())
+    print("최대 확률:", train_probabilities.max())
+    print("평균 확률:", train_probabilities.mean())
+
+
     compare_train_eval(
         model,
         val_inputs,
@@ -322,6 +388,24 @@ def main():
 
     assert len(probabilities) == len(val_event_ids)
     assert len(probabilities) == len(val_targets)
+
+    fp_indices = analyze_wrong_predictions(
+    probabilities=probabilities,
+    targets=val_targets,
+    threshold=train_config.prediction_threshold
+    )
+
+    case_result = analyze_fp_case(
+        fp_indices=fp_indices,
+        probabilities=probabilities,
+        inputs=val_inputs,
+        event_ids=val_event_ids,
+        threshold=train_config.prediction_threshold
+    )
+
+    print("\n=== FP Case Analysis ===")
+    print(case_result)
+
      
     result, run_dir = score_validation(
         dataset_path=DATASET_PATH,
@@ -329,13 +413,14 @@ def main():
         event_ids=val_event_ids,
         probabilities=probabilities,
         model_name="small-lstm",
+        course="intro"
     )
     print(render(result))
     print(f"검증 결과 저장: {run_dir}")
 
 
     # print(model, history[-1], best_history)
-    print(model, history[-1])
+    print('\n',model, history[-1])
     print(f"Best Epoch : {best_history['epoch']}")
     print(f"Best valid loss : {best_history['val_loss']}")
 
