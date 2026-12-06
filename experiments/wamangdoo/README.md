@@ -206,6 +206,7 @@ past-concept-ratio-v1 | 0.5348 ± 0.0316 / 계산할 수 없음 | 0.1786 ± 0.01
 > - 자료 묶음: `common-input-f8-ai-addition-20261130/recorded` (`features_version: 8`, `source: recorded`, `ai` 전체 `train` 2,080건 / `validation` 121건)
 > - 학습·검증·채점 필터: `course == "intro"`(AI 개론만 필터링 → `train` **2,076건** / `validation` **115건**, `score_validation(..., course="intro")` 적용)
 > - 적용 조건: `train_loss_fn = nn.BCEWithLogitsLoss(weight=torch.where(train_targets == 0, 3.0, 1.0))`, `--patience 50`, `--batch-size 0`, `lr=1e-3`, `weight_decay=1e-3`, `SEED=42`
+> - 이 절의 수치는 dropout 0.1 로 낸 값입니다. 2026-12-07 에 세 모델의 조건을 맞추면서 `--dropout` 기본값을 0.2 로 바꿨습니다. 같은 값을 다시 내려면 아래 명령에 `--dropout 0.1` 을 붙입니다.
 
 ```powershell
 python -m experiments.wamangdoo.train

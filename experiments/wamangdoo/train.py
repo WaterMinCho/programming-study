@@ -165,7 +165,7 @@ def parse_args():
     parser.add_argument("--patience", type=int, default=50)
     parser.add_argument("--wrong-weight", type=float, default=3.0)
     parser.add_argument("--course", default="intro", help="특정 과정만 필터링 (전체 사용 시 all)")
-    parser.add_argument("--dropout", type=float, default=0.1)
+    parser.add_argument("--dropout", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--model-name", default="small-transformer")
     parser.add_argument("--skip-overfit-check", action="store_true")
