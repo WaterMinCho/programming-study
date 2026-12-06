@@ -15,7 +15,7 @@
   - `model.py`: `SmallTransformer` 모델 본체 (과거 풀이 인코딩 + 이번 문제 결합 후 `logits` 반환)
   - `run.py`: 합성 자료(`learning-demo-f8`)에서 핵심 6개 입력을 골라 `set_seed(42)`와 `get_device()`(`cuda` / `mps` / `cpu`) 적용 후 배치 단위로 `.to(device)` 이동해 학습 전 예측 확률 출력
   - `test_model.py`: 일부/전원 빈 이력, 평가 모드 패딩 변경 불변성, 과거 풀이 순서(위치 정보) 반영 및 `train.py` 3개 함수 빈 입력(`rows=[]`) `ValueError` 방어 검증 (`unittest`)
-  - `train.py`: 합성 자료(`learning-demo-f8`, CLI `--dataset`/`--track`으로 전환 가능)의 `train` / `validation` 구간으로 소량 과적합 확인(`evaluate_one_epoch` 재측정 포함), 풀배치 기본값(`--batch-size 0`, 1 epoch = 1 step) 학습·검증 및 Early Stopping(`patience=20`), CPU·평가 모드 저장·불러오기(`torch.save` / `torch.load`) 최대 오차 확인, 공통 검증 채점기(`score_validation`) 호출 및 결과 자동 저장
+  - `train.py`: 합성 자료(`learning-demo-f8`, CLI `--dataset`/`--track`으로 전환 가능)의 `train` / `validation` 구간으로 소량 과적합 확인(`evaluate_one_epoch` 재측정 포함), 풀배치 기본값(`--batch-size 0`, 1 epoch = 1 step) 학습·검증 및 Early Stopping(`--patience 50`), 학습 오답 가중치(`3.0`), AI 개론(`course == "intro"`) 필터, CPU·평가 모드 저장·불러오기(`torch.save` / `torch.load`) 최대 오차 확인, 공통 검증 채점기(`score_validation`) 호출 및 결과 자동 저장
 - **참고·사용한 공통 코드**
   - 공통 데이터 로딩 및 배치 생성: `learning_server.input_example` (`load`, `batch`)
   - 공통 검증 채점 및 결과 저장: `learning_server.score` (`score_validation`, `render`)
@@ -29,9 +29,9 @@
 | 과목 / 분할 / 건수 / 이력 길이       | `python` / `train` 8건 (`run.py`, `train.py`), `validation` 2건 (`train.py`) / `length=32`                                                                                                |
 | 시드 / 장치 / 모드               | `set_seed(42)` (`random`/`numpy`/`torch`/`cuda`/`mps`), `get_device()`, 학습 `model.train()` / 검증·예측 `model.eval()` + `torch.no_grad()`                                                   |
 | 모델 설정 및 파라미터 수             | `embed_num=16`, `hidden_num=16`, `nhead=4`, `num_layers=2`, `dim_feedforward=32`, `max_len=128`, `dropout=0.1` / 총 `6,916`개 (`learning-demo-f8` 기준 `num_questions=3`, `num_concepts=3`) |
-| 학습 설정 (`train.py`)         | `nn.BCEWithLogitsLoss()`, `Adam` (1단계 과적합 확인 `lr=3e-3` 200 epoch / 2단계 학습·검증 `lr=1e-3`, `weight_decay=1e-3`, 최대 `500` epoch, Early Stopping `patience=20`), `batch_size=0` (풀배치, 1 epoch = 1 step, `michae18` 기준과 동일) |
-| Python / PyTorch 버전        | 로컬(최신 `train.py`): `Python 3.13.15` / `pytorch: 2.16.0.dev20261019+cu134`<br>이전 기록(`#320`/`#353`): 로컬 `2.15.0+cu132`, Colab `Python 3.13.16` / `2.14.1+cu130` |
-| OS와 장비                     | 로컬(최신 `train.py`): `Windows` / 학습·순전파 `NVIDIA GeForce RTX 3060 Ti` (`cuda`), 저장·불러오기 비교 `CPU`<br>이전 기록(`#320`/`#353`): 로컬 `GTX 1660 Ti` (`cuda`), Colab `Linux` / `Tesla T4` (`cuda`) |
+| 학습 설정 (`train.py`)         | `nn.BCEWithLogitsLoss()` (학습 시 오답 가중치 `3.0` 적용 `weight=torch.where(train_targets == 0, 3.0, 1.0)`, 평가·검증은 가중치 미적용), `Adam(lr=1e-3, weight_decay=1e-3)`, 최대 `500` epoch, Early Stopping `patience=50`, `batch_size=0` (풀배치, 1 epoch = 1 step) |
+| Python / PyTorch 버전        | 로컬: `Python 3.13.15` / `pytorch: 2.15.0+cu132`<br>Colab: `Python 3.13.16` / `torch.__version__: 2.14.1+cu130` |
+| OS와 장비                     | 로컬: `Windows` / 학습·순전파 `GTX 1660 Ti` (`cuda`), 저장·불러오기 비교 `CPU`<br>Colab: `Linux` / `Tesla T4` (`cuda`) |
 
 > `nn.TransformerEncoder`의 `enable_nested_tensor=False` 옵션은 PyTorch 버전에 따라 동작이나 패딩 오차 결과가 달라질 수 있어 실제 `torch.__version__` 출력값을 함께 기록했습니다.
 
@@ -99,7 +99,7 @@ OK
   - `[5~7]` `train_one_epoch`, `evaluate_one_epoch`, `predict_probabilities`에 `rows=[]` 전달 시 `ZeroDivisionError` 대신 `ValueError` 발생 확인
 
 #### 학습·검증, 저장·불러오기 및 공통 검증 채점 (`train.py`)
-> 아래 출력은 **로컬 환경 (`Windows` / `Python 3.13.15` / `pytorch: 2.16.0.dev20261019+cu134` / `NVIDIA GeForce RTX 3060 Ti (cuda)`, `[3]` 저장·불러오기 비교는 `CPU`)**에서 **합성 자료(`learning-demo-f8`, `python`, `train` 8건 / `validation` 2건)**로 실행한 결과입니다.
+> 아래 출력은 **로컬 환경 (`Windows` / `Python 3.13.15` / `pytorch: 2.15.0+cu132` / `GTX 1660 Ti (cuda)`, `[3]` 저장·불러오기 비교는 `CPU`)**에서 **합성 자료(`learning-demo-f8`, `python`, `train` 8건 / `validation` 2건)**로 실행한 결과입니다.
 
 ```powershell
 python -m experiments.wamangdoo.train
@@ -139,7 +139,7 @@ past-concept-ratio-v1 | 0.7520 ± 0.3466 / 0.3466 | 0.2778 ± 0.1667 / 0.1667 | 
 ```
 
 - **학습·검증 구현 선택 이유 및 에포크 루프 구조**:
-  - `train.py`의 `main()`은 두 개의 독립된 에포크 루프로 구성되어 있습니다. 1단계에서는 임시 모델(`check_model`)로 소량(최대 32건, 여기서는 8건)을 `lr=3e-3`으로 200 epoch 학습한 뒤 `evaluate_one_epoch`로 평가 모드 손실을 재측정해 학습 코드가 정상 수렴하는지 먼저 점검합니다(`--skip-overfit-check`로 생략 가능). 그다음 2단계에서는 `set_seed(42)`로 난수를 다시 고정하고 완전히 새로운 `model`을 생성해 `michae18`님 `main` 기준과 동일한 풀배치(1 epoch = 1 step, `--batch-size 0`), `Adam(lr=1e-3, weight_decay=1e-3)`, 최대 `500` epoch, Early Stopping(`patience=20`)으로 학습·검증하고 최저 `val_loss` 시점의 가중치(`best_state`)를 복원합니다.
+  - `train.py`의 `main()`은 두 개의 독립된 에포크 루프로 구성되어 있습니다. 1단계에서는 임시 모델(`check_model`)로 소량(최대 32건)을 `lr=3e-3`으로 200 epoch 학습한 뒤 `evaluate_one_epoch_tensors`로 평가 모드 손실을 재측정해 학습 코드가 정상 수렴하는지 먼저 점검합니다(`--skip-overfit-check`로 생략 가능). 그다음 2단계에서는 `set_seed(42)`로 난수를 다시 고정하고 완전히 새로운 `model`을 생성해 `michae18`님 `main` 기준과 동일한 풀배치(1 epoch = 1 step, `--batch-size 0`), `Adam(lr=1e-3, weight_decay=1e-3)`, 최대 `500` epoch, Early Stopping(`--patience 50`), 학습 오답 가중치 `3.0`으로 학습·검증하고 최저 `val_loss` 시점의 가중치(`best_state`)를 복원합니다.
   - 매 에포크마다 `input_example.batch()`를 반복 호출하지 않고 `prepare_tensors()`로 학습·검증 행을 1회만 텐서화해 재사용하도록 개선했습니다. 기존 `train_one_epoch`, `evaluate_one_epoch`, `predict_probabilities` 함수와 빈 입력(`rows=[]`) `ValueError` 방어는 `test_model.py` 호환을 위해 그대로 유지했습니다.
   - `SmallTransformer`가 시그모이드 전 `logits`를 반환하므로 `nn.BCEWithLogitsLoss()`가 sigmoid와 손실 계산을 한 번에 처리해 줍니다. 그래서 실제 확률이 필요한 `predict_probabilities` 및 `[3]`/`[4]` 예측 단계에서만 시그모이드를 사용했습니다.
   - 이번 정답표(`targets`)는 모델 입력(`inputs`)에 절대 넣지 않고 손실 계산에만 사용했으며, 과거 이력용 `mask`를 `targets`에 곱하지 않았습니다.
@@ -150,6 +150,107 @@ past-concept-ratio-v1 | 0.7520 ± 0.3466 / 0.3466 | 0.2778 ± 0.1667 / 0.1667 | 
   - `[2]` **관찰:** 풀배치 기준 `train_loss`는 `1.044350 → 0.696444`로 감소했고, `val_loss`는 epoch 9(`0.694010`)에서 최저점을 기록한 뒤 20회 연속 개선이 없어 epoch 29에서 조기 종료(`best_epoch=9` 복원)되었습니다. **추정:** 합성 자료의 검증 행이 2건뿐이고 `best_epoch=9`의 `train_loss`(`0.765433`)도 아직 충분히 수렴하기 전 단계이므로, 이 구간 결과는 학습·조기종료 루프 동작 확인용일 뿐 일반화 성능 근거로 해석하지 않습니다.
   - `[3]` 같은 CPU·평가 모드(`model.eval()`)에서 저장 전 확률 `[0.48335, 0.483669]`과 불러온 뒤 확률 `[0.48335, 0.483669]`이 완전히 일치하여 **최대 절대 차이 `0.00000000` (`<= 0.000001`)**을 확인했습니다.
   - `[4]` `score_validation` 출력은 합성 자료(오답 1행, 가명 2개)이므로 채점기 경고 문구 그대로 모델 비교 근거로 쓰지 않으며, `event_id` 매칭·확률 범위 검증·`.local/validation-results/` 자동 저장 동작 확인 용도로 기록했습니다.
+
+#### 실제 공통 자료(`common-input-f8-20261118/recorded`, `ai`) 공식 Validation 채점 및 동일 스텝 비교
+> - 자료 묶음: `common-input-f8-20261118/recorded` (`features_version: 8`, `source: recorded`, `manifest.json` SHA-256 `40141519fa79d1f7050d8f5c65b7b7e38e41d9c86b6a98f01063a70b2a1d5be5`), `ai` 과목 (`train` 953건 / `validation` 299건)
+> - 공통 조건: 풀배치(`--batch-size 0`, 1 epoch = 1 step), `Adam(lr=1e-3, weight_decay=1e-3)`, `max_epochs=500`, Early Stopping `patience=20`, `SEED=42`, `length=32`
+> - 원자료, 체크포인트(`.pt`), 개별 예측 `predictions.csv`, 점수 `score.json` 파일 자체는 GitHub에 공개하지 않습니다.
+
+```powershell
+python -m experiments.wamangdoo.train --dataset ..\study-data\common-input-f8-20261118\recorded --track ai --batch-size 0 --epochs 500 --lr 1e-3 --weight-decay 1e-3 --patience 20 --dropout 0.1 --skip-overfit-check --model-name small-transformer
+```
+
+- **동일 스텝 비교 요약 (`recorded`, `ai` validation 299건)**
+
+| 모델 / 기준선 | Best Step (Stop) | Val Log Loss | Val Brier | Val ROC-AUC | Val Acc | 처음 보는 문제 72행 (Log Loss / ROC-AUC) |
+|---|---:|---:|---:|---:|---:|---:|
+| `SmallTransformer` (`dropout=0.1`) | 95 (115) | `0.3856` | `0.1113` | `0.3964` | `0.8763` | `0.4973` / `0.4668` |
+| `SmallTransformer` (`dropout=0.2`) | 94 (114) | `0.3858` | `0.1113` | `0.3975` | `0.8763` | `0.4980` / `0.4681` |
+| `SmallLSTM` (`michae18`, `dropout=0.2`) | 348 (368) | `0.2951` | `0.0867` | `0.8293` | `0.8796` | `0.4633` / `0.7027` |
+| `past-concept-ratio-v1` (기준선) | - | `0.3174` | `0.0936` | `0.8874` | `0.8796` | `0.5348` / `0.7014` |
+| `overall-mean` (기준선) | - | `0.3871` | `0.1106` | `0.5000` | `0.8763` | `0.5277` / `0.5000` |
+
+- **공식 Validation 채점 원문 (`SmallTransformer`, `dropout=0.1`)**
+
+```text
+ai validation 구간: 299행, 오답 37행, 가명 3개, 끼운 변형 0행 (자료 버전 8, 묶음 40141519fa79)
+표의 값: 값 ± 행 독립 표준오차 / 가명 묶음 표준오차
+이름 | 로그 손실 | Brier | ROC-AUC | 정확도
+small-transformer-2026-12-04-v2 | 0.3856 ± 0.0392 / 0.7597 | 0.1113 ± 0.0147 / 0.2864 | 0.3964 ± 0.0520 / 0.1051 | 0.8763 ± 0.0190 / 0.3694
+majority | - | 0.1237 ± 0.0191 / 0.3694 | - | 0.8763 ± 0.0190 / 0.3694
+overall-mean | 0.3871 ± 0.0472 / 0.9141 | 0.1106 ± 0.0161 / 0.3120 | 0.5000 ± 0.0508 / 0.0000 | 0.8763 ± 0.0190 / 0.3694
+per-question | 0.4819 ± 0.0623 / 1.1781 | 0.1257 ± 0.0170 / 0.3196 | 0.4849 ± 0.0511 / 0.1114 | 0.8763 ± 0.0190 / 0.3694
+per-concept | 0.4751 ± 0.0624 / 1.1722 | 0.1213 ± 0.0164 / 0.3107 | 0.4745 ± 0.0513 / 0.0819 | 0.8763 ± 0.0190 / 0.3694
+per-participant | 0.3632 ± 0.0539 / 0.7901 | 0.1035 ± 0.0156 / 0.2808 | 0.8014 ± 0.0315 / 0.3406 | 0.8763 ± 0.0190 / 0.3694
+past-concept-ratio-v1 | 0.3174 ± 0.0179 / 0.2580 | 0.0936 ± 0.0073 / 0.1066 | 0.8874 ± 0.0214 / 0.1903 | 0.8796 ± 0.0188 / 0.3164
+이 구간은 오답 37행, 가명 3개라 모델 비교 근거로 쓰기 어렵습니다.
+
+처음 보는 문제(학습 번호표에 없는 문제) 35개: 72행, 오답 13행, 가명 3개 미만, 끼운 변형 0행
+이름 | 로그 손실 | Brier | ROC-AUC | 정확도
+small-transformer-2026-12-04-v2 | 0.4973 ± 0.0970 / 계산할 수 없음 | 0.1535 ± 0.0359 / 계산할 수 없음 | 0.4668 ± 0.0901 / 계산할 수 없음 | 0.8194 ± 0.0453 / 계산할 수 없음
+majority | - | 0.1806 ± 0.0456 / 계산할 수 없음 | - | 0.8194 ± 0.0453 / 계산할 수 없음
+overall-mean | 0.5277 ± 0.1130 / 계산할 수 없음 | 0.1585 ± 0.0386 / 계산할 수 없음 | 0.5000 ± 0.0891 / 계산할 수 없음 | 0.8194 ± 0.0453 / 계산할 수 없음
+per-question | 0.5923 ± 0.1189 / 계산할 수 없음 | 0.1754 ± 0.0381 / 계산할 수 없음 | 0.4100 ± 0.0906 / 계산할 수 없음 | 0.8194 ± 0.0453 / 계산할 수 없음
+per-concept | 0.5834 ± 0.1202 / 계산할 수 없음 | 0.1670 ± 0.0356 / 계산할 수 없음 | 0.4804 ± 0.0897 / 계산할 수 없음 | 0.8194 ± 0.0453 / 계산할 수 없음
+per-participant | - | - | - | -
+past-concept-ratio-v1 | 0.5348 ± 0.0316 / 계산할 수 없음 | 0.1786 ± 0.0144 / 계산할 수 없음 | 0.7014 ± 0.0726 / 계산할 수 없음 | 0.7778 ± 0.0490 / 계산할 수 없음
+처음 보는 문제 행은 오답 13행, 가명 3개 미만이라 모델 비교 근거로 쓰기 어렵습니다.
+```
+
+- **관찰과 추정 구분:**
+  - **관찰:** `SmallTransformer`는 `dropout=0.1`과 `0.2` 간 차이가 거의 없었고(`0.3856` vs `0.3858`), step 94~95에서 조기 종료되며 `overall-mean`과 유사한 Log Loss(`0.3856`)와 낮은 ROC-AUC(`0.3964`)를 기록했습니다. 같은 조건의 `SmallLSTM`은 step 348까지 수렴하며 Log Loss `0.2951`, ROC-AUC `0.8293`을 기록했습니다.
+  - **주의:** 공식 채점 경고대로 검증 구간이 오답 37행·가명 3개(처음 보는 문제는 오답 13행·가명 3개 미만)이므로 이 수치만으로 최종 모델 우열을 단정하지 않습니다.
+  - **추정:** `SmallTransformer`의 현재 입력 결합 및 평균 풀링 구조가 소수 오답(37건)의 순위 구분 신호를 충분히 포착하지 못했을 가능성이 있습니다.
+
+#### 추가 실제 자료(`common-input-f8-ai-addition-20261130/recorded`, AI 개론) 오답 가중치 `3.0` · `patience=50` 적용 결과
+> - 자료 묶음: `common-input-f8-ai-addition-20261130/recorded` (`features_version: 8`, `source: recorded`, `ai` 전체 `train` 2,080건 / `validation` 121건)
+> - 학습·검증 필터: `course == "intro"`(AI 개론만 필터링 → `train` **2,076건** / `validation` **115건**), 공식 채점(`[4]`)은 전체 `validation` 121건 기준
+> - 적용 조건: `train_loss_fn = nn.BCEWithLogitsLoss(weight=torch.where(train_targets == 0, 3.0, 1.0))`, `--patience 50`, `--batch-size 0`, `lr=1e-3`, `weight_decay=1e-3`, `SEED=42`
+
+```powershell
+python -m experiments.wamangdoo.train
+```
+
+- **적용 전 vs 적용 후 핵심 확인 결과 (`20261130` `ai`)**
+
+| 구분 | Best Epoch (Stop) | AI 개론 `val_loss` (115건) | `train_acc` / `val_acc` 추이 | 공식 Log Loss (121건) | 공식 Brier (121건) | 공식 ROC-AUC (121건) |
+|---|---:|---:|---|---:|---:|---:|
+| 적용 전 (가중치 없음, `pat=20`, 전체) | 31 (51) | - | `0.8764` / `0.6860` 평탄 고정 | `0.6226` | `0.2157` | `0.5185` |
+| **적용 후 (오답 가중치 `3.0`, `pat=50`, AI 개론)** | **156** (206) | **`0.583041`** (`0.62` 미만) | `train 0.8767→0.8603`, `val 0.7043→0.7217` (변동 확인) | **`0.5905`** | **`0.2017`** | **`0.6558`** |
+| `past-concept-ratio-v1` (기준선) | - | - | - | `0.6564` | `0.2323` | `0.5908` |
+
+- **확인 포인트 3가지 정리:**
+  1. **`acc`가 정답 비율의 평평한 선에서 벗어나는지:** `train_acc`는 `0.8767`(epoch 50) → `0.8671`(epoch 156) → `0.8603`(epoch 206)으로 내려오며 오답 구분 시도가 나타났고, AI 개론 `val_acc`도 `0.7043`에서 `epoch 206` 시점 `0.7217`로 변동함을 확인했습니다.
+  2. **`Validation Loss`가 `0.62` 아래로 내려가는지:** `best_epoch=156`에서 AI 개론 `val_loss = 0.583041`로 `0.62` 아래로 내려갔으며, 공식 전체 구간 Log Loss 역시 `0.6226 → 0.5905`로 감소했습니다.
+  3. **채점 결과 ROC-AUC:** 전체 구간 ROC-AUC가 `0.5185 → 0.6558 ± 0.0512`로 크게 올랐고 기준선 `past-concept-ratio-v1`(`0.5908`)보다도 높게 나왔습니다. (처음 보는 문제 57행 ROC-AUC도 `0.4956 → 0.5731`로 상승)
+
+- **공식 Validation 채점 원문 (`20261130`, `small-transformer-2026-12-07-v1`)**
+
+```text
+ai validation 구간: 121행, 오답 38행, 가명 3개 미만, 끼운 변형 4행 (자료 버전 8, 묶음 2feba60c601c)
+표의 값: 값 ± 행 독립 표준오차 / 가명 묶음 표준오차
+이름 | 로그 손실 | Brier | ROC-AUC | 정확도
+small-transformer-2026-12-07-v1 | 0.5905 ± 0.0381 / 계산할 수 없음 | 0.2017 ± 0.0169 / 계산할 수 없음 | 0.6558 ± 0.0512 / 계산할 수 없음 | 0.6860 ± 0.0422 / 계산할 수 없음
+majority | - | 0.3140 ± 0.0424 / 계산할 수 없음 | - | 0.6860 ± 0.0422 / 계산할 수 없음
+overall-mean | 0.7472 ± 0.0830 / 계산할 수 없음 | 0.2517 ± 0.0319 / 계산할 수 없음 | 0.5000 ± 0.0568 / 계산할 수 없음 | 0.6860 ± 0.0422 / 계산할 수 없음
+per-question | 0.7721 ± 0.0926 / 계산할 수 없음 | 0.2530 ± 0.0323 / 계산할 수 없음 | 0.5718 ± 0.0551 / 계산할 수 없음 | 0.6860 ± 0.0422 / 계산할 수 없음
+per-concept | 0.8287 ± 0.1035 / 계산할 수 없음 | 0.2599 ± 0.0335 / 계산할 수 없음 | 0.5628 ± 0.0554 / 계산할 수 없음 | 0.6860 ± 0.0422 / 계산할 수 없음
+per-participant | - | - | - | -
+past-concept-ratio-v1 | 0.6564 ± 0.0247 / 계산할 수 없음 | 0.2323 ± 0.0112 / 계산할 수 없음 | 0.5908 ± 0.0544 / 계산할 수 없음 | 0.6777 ± 0.0425 / 계산할 수 없음
+이 구간은 오답 38행, 가명 3개 미만이라 모델 비교 근거로 쓰기 어렵습니다.
+
+처음 보는 문제(학습 번호표에 없는 문제) 43개: 57행, 오답 25행, 가명 3개 미만, 끼운 변형 1행
+이름 | 로그 손실 | Brier | ROC-AUC | 정확도
+small-transformer-2026-12-07-v1 | 0.6854 ± 0.0374 / 계산할 수 없음 | 0.2458 ± 0.0177 / 계산할 수 없음 | 0.5731 ± 0.0763 / 계산할 수 없음 | 0.5614 ± 0.0657 / 계산할 수 없음
+majority | - | 0.4386 ± 0.0663 / 계산할 수 없음 | - | 0.5614 ± 0.0657 / 계산할 수 없음
+overall-mean | 0.9912 ± 0.1299 / 계산할 수 없음 | 0.3455 ± 0.0499 / 계산할 수 없음 | 0.5000 ± 0.0777 / 계산할 수 없음 | 0.5614 ± 0.0657 / 계산할 수 없음
+per-question | 0.9896 ± 0.1286 / 계산할 수 없음 | 0.3445 ± 0.0491 / 계산할 수 없음 | 0.5000 ± 0.0777 / 계산할 수 없음 | 0.5614 ± 0.0657 / 계산할 수 없음
+per-concept | 1.0821 ± 0.1518 / 계산할 수 없음 | 0.3570 ± 0.0519 / 계산할 수 없음 | 0.5244 ± 0.0775 / 계산할 수 없음 | 0.5614 ± 0.0657 / 계산할 수 없음
+per-participant | - | - | - | -
+past-concept-ratio-v1 | 0.6716 ± 0.0419 / 계산할 수 없음 | 0.2378 ± 0.0188 / 계산할 수 없음 | 0.6319 ± 0.0736 / 계산할 수 없음 | 0.5965 ± 0.0650 / 계산할 수 없음
+처음 보는 문제 행은 오답 25행, 가명 3개 미만이라 모델 비교 근거로 쓰기 어렵습니다.
+```
+> **주의:** 이 구간 역시 오답 38행·가명 3개 미만으로 공식 채점 경고가 붙어 있어 모델 우열의 최종 확정 근거로 쓰지 않습니다.
 
 ### 6. 이번 작업을 하며 새로 알게 된 것들 (Transformer 기본 개념 정리)
 - **Transformer의 기본 원리**:
@@ -183,8 +284,9 @@ past-concept-ratio-v1 | 0.7520 ± 0.3466 / 0.3466 | 0.2778 ± 0.1667 / 0.1667 | 
 | PR `#353` 리뷰 (`3808c7e`) | 5절 출력 블록이 로컬과 Colab 중 어느 환경에서 나온 값인지 명시하기                                                        | 5절 `run.py`/`test_model.py` 및 `train.py` 출력 블록 바로 위에 로컬 실행 환경(`Windows / Python 3.13.15 / pytorch 2.15.0+cu132 / GTX 1660 Ti`, 저장·불러오기 비교 `CPU`)을 명시. |
 | PR `#353` 교차 검토          | 기준 차원 `16·16` 참고 위치에 `michae18`님 `#352`의 `constants.py` (`Modelconfig`)도 연결하기                     | 1절 참고 코드 항목에 `PR #352`의 `experiments/michae18/constants.py` (`Modelconfig`)를 함께 명시.                                                   |
 | PR `#363` · 스터디 공지        | 공통 검증 채점기(`score_validation`)를 각자 `train.py`에 연결해 실행 시 자동 저장되도록 반영하고 `michae18` 기준 스텝 맞추기 | `train.py`에 풀배치(1 epoch = 1 step), `Adam(lr=1e-3, weight_decay=1e-3)`, `patience=20`, CLI 인자 및 `score_validation` 연동을 반영하고 합성 자료로 `[1]`~`[4]` 실행 확인 완료. |
+| 스터디 피드백 (`20261130`)   | 학습 손실에 오답 가중치 `3.0` 적용, `--patience 50`, AI 개론(`intro`)만 걸러 validation 115건 기준 `acc` 변동·`val_loss < 0.62`·`ROC-AUC` 확인 | `train_loss_fn` (`weight=torch.where(train_targets == 0, 3.0, 1.0)`), `--patience 50`, AI 개론(`course == "intro"`) 필터 반영 후 `val_loss=0.583041 (< 0.62)`, `ROC-AUC=0.6558`, `acc` 변동 확인 및 기록. |
 
 ### 8. 현재 미실행 항목 (다음 단계)
 - 저장한 모델을 별도 새 실행(새 프로세스, `predict.py`)에서 불러와 최대 오차 `<= 0.000001` 확인
 - 학습·검증 가중치 갱신/고정 여부 자동 테스트 코드 추가
-- 실제 자료 기반 오류 사례 분석 및 같은 조건의 `michae18`님 LSTM 대비 성능 차이 원인 분석·개선 (실제 자료 상세 수치는 비공개 전달)
+- 실제 자료 기반 오류 사례 분석 및 `SmallTransformer` ROC-AUC 저조 원인 분석·개선 (추가 자료 포함)
