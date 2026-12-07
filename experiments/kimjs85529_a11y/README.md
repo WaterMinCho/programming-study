@@ -1,6 +1,6 @@
 ﻿# kimjs85529_a11y - LSTM + Time Gap 실험 기록
 
-> **2026-12-07 안내**: `train_compare_intro.py`는 세 모델이 같이 쓰는 [공통 코드](../common/README.md)로 SmallLSTM과 TimeGapLSTM을 차례로 학습하고 채점합니다. 기본 자료는 12월 3일 묶음(`common-input-f8-ai-20261203`)이고, 학습 구간의 문제 번호를 30% 가립니다. 공통 조건은 `python -m experiments.kimjs85529_a11y.train_compare_intro --seed 43`처럼 옵션으로 바꿉니다. 11월 30일 묶음의 건수(2,076건·115건)를 확인하던 부분과 이전 가중치를 다시 채점하던 부분은 뺐습니다. 학습 기록과 가중치, 학습 곡선은 `recorded` 폴더 옆 `comparison_results_common/seed-시드값`에 저장하고, 공통 채점 결과(`predictions.csv`, `score.json`)는 저장소의 `.local/validation-results`에 `small-lstm-retrained-intro`, `timegap-lstm-retrained-intro`라는 이름으로 저장합니다. `train_compare.py`를 비롯한 다른 스크립트는 고치지 않았고 11월 30일 묶음을 읽습니다. 아래 기록의 수치는 11월 30일 묶음이나 그 전 자료로 낸 값입니다. 11월 30일 묶음의 값을 다시 내려면 `--dataset`에 그 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다.
+> **2026-12-07 최신 안내**: `train_compare_intro.py`는 [공통 코드](../common/README.md)로 두 모델을 차례로 학습하고 채점한다. 기본 자료는 `common-input-f8-ai-20261203`이며 학습 문항의 30%를 `<UNK>`로 가린다. 현재 실행 방법은 아래 실행 방법 10절, 신규 실험 결과는 결과와 오류 사례 15절을 참고한다. 11월 18일·30일 자료의 실험 기록은 당시 코드와 조건에 대한 기록으로 유지한다. 이전 가중치 재채점 및 기존 자료 건수 고정 검사는 공통 코드 전환 시 제거되었다. 이전 실험을 그대로 재현하려면 당시 코드와 자료를 사용해야 한다.
 
 - **담당 모델:** LSTM + 풀이 간격(Time Gap)
 - **담당 이슈:** https://github.com/WaterMinCho/programming-study/issues/121
@@ -15,6 +15,9 @@
 - **개론 재학습 및 리뷰 대응 검증일:** 2026-12-07
 - **개론 재학습 PR:** https://github.com/WaterMinCho/programming-study/pull/425
 - **개론 재학습 브랜치:** `model/kimjs85529-a11y-intro-training`
+- **공통 학습 실험 브랜치:** `model/kimjs85529-a11y-common-training`
+- **공통 코드 도입 PR:** https://github.com/WaterMinCho/programming-study/pull/431
+- **신규 공통 학습 검증일:** 2026-12-07
 
 ## 예측할 값과 모델을 고른 이유
 
@@ -41,7 +44,8 @@ SmallLSTM을 기반으로 TimeGapLSTM을 구현하고, 실제 Recorded AI 데이
 | `test_data_model.py` | 기본 모델 비교, 시간 특성 적용, 역전파, 실제 데이터 순전파, 저장·복원 검증 |
 | `train_compare.py` | SmallLSTM과 TimeGapLSTM 동일 조건 학습, Early Stopping, 학습 기록·최적 가중치 저장, 공통 Validation 채점 및 결과 자동 저장 |
 | `test_compare.py` | 저장된 모델의 Validation·Test 평가, 공식 채점용 예측 CSV 생성, 과적합 분석 및 그래프 출력 |
-| `train_compare_intro.py` | 개론 데이터 재학습, 오답 가중치 적용, 기존·재학습 모델의 공통 Validation 채점 및 학습 곡선 저장 |
+| `train_compare_intro.py` | 공통 학습 순서로 SmallLSTM·TimeGapLSTM 학습 및 채점, Seed별 가중치·이력·학습 곡선 저장 (이전 방식은 14절 기록 참고) |
+| `analyze_time_features.py` | 공통 데이터 로딩 및 기존 `make_model_inputs()`를 사용한 Train·Validation 시간 특성 통계 분석 |
 | `compare_prediction_example.py` | 저장된 별도 예측 CSV와 원본 데이터의 풀이별 비교 |
 | `README.md` | 실행 환경, 검증 방법, 학습·채점 결과 및 제한 사항 |
 
@@ -117,7 +121,7 @@ gap_log = math.log1p(gap_days)
 
 ## 실행 조건
 
-아래 실행 조건은 2026-11-22~25의 `common-input-f8-20261118` 실험 기록이다. 2026-12-07의 추가 데이터 실험 조건과 결과는 결과와 오류 사례 14절에 별도로 기록한다.
+아래 실행 조건은 2026-11-22~25의 `common-input-f8-20261118` 실험 기록이다. 2026-12-07의 11월 30일 묶음 실험은 결과와 오류 사례 14절, 12월 3일 묶음의 공통 학습 실험은 15절에 기록한다.
 
 | 항목 | 실제 사용한 값 |
 |---|---|
@@ -221,7 +225,7 @@ TimeGapLSTM 파라미터: 19886
 
 저장소 루트 `C:\programming-study`에서 실행한다.
 
-아래 1~8절은 2026-11-22~25 당시의 데이터 및 경로를 기준으로 작성한 실행 기록이다. 현재 PR #425의 데이터 경로·공통 채점 결과 경로와 실제 Colab 재현 명령은 9절 및 결과와 오류 사례 14절을 참고한다.
+아래 1~8절은 2026-11-22~25 당시의 데이터 및 경로를 기준으로 작성한 실행 기록이다. PR #425 당시의 실행 방법은 9절 및 결과와 오류 사례 14절, 최신 공통 학습 실행 방법은 10절 및 결과와 오류 사례 15절을 참고한다. 과거 명령은 당시 코드 및 데이터 기준이며 최신 코드의 결과를 보장하지 않는다.
 
 실제 데이터 검증을 위해서는 공통 v8 Recorded 데이터와 프로젝트 의존성이 준비되어 있어야 한다.
 
@@ -456,9 +460,47 @@ python -u -m experiments.kimjs85529_a11y.train_compare_intro
 
 첫 번째 명령으로 전체 Train 데이터에서 학습한 두 모델의 최적 가중치를 새로 생성하고 전체 Validation을 공식 채점한다. 두 번째 명령은 해당 가중치를 읽어 개론 Validation에서 기존 모델을 평가하고, 개론 Train으로 별도 재학습한 두 모델을 같은 개론 Validation에서 평가한다. 첫 번째 명령을 먼저 실행해야 하며, 재실행 시 학습 결과 파일을 덮어쓸 수 있다.
 
-현재 데이터 경로는 `study-data/common-input-f8-ai-addition-20261130/recorded`이며, 데이터 묶음 폴더 바로 아래의 `comparison_results`, `comparison_results_intro_weight3_patience50`, `model-predictions`를 사용한다. 실제 데이터는 저장소 외부에서 관리한다.
+PR #425 당시 데이터 경로는 `study-data/common-input-f8-ai-addition-20261130/recorded`이며, 데이터 묶음 폴더 바로 아래의 `comparison_results`, `comparison_results_intro_weight3_patience50`, `model-predictions`를 사용한다. 실제 데이터는 저장소 외부에서 관리한다.
 
 `test_compare.py`의 별도 CSV 내보내기와 `compare_prediction_example.py`는 동일한 `model-predictions` 경로의 평면 CSV 파일을 사용한다. 공통 채점기가 생성하는 모델별 하위 폴더의 `predictions.csv`와는 별도이므로, 비교 스크립트를 실행하려면 필요한 별도 예측 CSV를 먼저 생성해야 한다. 이번 추가 검증에서는 두 학습 스크립트를 실행했으며 별도 CSV 내보내기 및 예측 비교 스크립트는 재실행하지 않았다.
+
+### 10. 신규 공통 학습 실행 (2026-12-07, 12월 3일 묶음)
+
+저장소 옆 `study-data/common-input-f8-ai-20261203/recorded`에 신규 Recorded 자료를 준비한다. Windows에서 실행한 검증 명령은 다음과 같다.
+
+```powershell
+cd C:\programming-study
+python -m learning_server.sample check --dataset ../study-data/common-input-f8-ai-20261203/recorded
+python -m experiments.kimjs85529_a11y.train_compare_intro --help
+python -m experiments.kimjs85529_a11y.inspect_gaps
+python -m experiments.kimjs85529_a11y.test_gaps
+python -m experiments.kimjs85529_a11y.test_data_model
+python -m experiments.kimjs85529_a11y.analyze_time_features
+python -m unittest experiments.common.test_common -v
+```
+
+Google Colab(Tesla T4)에서 최신 공통 main을 복제하고 변경한 담당 파일 4개를 반영한 뒤 신규 자료를 검증하고 다음 명령으로 학습했다(Colab 셀에서는 명령 앞에 `!`를 붙임).
+
+```bash
+cd /content/programming-study
+python -u -m experiments.kimjs85529_a11y.train_compare_intro --seed 42
+python -u -m experiments.kimjs85529_a11y.train_compare_intro --seed 43
+python -u -m experiments.kimjs85529_a11y.train_compare_intro --seed 44
+```
+
+각 명령은 두 모델을 차례로 학습하고 공식 Validation 채점 및 기준 확률별 오답 집계를 수행한다. 기존 전체 학습 가중치는 필요하지 않다. 조건 변경은 공통 파일을 수정하지 않고 실행 옵션으로 전달한다. 같은 Seed로 재실행하면 Seed별 학습 결과를 덮어쓸 수 있다. 공식 채점 결과는 별도 버전 폴더에 저장된다. 기존 `train_compare.py`, `test_compare.py`, `compare_prediction_example.py`, `test_data_model.py`는 `model.DATASET_PATH`를 import하므로 `model.py`의 경로 변경에 따라 기본 자료도 12월 3일 묶음으로 바뀌었다. 기존 학습·평가 스크립트는 해당 묶음의 `comparison_results` 및 `model-predictions`를 사용한다. `test_compare.py`는 `comparison_results/SmallLSTM_best.pt`, `TimeGapLSTM_best.pt` 및 학습 이력을 찾으므로 신규 `comparison_results_common/seed-N` 결과를 자동으로 읽지 않는다. 9절은 당시 코드와 자료로 재현하는 방법이며, 최신 코드에서 그대로 실행하면 동일한 실험이 되지 않는다.
+
+리뷰 대응으로 다음 명령을 실행하여 기존 결과 경로를 확인했다.
+
+```powershell
+python -m experiments.kimjs85529_a11y.test_compare --analyze-overfitting
+```
+
+```text
+FileNotFoundError: 학습 기록 파일이 없습니다: C:\study-data\common-input-f8-ai-20261203\comparison_results\SmallLSTM_history.csv
+```
+
+기존 경로의 학습 이력이 없어 과적합 분석이 중단되었음을 확인했다. 신규 Seed별 결과와 기존 결과 경로는 구분하며, 기존 스크립트의 저장 경로를 변경하거나 재학습하지 않았다.
 
 ## 결과와 오류 사례
 
@@ -1041,6 +1083,161 @@ model-predictions/
 - CUDA RNN 가중치 메모리 배치에 관한 UserWarning이 출력됐지만 두 학습 및 모든 공식 채점은 정상 완료됐다. 해당 경고에 대한 별도 코드 수정은 수행하지 않았다.
 - 이번 실행으로 두 학습 스크립트의 공식 채점 호출, 인자 지원 및 결과 저장을 검증했다. 경로를 수정한 별도 평가·예측 비교 스크립트는 경로 일치 확인까지만 수행했다.
 
+### 15. 신규 데이터 및 공통 학습·채점 코드 적용 (2026-12-07)
+
+#### 15-1. 작업 목적 및 변경 사항
+
+세 모델의 데이터 처리, 난수 설정, 학습 조건 및 채점 절차를 동일하게 유지하기 위해 운영자가 분리한 `experiments/common`을 수정 없이 사용했다. 신규 데이터 묶음으로 전환하고 Seed 42·43·44에서 두 LSTM 모델의 성능 및 시간 특성의 영향을 비교했다.
+
+| 파일 | 이번 작업 |
+|---|---|
+| `inspect_gaps.py` | 기존 자료 경로를 12월 3일 묶음으로 변경 |
+| `model.py` | 데이터 경로 변경, 모델 구조 및 시간 입력 변환 유지 |
+| `test_gaps.py` | 실제 데이터 검증 경로 변경 |
+| `analyze_time_features.py` | 기존 시간 입력을 재사용하여 시간 확인 비율과 간격 통계 계산 |
+| `train_compare_intro.py` | 운영자가 공통 코드와 연동한 최신 main 버전을 그대로 사용 |
+| `experiments/common/` | 운영자 관리 영역으로 수정하지 않음 |
+| `README.md` | 실행 과정 및 실험 결과 기록 |
+
+공통 파일의 역할은 다음과 같다.
+
+| 공통 파일 | 사용 기능 |
+|---|---|
+| `conditions.py` | `Conditions`, 공통 실행 옵션 및 기본값 |
+| `data.py` | `load_split()`: 개론 필터링, Train의 문제 번호 가리기, 입력·정답 분리 |
+| `training.py` | `get_device()`, `set_seed()`, `fit()`: Full Batch 학습, 오답 가중치, Early Stopping, 최적 가중치 복원 |
+| `scoring.py` | `predict()`, `score()`, `threshold_rows()`: sigmoid 확률, 공식 채점, 기준 확률별 집계 |
+| `run.py` | 모델 생성 및 입력 변환 함수를 받아 공통 학습·채점 순서 실행 |
+| `test_common.py` | 공통 기능 단위 테스트 (별도 실행) |
+
+모델 클래스와 `make_model_inputs()`는 담당 모델 코드에 유지한다. 공통 코드의 상세 사용 방법은 [공통 README](../common/README.md)를 참고한다.
+
+#### 15-2. 데이터 준비 및 기능 검증
+
+| 항목 | 결과 |
+|---|---|
+| 자료 버전 / 종류 | 8 / Recorded (`synthetic=false`) |
+| 데이터 묶음 | `common-input-f8-ai-20261203` |
+| 전체 AI Train / Validation / Test | 3,651 / 902 / 634 |
+| 개론 Train / Validation | 3,647 / 646 |
+| 개론 Validation 정답 / 오답 | 509 / 137 |
+| 처음 보는 문제 | 250문항, 576행 (오답 122행) |
+| 데이터 검증 | Windows 및 Colab 모두 `verified` |
+
+Windows CPU에서 `inspect_gaps.py`는 무작위 4건의 `(4, 2)` float32 시간 특성 및 개별·배치 일치를 확인했다. `test_gaps.py`의 테스트 1~10이 모두 통과했으며, 전체 AI Train 3,651건 중 시간 확인 3,122건, 미확인 529건, 빈 이력 8건을 확인했다. 10,000건 대량 배치 테스트도 통과했다. `test_data_model.py`에서 초기 출력 일치, Dropout, 빈 이력·패딩, 시간 미확인·0초 구분, 시간 특성 반영, 역전파 및 가중치 갱신, 실제 데이터 3,651건 Full Batch 순전파, 저장·복원을 모두 확인했다.
+
+`python -m unittest experiments.common.test_common -v` 실행 결과는 `Ran 8 tests in 5.390s`, `OK`였다. 공통 옵션, Seed 재현성, Train에만 적용되는 문제 번호 가리기, Hide Rate 범위 검사, 오답 가중치 적용 범위, Early Stopping과 가중치 복원, Threshold 집계 및 경로 출력 형식을 검증했다.
+
+Colab 초기 CPU 런타임에서는 CUDA 검증이 실패하여 T4 GPU 런타임으로 전환했다. 데이터 건수 확인 셀에서 `len(inputs)`가 입력 딕셔너리의 키 15개를 세는 문제가 있어 `len(targets)`로 수정했다. 프로젝트 공통 코드나 데이터 오류는 아니었다. 최종 GPU 및 데이터 경로 검증을 통과했고 시간 특성 Shape `(3647, 2)`, `(646, 2)`와 유한성을 확인했다.
+
+#### 15-3. 공통 학습 조건
+
+| 항목 | 값 |
+|---|---|
+| 장치 / PyTorch | Google Colab Tesla T4 / 2.14.1+cu130 |
+| Track / Course | ai / intro |
+| Seed | 42, 43, 44 |
+| 학습 방식 / 과거 이력 길이 | Full Batch / 32 |
+| Optimizer | Adam (lr 0.001, weight_decay 0.001) |
+| 학습 손실 | BCEWithLogitsLoss (오답 3.0, 정답 1.0) |
+| 검증 손실 | 가중치 없는 BCEWithLogitsLoss |
+| Patience / 최대 Epoch | 50 / 500 |
+| Dropout / Hide Rate | 0.2 / 0.3 |
+
+공통 코드의 Hide Rate는 학습 번호표에서 선택된 문항의 문제 ID를 현재 문제와 이력 양쪽에서 `<UNK>`로 바꾸며, 개념과 정오답 이력은 유지한다. 검증·평가에는 이 가리기를 적용하지 않는다. 개론 Validation 646행 중 576행(약 89.16%)이 학습 번호표에 없는 문제이므로 학습에서도 문제 번호가 없는 입력을 경험하도록 한 설정이다. 이번에는 공통 기본값 0.3만 사용했으며, 가리기 비율별 효과는 별도 비교하지 않았다.
+
+#### 15-4. Seed별 공식 Validation 채점 결과
+
+| Seed | 모델 | 최적 Epoch | 종료 Epoch | Log Loss | Brier | ROC-AUC | Accuracy | 처음 보는 문제 ROC-AUC |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 42 | SmallLSTM | 79 | 129 | 0.524177 | 0.170636 | 0.566410 | 0.787926 | 0.576903 |
+| 42 | TimeGapLSTM | 77 | 127 | 0.527502 | 0.171818 | 0.558322 | 0.787926 | 0.564987 |
+| 43 | SmallLSTM | 140 | 190 | 0.507710 | 0.164629 | 0.661057 | 0.784830 | 0.677195 |
+| 43 | TimeGapLSTM | 135 | 185 | 0.512359 | 0.166308 | 0.648208 | 0.784830 | 0.659737 |
+| 44 | SmallLSTM | 75 | 125 | 0.521017 | 0.169265 | 0.566296 | 0.787926 | 0.584287 |
+| 44 | TimeGapLSTM | 74 | 124 | 0.523401 | 0.170034 | 0.549360 | 0.787926 | 0.561033 |
+
+Log Loss, Brier, ROC-AUC, Accuracy 및 처음 보는 문제 ROC-AUC는 공식 `score.json` 값이며, 최적·종료 Epoch는 학습 이력 CSV를 기준으로 확인했다. 모든 실행에서 최적 Epoch 이후 50 Epoch에 종료했다.
+
+| Seed | SmallLSTM ROC-AUC | TimeGapLSTM ROC-AUC | 차이 (TimeGap - Small) |
+|---:|---:|---:|---:|
+| 42 | 0.566410 | 0.558322 | -0.008088 |
+| 43 | 0.661057 | 0.648208 | -0.012849 |
+| 44 | 0.566296 | 0.549360 | -0.016936 |
+| 평균 | 0.597921 | 0.585297 | -0.012624 |
+
+두 모델 모두 모든 Seed에서 `past-concept-ratio-v1` 기준선 ROC-AUC(약 0.5488)를 수치상 상회했다. 다만 이는 기준선보다 우수함을 입증한 결과가 아니다. SmallLSTM은 세 Seed 모두 TimeGapLSTM보다 Log Loss와 Brier가 낮고 ROC-AUC가 높았다. 정확도는 같은 Seed에서 두 모델이 동일하며 다수 클래스 기준선(약 0.7879)을 넘지 않았다.
+
+공식 `score.json` 6개의 전체 개론 Validation `roc_auc.value`, `se_row`(행 독립 표준오차), `se_group`(가명 묶음 표준오차)을 확인했다. 기준선의 정확한 ROC-AUC는 0.548814765이며, 리뷰 요청에 따라 아래 차이는 반올림한 기준선 0.5488을 빼서 계산했다. 기준선 자체의 행 독립 표준오차는 0.027120, 가명 묶음 표준오차는 0.067816이다.
+
+| Seed | 모델 | ROC-AUC − 0.5488 | 행 독립 표준오차 | 가명 묶음 표준오차 | 차이와 행 독립 표준오차 비교 |
+|---:|---|---:|---:|---:|---|
+| 42 | SmallLSTM | +0.017610 | 0.026792 | 0.040279 | 차이가 표준오차보다 작음 |
+| 42 | TimeGapLSTM | +0.009522 | 0.026948 | 0.035627 | 차이가 표준오차보다 작음 |
+| 43 | SmallLSTM | +0.112257 | 0.024296 | 0.057342 | 차이가 표준오차보다 큼 |
+| 43 | TimeGapLSTM | +0.099408 | 0.024708 | 0.048822 | 차이가 표준오차보다 큼 |
+| 44 | SmallLSTM | +0.017496 | 0.026795 | 0.031325 | 차이가 표준오차보다 작음 |
+| 44 | TimeGapLSTM | +0.000560 | 0.027111 | 0.039599 | 차이가 표준오차보다 작음 |
+
+Seed 42·44의 두 모델은 모두 기준선과의 차이가 각 모델의 행 독립 표준오차보다 작았다. 특히 Seed 44 TimeGapLSTM의 차이는 0.000560으로 행 독립 표준오차 0.027111보다 작다. Seed 43은 두 모델 모두 차이가 각 표준오차보다 컸지만, 이는 동일 Validation에서 측정한 개별 ROC-AUC의 표준오차와 비교한 것으로 모델과 기준선 간 차이의 표준오차나 유의성 검정 결과가 아니다. 따라서 이번 결과만으로 기준선보다 우수하다고 결론 내리지 않는다.
+
+#### 15-5. 기준 확률별 오답 판별 결과
+
+정답 확률이 기준보다 낮은 경우 오답으로 분류한다. 실제 오답은 137건, 실제 정답은 509건이다. 아래 집계는 학습 실행 시 공통 `threshold_rows()`가 출력한 값이다.
+
+| Seed | 기준 확률 | SmallLSTM 오답 검출 / 137 | SmallLSTM 정답 오검출 / 509 | TimeGapLSTM 오답 검출 / 137 | TimeGapLSTM 정답 오검출 / 509 |
+|---:|---:|---:|---:|---:|---:|
+| 42 | 0.60 | 8 | 30 | 8 | 32 |
+| 42 | 0.65 | 11 | 54 | 11 | 57 |
+| 42 | 0.70 | 21 | 73 | 20 | 73 |
+| 42 | 0.75 | 63 | 170 | 62 | 171 |
+| 43 | 0.60 | 9 | 41 | 9 | 43 |
+| 43 | 0.65 | 38 | 69 | 36 | 67 |
+| 43 | 0.70 | 54 | 123 | 48 | 114 |
+| 43 | 0.75 | 87 | 185 | 81 | 180 |
+| 44 | 0.60 | 0 | 4 | 0 | 3 |
+| 44 | 0.65 | 9 | 45 | 9 | 47 |
+| 44 | 0.70 | 21 | 84 | 19 | 80 |
+| 44 | 0.75 | 48 | 117 | 46 | 115 |
+
+기준 확률을 높이면 실제 오답 검출이 늘어나지만 실제 정답의 오검출도 증가한다. 별도 Test 평가와 오답 검출 비용 기준 없이 특정 기준 확률을 최적값으로 확정하지 않는다.
+
+#### 15-6. 개인 미션: 시간 특성 분포 분석
+
+`analyze_time_features.py`는 `Conditions(seed=42, course="intro", hide_rate=0.0)`과 `load_split()`으로 원래 데이터를 읽고 기존 `make_model_inputs()`의 `time_features`를 사용한다. 시간 특성 생성 로직을 다시 구현하지 않고 `gap_known=1` 비율과 확인된 데이터의 `gap_log` 중앙값·최댓값을 계산한다. 실제 학습의 Hide Rate는 0.3으로 유지했다.
+
+| 항목 | Train | Validation |
+|---|---:|---:|
+| 전체 행 | 3,647 | 646 |
+| 시간 확인 | 3,120 | 115 |
+| 모델 시간 특성 미확인 (gap_known=0) | 527 | 531 |
+| └ 관련 개념 시간 정보 미확인 | 527 | 455 |
+| └ UNK 개념에만 시간이 있어 제외 | 0 | 76 |
+| gap_known=1 비율 | 85.549767% | 17.801858% |
+| gap_log 중앙값 | 0.018174093 | 0.058368251 |
+| gap_log 최댓값 | 2.295108318 | 2.865505457 |
+| 풀이 간격 중앙값(초) | 1584.597266 | 5193.098645 |
+| 풀이 간격 최댓값(초) | 771164.156347 | 1430604.783694 |
+
+중앙값과 최댓값은 시간이 확인된 행에 대해서만 계산했으며 초 단위 값은 `expm1(gap_log) * 86400`으로 복원했다. 모델 시간 확인 비율 차이는 약 67.75%p이다.
+
+리뷰 대응으로 `analyze_time_features.py`에서 `raw["query_gap_known"]`의 등록 개념 칸(인덱스 2 이상), UNK 칸(1), PAD 칸(0)을 별도로 집계했다. 현재 문제의 개념 마스크와 결합하여 실제 모델의 `gap_known`과 일치하는지 확인했고, 미확인 행의 두 원인 합계가 Train 527건, Validation 531건과 일치했다. PAD 칸에 True인 행은 두 구간 모두 0건이었다. Validation 미확인 531건 중 455건(85.687382%)은 공통 입력에서 관련 개념 시간이 확인되지 않았고, 76건(14.312618%)은 UNK 개념에만 시간이 확인되어 기존 선택 정책에 의해 제외되었다. UNK까지 포함하면 Validation 191/646건(29.57%)에서 관련 개념의 시간이 확인되지만 모델이 사용하는 등록 개념 시간은 115/646건(17.80%)이다. 이 집계는 원본 타임스탬프의 존재 여부를 독립적으로 확인한 것은 아니다. 기존 gap_log 통계와 모델 시간 확인 비율은 변경되지 않았다.
+
+Seed 42·43·44 모두 TimeGapLSTM의 ROC-AUC가 SmallLSTM보다 낮았으며 평균 차이는 약 -0.012624로, 운영자의 Mac 실험과 같은 방향이었다. Train과 Validation의 모델 시간 확인 비율은 각각 85.55%, 17.80%였고, Validation 미확인 531건은 관련 개념 시간 정보 미확인 455건과 UNK 개념 시간 제외 76건으로 나뉘며 확인된 간격의 중앙값도 Validation에서 더 길었다. 이러한 시간 정보의 가용성·분포 차이와 UNK 제외 정책이 시간 특성 활용을 제한했을 가능성이 있으나, 이번 비교만으로 성능 저하의 원인을 확정할 수는 없다.
+
+#### 15-7. 결과 저장 및 검증
+
+학습 결과는 자료 묶음의 `comparison_results_common/seed-42`, `seed-43`, `seed-44`에 각각 최적 가중치 2개, 학습 이력 CSV 2개, `learning_curves.png` 1개씩 저장했다. 공식 채점 결과는 `.local/validation-results/2026-12-07/`에 모델별 `small-lstm-retrained-intro-2026-12-07-v1` 및 `timegap-lstm-retrained-intro-2026-12-07-v1` 형식으로 저장했다(이번 실행의 v1/v2/v3은 Seed 42/43/44에 대응).
+
+`lstm_common_results_20261207.zip`의 실제 파일 27개(가중치 6, 학습 이력 6, 그래프 3, 예측 CSV 6, 채점 JSON 6)에 대해 압축 CRC 검사를 통과했다. 학습 이력의 최저 검증 손실과 종료 Epoch, 공식 JSON 지표, 모델 식별자, 각 예측 CSV 646행 및 고유 풀이 ID 646개, 여섯 CSV의 풀이 ID 집합 일치, JSON에 기록된 예측 파일 SHA-256 일치 및 데이터 묶음 해시 일치를 확인했다. 체크포인트 재추론 및 원본 정답을 이용한 독립적인 Threshold 재집계는 수행하지 않았다. 원자료와 결과 파일은 비공개 보관하고 공개 PR에 포함하지 않는다.
+
+#### 15-8. 검증 범위와 한계
+
+- 동일 Validation으로 최적 Epoch를 선택하고 성능을 측정했으며 신규 Test 평가와 새로운 학습자에 대한 일반화 검증은 수행하지 않았다.
+- 세 Seed의 일관된 모델 간 차이와 기준선 대비 ROC-AUC 증가량은 관찰 결과이며 통계적 유의성 검정이 아니다. 개별 ROC-AUC 표준오차는 동일 평가 자료에서 계산한 모델 간 또는 기준선과의 차이 자체의 표준오차가 아니다. 시간 정보 가용성 차이, Dropout에 의한 시간 특성 교란 등 가능한 원인을 분리한 추가 실험은 수행하지 않았다.
+- 시간 특성 분석은 `hide_rate=0.0` 조건에서 실시했으며 학습은 `hide_rate=0.3` 조건이다. 이전 데이터 묶음과 이번 묶음의 점수는 평가 행과 학습 조건이 달라 직접적인 성능 증감으로 해석하지 않는다.
+- 최신 `train_compare_intro.py`의 실행은 검증했다. 기존 `test_compare.py --analyze-overfitting`은 12월 3일 묶음의 `comparison_results/SmallLSTM_history.csv`가 없어 중단되는 것을 확인했다(실행 방법 10절 참고). 기존 스크립트의 Seed별 결과 호환성은 수정하지 않았으며, 신규 가중치의 독립적인 재추론은 수행하지 않았다.
+
 ## Validation 예측 비교 방법
 
 2026-12-04에 기존 데이터 묶음(`common-input-f8-20261118`)의 두 모델 예측 CSV와 원본 Validation 데이터 299건을 `event_id` 기준으로 1:1 연결했다. 풀이별로 두 정답 확률의 절대 차이를 계산하고, 최댓값에 해당하는 모든 풀이를 선택한다.
@@ -1055,6 +1252,8 @@ python -m experiments.kimjs85529_a11y.compare_prediction_example
 
 
 ## 입력 처리부터 학습·예측까지 내 코드 설명
+
+아래 1~13절은 이전 실험의 구현 및 실행 기록이며, 최신 공통 학습 방식은 14절을 참고한다.
 
 ### 1. 공통 데이터 입력
 
@@ -1122,6 +1321,10 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 
 `train_compare_intro.py`는 전체 데이터에서 학습한 기존 가중치를 불러와 개론 Validation에서 평가하고, 개론 Train으로 별도 재학습한 모델을 동일한 개론 Validation에서 평가한다. 오답 가중치 3.0을 학습 손실에만 적용하고, 가중치 없는 Validation Loss로 최적 Epoch를 선택한다. `score_validation()`에 개론 행의 `event_ids`, sigmoid 확률, `course="intro"`, `output_root`를 전달하고 `render()`로 공식 지표를 출력한다. 기존 모델과 재학습 모델의 점수는 서로 다른 모델 식별자로 저장한다.
 
+### 14. 공통 학습 코드 활용 및 시간 특성 분석
+
+최신 `train_compare_intro.py`는 공통 `run()`에 모델 생성 및 입력 변환 함수를 전달하여 두 모델을 학습·채점한다. 공통 코드가 데이터 로딩, Seed 설정, 학습, 최적 가중치 복원, 공식 채점과 Threshold 집계를 담당하고, 담당 모델 코드는 모델 구조 및 입력 변환과 결과 저장을 담당한다. `analyze_time_features.py`는 공통 `load_split()`과 기존 `make_model_inputs()`를 호출해 시간 특성의 집계 통계를 출력한다.
+
 ## 질문을 받고 바꾼 부분
 
 | 확인 항목 | 구현 및 검증 방법 | 확인 결과 |
@@ -1159,8 +1362,16 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 | `output_root` 인자 지원 여부 | `inspect.signature(score_validation)` 확인 | `output_root=None`, `course=None` 지원 확인 |
 | 개론 비교의 공통 채점기 사용 | `train_compare_intro.py`에서 공통 채점 및 `course="intro"` 적용 | 기존·재학습 모델 4개 공식 채점 완료 |
 | 추가 실험 재현 및 결과 저장 | 전체 학습 후 개론 재학습 실행 | 최적 Epoch 및 ROC-AUC 재현, 공식 결과 폴더 6개 생성 확인 |
+| 신규 공통 학습 요구 | 공통 코드 수정 없이 Seed 42·43·44 학습 | 두 모델 총 6회 공식 채점 완료 |
+| 신규 자료 경로 적용 | 담당 파일 3개 경로 변경 및 기능 테스트 | 전체 AI Train 3,651건 검증 |
+| 시간 특성 분포 확인 | `analyze_time_features.py` 추가 | Train 85.55%, Validation 17.80% 시간 확인 |
+| 기준 확률별 오답 비교 | 공통 Threshold 출력 사용 | 24개 모델·Seed·Threshold 조합 확인 |
+| 공통 코드 기능 검증 | `python -m unittest experiments.common.test_common -v` | 8개 모두 통과 |
+| 시간 미확인 원인 구분 | `analyze_time_features.py`에서 등록 개념 및 UNK 시간 확인 여부 집계 | Validation 미확인 531건 = 455건 + UNK 제외 76건, 분류 검증 PASS |
+| 기존 스크립트 경로 변경 영향 | `test_compare.py --analyze-overfitting` 실행 및 README 경로 명시 | 신규 자료의 기존 `comparison_results/SmallLSTM_history.csv` 부재 확인 |
+| 기준선 대비 ROC-AUC 해석 | 공식 채점 JSON 6개의 기준선 대비 차이 및 두 종류 표준오차 비교 | Seed 42·44 모두 차이가 행 독립 표준오차보다 작으며 기준선 우수성은 확정하지 않음 |
 
-공개 저장소의 실험 소스 파일은 다음 9개로 구성된다.
+담당 폴더의 기존 실험 파일 9개와 신규 분석 파일 1개는 다음과 같다.
 
 - `inspect_gaps.py`
 - `test_gaps.py`
@@ -1171,5 +1382,6 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 - `README.md`
 - `compare_prediction_example.py`
 - `train_compare_intro.py`
+- `analyze_time_features.py`
 
-모델 구현 및 기능 검증, 실제 Recorded AI 데이터 학습, Validation·Test 자체 평가, 과적합 분석, 공식 Validation 채점을 완료했다. 공개 PR에는 전처리·모델·학습·평가 코드와 실험 기록 README만 포함했으며, 실제 학습 데이터, 모델 가중치, 학습 이력 CSV, 그래프 이미지, 개별 예측 CSV 및 공식 채점 JSON은 포함하지 않았다.
+모델 구현 및 기능 검증, 실제 Recorded AI 데이터 학습, Validation·Test 자체 평가, 과적합 분석, 공식 Validation 채점을 완료했다. 이전 공개 PR에는 전처리·모델·학습·평가 코드와 실험 기록 README만 포함했다. 이번 공통 학습 실험도 실제 학습 데이터, 모델 가중치, 학습 이력 CSV, 그래프 이미지, 개별 예측 CSV 및 공식 채점 JSON을 공개 PR에 포함하지 않는다.

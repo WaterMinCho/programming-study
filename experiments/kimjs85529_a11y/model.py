@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATASET_PATH = (
     PROJECT_ROOT.parent
     / "study-data"
-    / "common-input-f8-ai-addition-20261130"
+    / "common-input-f8-ai-20261203"
     / "recorded"
 )
 
