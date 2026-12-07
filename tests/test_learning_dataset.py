@@ -100,6 +100,20 @@ class DatasetTest(unittest.TestCase):
         self.assertLess(max(row["at"] for row in parts["train"]), min(row["at"] for row in parts["validation"]))
         self.assertLess(max(row["at"] for row in parts["validation"]), min(row["at"] for row in parts["test"]))
 
+    def test_split_boundaries_follow_row_counts_not_day_counts(self):
+        """날마다 행 수가 40·30·15·5·5·5 이면 날짜 수 기준은 90·5·5 로 나누고, 행 수 기준은 70·15·15 로 나눔."""
+        records = []
+        for day, count in enumerate((40, 30, 15, 5, 5, 5), start=1):
+            for index in range(count):
+                at = "2026-01-%02dT10:%02d:00+00:00" % (day, index)
+                records.append({"participant": "p", "track": "ai", "session": "%d-%d" % (day, index), "at": at,
+                                "prediction_at": at})
+        parts = dataset.split(records)
+        self.assertEqual([70, 15, 15], [len(parts[name]) for name in ("train", "validation", "test")])
+        self.assertEqual({"2026-01-03"}, {row["at"][:10] for row in parts["validation"]})
+        with self.assertRaises(ValueError):
+            dataset.split([row for row in records if row["at"] < "2026-01-03"])
+
     def test_synthetic_manifest_and_files_are_read_back(self):
         with tempfile.TemporaryDirectory() as root:
             output = Path(root) / "dataset"
