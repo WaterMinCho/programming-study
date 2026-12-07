@@ -67,3 +67,23 @@ class TitleTest(unittest.TestCase):
         files = mock.Mock(returncode=0, stdout="experiments/michae18/model.py", stderr="")
         with mock.patch.object(pr_title, "api", side_effect=[files, failed]):
             self.assertTrue(pr_title.linked("7", "Refs #119"))
+
+    def test_only_the_owner_changes_the_shared_model_code(self):
+        files = ["experiments/common/training.py", "experiments/michae18/train.py"]
+        self.assertTrue(pr_title.touches_common("michae18", files))
+        self.assertFalse(pr_title.touches_common("WaterMinCho", files))
+        self.assertFalse(pr_title.touches_common("waterMINcho", files))
+        self.assertFalse(pr_title.touches_common("michae18", ["experiments/michae18/train.py", "docs/experiments/common/x.md"]))
+        self.assertFalse(pr_title.touches_common("", files))
+
+    def test_shared_code_change_by_another_author_is_reported_before_the_issue_line(self):
+        def files(*paths):
+            return mock.patch.object(pr_title, "changed_files", return_value=list(paths))
+        with files("experiments/common/data.py"), mock.patch.object(pr_title, "is_issue", return_value=True):
+            self.assertEqual(pr_title.COMMON_HELP, pr_title.body_problem("7", "Refs #119", "wamangdoo"))
+            self.assertIsNone(pr_title.body_problem("7", "Refs #122", "WaterMinCho"))
+            self.assertEqual(pr_title.ISSUE_HELP, pr_title.body_problem("7", "본문", "WaterMinCho"))
+            self.assertTrue(pr_title.linked("7", "Refs #119"))
+        with mock.patch.object(pr_title, "changed_files", return_value=None):
+            self.assertIsNone(pr_title.body_problem("7", "", "wamangdoo"))
+

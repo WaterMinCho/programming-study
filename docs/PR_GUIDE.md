@@ -27,7 +27,7 @@ feat(model): LSTM 학습과 평가 추가
 공통 입력 버전 5의 합성 자료로 학습·평가·저장 코드를 추가했음. 빈 이력과 mask를 확인했으며 실제 수강생 자료의 학습은 실행하지 않았음.
 ```
 
-담당 이슈와 연결하려면 PR 본문의 한 줄에 `Refs WaterMinCho/programming-study#119`처럼 적습니다. 이슈의 작업을 모두 마친 마지막 PR에는 `Refs` 대신 `Closes WaterMinCho/programming-study#119`를 적으면 `main`에 머지될 때 이슈도 닫힙니다. `experiments/` 아래 파일을 바꾼 PR은 본문에 이 줄이 없거나 번호가 이 저장소의 이슈가 아니면 `PR 제목` 검사가 실패해 머지할 수 없습니다. 본문을 고치면 검사가 다시 실행됩니다. 본인 번호로 바꾸는 방법과 연결 확인은 [담당 이슈와 PR 연결하기](LEARNING_WORKFLOW.md#이슈와-pr-연결)를 따르세요.
+담당 이슈와 연결하려면 PR 본문의 한 줄에 `Refs WaterMinCho/programming-study#119`처럼 적습니다. 이슈의 작업을 모두 마친 마지막 PR에는 `Refs` 대신 `Closes WaterMinCho/programming-study#119`를 적으면 `main`에 머지될 때 이슈도 닫힙니다. `experiments/` 아래 파일을 바꾼 PR은 본문에 이 줄이 없거나 번호가 이 저장소의 이슈가 아니면 `PR 제목` 검사가 실패해 머지할 수 없습니다. 본문을 고치면 검사가 다시 실행됩니다. `experiments/common/`은 세 모델이 같이 쓰는 코드라서 운영자의 PR에서만 바꿉니다. 다른 작성자의 PR이 이 폴더의 파일을 바꾸면 같은 검사가 실패하므로, 바꿀 내용은 본인 폴더에 두고 운영자에게 알립니다. 본인 번호로 바꾸는 방법과 연결 확인은 [담당 이슈와 PR 연결하기](LEARNING_WORKFLOW.md#이슈와-pr-연결)를 따르세요.
 
 <a id="검사와-코드-검토를-구분합니다"></a>
 
