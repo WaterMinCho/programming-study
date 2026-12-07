@@ -1,5 +1,7 @@
 ﻿# kimjs85529_a11y - LSTM + Time Gap 실험 기록
 
+> **2026-12-07 안내**: `train_compare_intro.py`는 세 모델이 같이 쓰는 [공통 코드](../common/README.md)로 SmallLSTM과 TimeGapLSTM을 차례로 학습하고 채점합니다. 기본 자료는 12월 3일 묶음(`common-input-f8-ai-20261203`)이고, 학습 구간의 문제 번호를 30% 가립니다. 공통 조건은 `python -m experiments.kimjs85529_a11y.train_compare_intro --seed 43`처럼 옵션으로 바꿉니다. 11월 30일 묶음의 건수(2,076건·115건)를 확인하던 부분과 이전 가중치를 다시 채점하던 부분은 뺐습니다. 학습 기록과 가중치, 학습 곡선은 `recorded` 폴더 옆 `comparison_results_common/seed-시드값`에 저장하고, 공통 채점 결과(`predictions.csv`, `score.json`)는 저장소의 `.local/validation-results`에 `small-lstm-retrained-intro`, `timegap-lstm-retrained-intro`라는 이름으로 저장합니다. `train_compare.py`를 비롯한 다른 스크립트는 고치지 않았고 11월 30일 묶음을 읽습니다. 아래 기록의 수치는 11월 30일 묶음이나 그 전 자료로 낸 값입니다. 11월 30일 묶음의 값을 다시 내려면 `--dataset`에 그 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다.
+
 - **담당 모델:** LSTM + 풀이 간격(Time Gap)
 - **담당 이슈:** https://github.com/WaterMinCho/programming-study/issues/121
 - **기본 LSTM 참고 PR:** https://github.com/WaterMinCho/programming-study/pull/226

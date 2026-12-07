@@ -1,5 +1,7 @@
 # michae18 SmallLSTM 모델 실습
 
+> **2026-12-07 안내**: `train.py`는 세 모델이 같이 쓰는 [공통 코드](../common/README.md)로 자료 읽기, 학습, 채점을 합니다. 기본 자료는 12월 3일 묶음(`common-input-f8-ai-20261203`)이고, 학습 구간의 문제 번호를 30% 가립니다. 학습률, 오답 가중치, patience, 시드 같은 공통 조건은 `constants.py`가 공통 코드의 값을 가져오며, 바꿀 때는 `python -m experiments.michae18.train --seed 43`처럼 옵션으로 넘깁니다. `train.py`는 `constants.py`의 `Trainconfig` 값과 `Modelconfig.dropout`을 읽지 않고 실행 옵션을 씁니다. `test_model.py`가 부르는 `train_model`만 그 값을 씁니다. `input_check.py`와 `test_model.py`도 `constants.py`의 `DATASET_PATH`를 읽으므로 12월 3일 묶음을 읽고, 이 둘은 문제 번호를 가리지 않습니다. `DATASET_PATH`는 저장소 위치로 계산한 절대 경로가 됐습니다. `input_check.py`의 출력을 README에 붙일 때는 경로에서 계정 이름이 든 앞부분을 지웁니다. 학습 기록(history)의 `train_acc`·`val_acc`는 정답 확률 0.5를 기준으로 세고, 아래 옛 기록은 0.7을 기준으로 센 값이라 서로 비교하지 않습니다. 오답 분석은 전처럼 `prediction_threshold` 0.7을 씁니다. 아래 기록의 수치는 11월 30일 묶음이나 그 전 자료로 낸 값입니다. 11월 30일 묶음의 값을 다시 내려면 `--dataset`에 그 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다.
+
 학습자의 과거 풀이 이력과 현재 문제 정보를 이용해 다음 문제의 정답 확률을 예측하는 Knowledge Tracing 모델입니다.
 
 - 담당: `michae18` / SmallLSTM
@@ -34,7 +36,7 @@ model_study/
         └── ...                         # 원본 자료 구조 그대로 유지
 ```
 
-현재 `constants.py` 설정:
+2026-12-07 전의 `constants.py` 설정입니다. 지금은 `DATASET_PATH = COMMON.dataset`으로, 저장소 옆 `study-data/common-input-f8-ai-20261203/recorded`의 절대 경로를 가져옵니다.
 
 ```python
 DATASET_PATH = "../study-data/common-input-f8-ai-addition-20261130/recorded"
