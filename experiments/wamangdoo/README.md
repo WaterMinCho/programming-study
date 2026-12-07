@@ -1,5 +1,7 @@
 # wamangdoo - Transformer 실험 기록
 
+> **2026-12-07 안내**: `train.py`의 전체 학습·검증과 채점은 세 모델이 같이 쓰는 [공통 코드](../common/README.md)로 합니다. 기본 자료는 12월 3일 묶음(`common-input-f8-ai-20261203`)이고, 학습 구간의 문제 번호를 30% 가립니다. 옵션은 공통 코드의 이름을 따릅니다. `--epochs`는 `--max-epochs`로 바뀌었고, 학습은 전체 배치로만 하므로 `--batch-size`는 없어졌습니다. 소량 과적합 확인과 저장·불러오기 확인은 이 폴더의 `train.py`에 남아 있고, 소량 확인은 문제 번호를 가리지 않은 학습 구간 앞 32건으로 합니다. 아래 기록의 수치는 11월 30일 묶음이나 그 전 자료로 낸 값입니다. 11월 30일 묶음의 값을 다시 내려면 `--dataset`에 그 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다.
+
 - 담당 모델: Transformer
 - 담당 이슈: https://github.com/WaterMinCho/programming-study/issues/120
 - 이전 입력 확인 PR: https://github.com/WaterMinCho/programming-study/pull/189

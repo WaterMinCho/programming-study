@@ -261,7 +261,7 @@ flowchart TD
 
 ### 2026-12-07 같은 조건으로 돌린 검증 결과
 
-세 모델을 운영자 맥 한 대에서 아래 조건으로 한 번씩 학습하고 채점했습니다. 다음 비교도 이 조건에서 시작하고, 조건을 바꿀 때는 세 모델에 같이 적용합니다. 이 절의 값은 11월 30일 묶음으로 냈습니다. 같은 날 12월 3일까지의 풀이를 담고 검증 구간이 902행인 [12월 3일 묶음](LEARNING_DATA_ACCESS.md#11월-18일-뒤에-만든-ai-자료-묶음)을 공유했고, 그 묶음으로 낸 값은 아직 이 절에 없습니다.
+세 모델을 운영자 맥 한 대에서 아래 조건으로 한 번씩 학습하고 채점했습니다. 다음 비교도 이 조건에서 시작하고, 조건을 바꿀 때는 세 모델에 같이 적용합니다. 이 절의 값은 11월 30일 묶음으로 냈습니다. 같은 날 12월 3일까지의 풀이를 담고 검증 구간이 902행인 [12월 3일 묶음](LEARNING_DATA_ACCESS.md#11월-18일-뒤에-만든-ai-자료-묶음)을 공유했고, 그 묶음으로 낸 값은 [아래 절](#12월-3일-묶음과-공통-코드로-돌린-검증-결과)에 있습니다.
 
 | 항목 | 값 |
 |---|---|
@@ -294,11 +294,45 @@ flowchart TD
 
 같은 코드와 시드로 돌려도 장비가 다르면 값이 달라집니다. 이 표는 Apple MPS에서 낸 값입니다. 같은 설정의 SmallLSTM이 CUDA 장비에서는 최적 epoch 128이었고 이 표에서는 177입니다. 각 폴더 README의 값과 이 표를 나란히 비교하지 않습니다.
 
-저장소 폴더 옆의 `study-data/common-input-f8-ai-addition-20261130`에 자료를 풀어 두고 저장소 맨 위 폴더에서 아래 명령을 실행하면 같은 조건으로 다시 돌릴 수 있습니다. `train_compare`는 `train_compare_intro`가 읽는 이전 가중치 파일을 만듭니다. `experiments/michae18`과 `experiments/kimjs85529_a11y`의 스크립트는 학습 곡선을 그리므로 `matplotlib`이 설치되어 있어야 합니다.
+이 절의 값은 세 폴더의 학습 스크립트가 공통 코드를 쓰기 전에 낸 것입니다. 지금 스크립트로 같은 값을 다시 내려면 `--dataset`에 11월 30일 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다. 2026년 12월 7일에 이 방법으로 세 스크립트가 낸 네 번의 학습(`train_compare_intro`가 함께 학습하는 SmallLSTM 포함)의 최적 epoch와 채점 값이 위 표와 같게 나오는 것을 확인했습니다. 이 확인은 Apple MPS에서 했습니다. CPU만 있는 장치에서는 공통 코드가 모델을 만든 뒤 시드를 다시 넣어 dropout 난수가 달라지므로, `experiments/michae18`과 `experiments/wamangdoo`의 옛 실행과 값이 다를 수 있습니다.
+
+```bash
+python -m experiments.michae18.train --dataset ../study-data/common-input-f8-ai-addition-20261130/recorded --hide-rate 0
+python -m experiments.kimjs85529_a11y.train_compare_intro --dataset ../study-data/common-input-f8-ai-addition-20261130/recorded --hide-rate 0
+python -m experiments.wamangdoo.train --skip-overfit-check --dataset ../study-data/common-input-f8-ai-addition-20261130/recorded --hide-rate 0
+```
+
+<a id="12월-3일-묶음과-공통-코드로-돌린-검증-결과"></a>
+
+### 2026-12-07 12월 3일 묶음과 공통 코드로 돌린 검증 결과
+
+같은 날 세 폴더의 학습 스크립트가 [공통 코드](../experiments/common/README.md)로 자료를 읽고, 학습하고, 채점하게 바꿨습니다. 아래는 [12월 3일 묶음](LEARNING_DATA_ACCESS.md#11월-18일-뒤에-만든-ai-자료-묶음)으로 운영자 맥에서 한 번씩 낸 값입니다. 검증 구간이 달라서 위 11월 30일 묶음의 표와 나란히 비교하지 않습니다.
+
+| 항목 | 값 |
+|---|---|
+| 자료 | `common-input-f8-ai-20261203`의 `ai` 과목에서 AI 개론 행만 씁니다. 학습 3,647행, 검증 646행(오답 137행, 가명 5개)입니다. |
+| 문제 번호 가리기 | 학습 구간에서 번호표에 있는 문항의 30%를 골라 문제 번호를 `<UNK>`로 바꿉니다(`--hide-rate 0.3`). 검증 구간은 바꾸지 않습니다. |
+| 그 밖의 조건 | 오답 가중치 3, patience 50, 전체 배치, Adam(학습률 0.001, weight decay 0.001), 난수 시드 42, dropout 0.2, 이력 길이 32입니다. 위 표와 같습니다. |
+
+| 모델 | 최적 epoch(종료) | 로그 손실 | Brier | ROC-AUC | 처음 보는 문제 576행의 ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| SmallLSTM (`experiments/michae18`) | 79 (129) | 0.5242 ± 0.0183 | 0.1706 ± 0.0082 | 0.5654 ± 0.0268 | 0.5757 |
+| TimeGapLSTM (`experiments/kimjs85529_a11y`) | 77 (127) | 0.5275 ± 0.0177 | 0.1718 ± 0.0079 | 0.5570 ± 0.0270 | 0.5633 |
+| SmallTransformer (`experiments/wamangdoo`) | 39 (89) | 0.5297 ± 0.0173 | 0.1728 ± 0.0079 | 0.5712 ± 0.0267 | 0.5847 |
+| 기준선 `past-concept-ratio-v1` | - | 0.6741 ± 0.0079 | 0.2406 ± 0.0036 | 0.5488 ± 0.0271 | 0.5582 |
+| 기준선 `per-participant` | - | 0.5348 ± 0.0215 | 0.1751 ± 0.0085 | 0.5520 ± 0.0271 | 0.5516 |
+| 기준선 `overall-mean` | - | 0.5558 ± 0.0330 | 0.1767 ± 0.0124 | 0.5000 ± 0.0278 | 0.5000 |
+
+± 뒤의 값은 행 독립 표준오차입니다. 검증 구간의 가명이 5개라서 가명 묶음 표준오차도 계산됐고, ROC-AUC에서 세 모델이 0.035~0.041, `past-concept-ratio-v1`이 0.068, `per-participant`가 0.128입니다. `experiments/kimjs85529_a11y`의 스크립트가 함께 학습하는 SmallLSTM은 위 표의 SmallLSTM과 값이 같게 나왔습니다.
+
+세 모델의 ROC-AUC는 0.56~0.57이고 기준선 `past-concept-ratio-v1`이 0.55입니다. 차이가 0.01~0.02로 표준오차보다 작아서, 세 모델이 이 기준선보다 낫다고 말할 수 없습니다. 로그 손실은 세 모델이 0.52~0.53이고, 모든 행에 같은 확률을 내는 `overall-mean`이 0.56, 가명마다 학습 구간의 정답 비율을 내는 `per-participant`가 0.53입니다. 0.5를 기준으로 자른 정확도는 세 모델 모두 0.7879로, 모든 행을 정답으로 예측한 값과 같습니다.
+
+검증 구간 646행 가운데 576행은 이번 문제가 학습 번호표에 없습니다. 대부분 모의고사 문제입니다. 문제 번호를 가리지 않고 학습하면(`--hide-rate 0`) 같은 자료에서 ROC-AUC가 SmallLSTM 0.5551, TimeGapLSTM 0.5264, SmallTransformer 0.4043이었습니다. 같은 절차로 시드 43·44까지 돌린 9번 가운데 7번이 0.5보다 낮았고(0.37~0.56), 30%를 가리면 9번 모두 0.55~0.66이었습니다. 같은 조건에서도 시드에 따라 ROC-AUC가 0.12까지(30%를 가릴 때는 0.09까지) 달라지므로 한 번 돌린 값으로 모델의 순서를 정하지 않습니다. 까닭과 가리지 않을 때·30%를 가릴 때의 시드별 범위는 [공통 코드 안내](../experiments/common/README.md#학습-구간의-문제-번호를-가리는-까닭)에 있습니다.
+
+저장소 폴더 옆의 `study-data/common-input-f8-ai-20261203`에 자료를 풀어 두고 저장소 맨 위 폴더에서 아래 명령을 실행하면 같은 조건으로 다시 돌릴 수 있습니다. 시드를 바꿀 때는 `--seed 43`처럼 옵션을 붙입니다. `experiments/michae18`과 `experiments/kimjs85529_a11y`의 스크립트는 학습 곡선을 그리므로 matplotlib이 필요합니다.
 
 ```bash
 python -m experiments.michae18.train
-python -m experiments.kimjs85529_a11y.train_compare
 python -m experiments.kimjs85529_a11y.train_compare_intro
 python -m experiments.wamangdoo.train --skip-overfit-check
 ```
