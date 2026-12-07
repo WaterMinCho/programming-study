@@ -488,7 +488,19 @@ python -u -m experiments.kimjs85529_a11y.train_compare_intro --seed 43
 python -u -m experiments.kimjs85529_a11y.train_compare_intro --seed 44
 ```
 
-각 명령은 두 모델을 차례로 학습하고 공식 Validation 채점 및 기준 확률별 오답 집계를 수행한다. 기존 전체 학습 가중치는 필요하지 않다. 조건 변경은 공통 파일을 수정하지 않고 실행 옵션으로 전달한다. 같은 Seed로 재실행하면 Seed별 학습 결과를 덮어쓸 수 있다. 공식 채점 결과는 별도 버전 폴더에 저장된다. 기존 `train_compare.py`, `test_compare.py`, `compare_prediction_example.py`의 신규 자료 및 Seed별 결과 경로 호환성은 이번에 검증하지 않았다.
+각 명령은 두 모델을 차례로 학습하고 공식 Validation 채점 및 기준 확률별 오답 집계를 수행한다. 기존 전체 학습 가중치는 필요하지 않다. 조건 변경은 공통 파일을 수정하지 않고 실행 옵션으로 전달한다. 같은 Seed로 재실행하면 Seed별 학습 결과를 덮어쓸 수 있다. 공식 채점 결과는 별도 버전 폴더에 저장된다. 기존 `train_compare.py`, `test_compare.py`, `compare_prediction_example.py`, `test_data_model.py`는 `model.DATASET_PATH`를 import하므로 `model.py`의 경로 변경에 따라 기본 자료도 12월 3일 묶음으로 바뀌었다. 기존 학습·평가 스크립트는 해당 묶음의 `comparison_results` 및 `model-predictions`를 사용한다. `test_compare.py`는 `comparison_results/SmallLSTM_best.pt`, `TimeGapLSTM_best.pt` 및 학습 이력을 찾으므로 신규 `comparison_results_common/seed-N` 결과를 자동으로 읽지 않는다. 9절은 당시 코드와 자료로 재현하는 방법이며, 최신 코드에서 그대로 실행하면 동일한 실험이 되지 않는다.
+
+리뷰 대응으로 다음 명령을 실행하여 기존 결과 경로를 확인했다.
+
+```powershell
+python -m experiments.kimjs85529_a11y.test_compare --analyze-overfitting
+```
+
+```text
+FileNotFoundError: 학습 기록 파일이 없습니다: C:\study-data\common-input-f8-ai-20261203\comparison_results\SmallLSTM_history.csv
+```
+
+기존 경로의 학습 이력이 없어 과적합 분석이 중단되었음을 확인했다. 신규 Seed별 결과와 기존 결과 경로는 구분하며, 기존 스크립트의 저장 경로를 변경하거나 재학습하지 않았다.
 
 ## 결과와 오류 사례
 
@@ -1185,16 +1197,20 @@ Log Loss, Brier, ROC-AUC, Accuracy 및 처음 보는 문제 ROC-AUC는 공식 `s
 |---|---:|---:|
 | 전체 행 | 3,647 | 646 |
 | 시간 확인 | 3,120 | 115 |
-| 시간 미확인 | 527 | 531 |
+| 모델 시간 특성 미확인 (gap_known=0) | 527 | 531 |
+| └ 관련 개념 시간 정보 미확인 | 527 | 455 |
+| └ UNK 개념에만 시간이 있어 제외 | 0 | 76 |
 | gap_known=1 비율 | 85.549767% | 17.801858% |
 | gap_log 중앙값 | 0.018174093 | 0.058368251 |
 | gap_log 최댓값 | 2.295108318 | 2.865505457 |
 | 풀이 간격 중앙값(초) | 1584.597266 | 5193.098645 |
 | 풀이 간격 최댓값(초) | 771164.156347 | 1430604.783694 |
 
-중앙값과 최댓값은 시간이 확인된 행에 대해서만 계산했으며 초 단위 값은 `expm1(gap_log) * 86400`으로 복원했다. 시간 확인 비율 차이는 약 67.75%p이다.
+중앙값과 최댓값은 시간이 확인된 행에 대해서만 계산했으며 초 단위 값은 `expm1(gap_log) * 86400`으로 복원했다. 모델 시간 확인 비율 차이는 약 67.75%p이다.
 
-Seed 42·43·44 모두 TimeGapLSTM의 ROC-AUC가 SmallLSTM보다 낮았으며 평균 차이는 약 -0.012624로, 운영자의 Mac 실험과 같은 방향이었다. Train의 시간 확인 비율은 85.55%인 반면 Validation에서는 17.80%에 불과하고, 확인된 풀이 간격의 중앙값도 Validation에서 더 길었다. 이러한 시간 정보의 가용성 및 분포 차이가 시간 특성의 성능 개선을 제한했을 가능성이 있으나, 이번 비교만으로 원인을 확정할 수는 없다.
+리뷰 대응으로 `analyze_time_features.py`에서 `raw["query_gap_known"]`의 등록 개념 칸(인덱스 2 이상), UNK 칸(1), PAD 칸(0)을 별도로 집계했다. 현재 문제의 개념 마스크와 결합하여 실제 모델의 `gap_known`과 일치하는지 확인했고, 미확인 행의 두 원인 합계가 Train 527건, Validation 531건과 일치했다. PAD 칸에 True인 행은 두 구간 모두 0건이었다. Validation 미확인 531건 중 455건(85.687382%)은 공통 입력에서 관련 개념 시간이 확인되지 않았고, 76건(14.312618%)은 UNK 개념에만 시간이 확인되어 기존 선택 정책에 의해 제외되었다. UNK까지 포함하면 Validation 191/646건(29.57%)에서 관련 개념의 시간이 확인되지만 모델이 사용하는 등록 개념 시간은 115/646건(17.80%)이다. 이 집계는 원본 타임스탬프의 존재 여부를 독립적으로 확인한 것은 아니다. 기존 gap_log 통계와 모델 시간 확인 비율은 변경되지 않았다.
+
+Seed 42·43·44 모두 TimeGapLSTM의 ROC-AUC가 SmallLSTM보다 낮았으며 평균 차이는 약 -0.012624로, 운영자의 Mac 실험과 같은 방향이었다. Train과 Validation의 모델 시간 확인 비율은 각각 85.55%, 17.80%였고, Validation 미확인 531건은 관련 개념 시간 정보 미확인 455건과 UNK 개념 시간 제외 76건으로 나뉘며 확인된 간격의 중앙값도 Validation에서 더 길었다. 이러한 시간 정보의 가용성·분포 차이와 UNK 제외 정책이 시간 특성 활용을 제한했을 가능성이 있으나, 이번 비교만으로 성능 저하의 원인을 확정할 수는 없다.
 
 #### 15-7. 결과 저장 및 검증
 
@@ -1207,7 +1223,7 @@ Seed 42·43·44 모두 TimeGapLSTM의 ROC-AUC가 SmallLSTM보다 낮았으며 �
 - 동일 Validation으로 최적 Epoch를 선택하고 성능을 측정했으며 신규 Test 평가와 새로운 학습자에 대한 일반화 검증은 수행하지 않았다.
 - 세 Seed의 일관된 차이는 관찰 결과이며 통계적 유의성 검정이 아니다. 시간 정보 가용성 차이, Dropout에 의한 시간 특성 교란 등 가능한 원인을 분리한 추가 실험은 수행하지 않았다.
 - 시간 특성 분석은 `hide_rate=0.0` 조건에서 실시했으며 학습은 `hide_rate=0.3` 조건이다. 이전 데이터 묶음과 이번 묶음의 점수는 평가 행과 학습 조건이 달라 직접적인 성능 증감으로 해석하지 않는다.
-- 최신 `train_compare_intro.py`의 실행은 검증했으나 과거 평가·예측 스크립트의 신규 Seed별 저장 경로 호환성과 이번 학습 가중치의 독립적인 재추론은 검증하지 않았다.
+- 최신 `train_compare_intro.py`의 실행은 검증했다. 기존 `test_compare.py --analyze-overfitting`은 12월 3일 묶음의 `comparison_results/SmallLSTM_history.csv`가 없어 중단되는 것을 확인했다(실행 방법 10절 참고). 기존 스크립트의 Seed별 결과 호환성은 수정하지 않았으며, 신규 가중치의 독립적인 재추론은 수행하지 않았다.
 
 ## Validation 예측 비교 방법
 
@@ -1338,6 +1354,8 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 | 시간 특성 분포 확인 | `analyze_time_features.py` 추가 | Train 85.55%, Validation 17.80% 시간 확인 |
 | 기준 확률별 오답 비교 | 공통 Threshold 출력 사용 | 24개 모델·Seed·Threshold 조합 확인 |
 | 공통 코드 기능 검증 | `python -m unittest experiments.common.test_common -v` | 8개 모두 통과 |
+| 시간 미확인 원인 구분 | `analyze_time_features.py`에서 등록 개념 및 UNK 시간 확인 여부 집계 | Validation 미확인 531건 = 455건 + UNK 제외 76건, 분류 검증 PASS |
+| 기존 스크립트 경로 변경 영향 | `test_compare.py --analyze-overfitting` 실행 및 README 경로 명시 | 신규 자료의 기존 `comparison_results/SmallLSTM_history.csv` 부재 확인 |
 
 담당 폴더의 기존 실험 파일 9개와 신규 분석 파일 1개는 다음과 같다.
 
