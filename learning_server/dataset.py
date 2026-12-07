@@ -271,15 +271,25 @@ def prepare(events, synthetic=None, exclusions=None, exclude_linked=False):
     return output
 
 def split(records):
-    days = sorted({datetime.datetime.fromisoformat(row["at"]).astimezone(datetime.timezone.utc).date() for row in records})
+    """UTC 날짜 경계 가운데 그 앞까지의 행 수가 전체의 70%, 85% 에 가장 가까운 곳에서 학습·검증·평가 구간을 나눔.
+    날짜 수의 70%, 85% 로 나누면 풀이가 몰린 날이 학습 구간에 들어가 검증·평가 구간이 작아져서 행 수로 고름."""
+    def day(row):
+        return datetime.datetime.fromisoformat(row["at"]).astimezone(datetime.timezone.utc).date()
+
+    counts = Counter(day(row) for row in records)
+    days = sorted(counts)
     if len(days) < 3:
         raise ValueError("시간순 평가에는 3일 이상의 관찰 기록이 필요합니다.")
-    train_end = max(1, min(len(days) - 2, int(len(days) * 0.7)))
-    valid_end = max(train_end + 1, min(len(days) - 1, int(len(days) * 0.85)))
+    before = [sum(counts[earlier] for earlier in days[:end]) for end in range(len(days))]
+
+    def nearest(ratio, first, last):
+        return min(range(first, last + 1), key=lambda end: abs(before[end] - len(records) * ratio))
+
+    train_end = nearest(0.7, 1, len(days) - 2)
+    valid_end = nearest(0.85, train_end + 1, len(days) - 1)
 
     def part(row):
-        day = datetime.datetime.fromisoformat(row["at"]).astimezone(datetime.timezone.utc).date()
-        return "train" if day < days[train_end] else ("validation" if day < days[valid_end] else "test")
+        return "train" if day(row) < days[train_end] else ("validation" if day(row) < days[valid_end] else "test")
 
     groups = {}
     for row in records:

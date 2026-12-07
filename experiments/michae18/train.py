@@ -1,41 +1,37 @@
 from experiments.michae18.model import SmallLSTM
-from experiments.michae18.input_check import load_data
-from learning_server.score import render, score_validation
+from experiments.michae18.input_check import data_to_tensor
 
-from experiments.michae18.constants import DATASET_PATH, TRACK, SEED, Trainconfig, Modelconfig
+from experiments.michae18.constants import SEED, Trainconfig, Modelconfig
 from experiments.michae18.error_analysis import analyze_wrong_predictions, analyze_fp_case
-import random
+from experiments.common import conditions as common_conditions
+from experiments.common.run import parser, run
+from experiments.common.training import fit, get_device, set_seed as common_set_seed
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.optim as optim
 import matplotlib.pyplot as plt
-import copy
 
-
-def get_device():
-    if torch.cuda.is_available():
-        return torch.device("cuda") # Google Colab (NVIDIA GPU)
-    elif torch.backends.mps.is_available():
-        return torch.device("mps")  # MacBook M3 (Apple Silicon GPU)
-    else:
-        return torch.device("cpu")  # GPU 없을 때
 
 def set_seed():
-    seed = SEED
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
+    common_set_seed(SEED)
+    return SEED
 
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-    if torch.backends.mps.is_available():
-        torch.mps.manual_seed(seed)
 
-    return seed
+# 공통 실행 순서(experiments/common/run.py)가 부르는 함수 둘: 모델 만들기와 입력 바꾸기
+def build(vocabulary, conditions):
+    return SmallLSTM(
+        len(vocabulary["questions"]),
+        len(vocabulary["concepts"]),
+        config=Modelconfig(dropout=conditions.dropout)
+    )
+
+
+def to_inputs(raw, device):
+    inputs, _ = data_to_tensor({"inputs": raw, "targets": []})
+    return {key: value.to(device) for key, value in inputs.items()}
+
 
 # 과적합 방지를 위한 수단: early_stopping, weight_decay, dropout, embeding_num, hidden_num 수정
-# SmallLSTM 학습 모델 생성
+# SmallLSTM 학습 모델 생성. 학습 루프는 세 모델이 같이 쓰는 experiments/common/training.py 의 fit 을 부름
 def train_model(
     train_inputs,
     train_targets,
@@ -46,189 +42,28 @@ def train_model(
     device: torch.device,
     config: Trainconfig,
     model_config: Modelconfig
-): 
-    # train 입력 값 데이터 설정
-    train_inputs = {
-        key: value.to(device)
-        for key, value in train_inputs.items()
-    }
-
-    # train 정오답 데이터 설정
+):
+    train_inputs = {key: value.to(device) for key, value in train_inputs.items()}
     train_targets = train_targets.to(device)
-
-    # validation 입력 값 데이터 설정
-    val_inputs = {
-        key : value.to(device)
-        for key, value in val_inputs.items()
-    }
-
-    # validation 정오답 데이터 설정
+    val_inputs = {key: value.to(device) for key, value in val_inputs.items()}
     val_targets = val_targets.to(device)
 
-    
-    # SmallLSTM 불러오기
-    model = SmallLSTM(num_questions, num_concepts, config = model_config).to(device)
-    # 데이터 많아진 만큼 embeding_num, hidden_num 수정 필요?
-
-    num_correct = (train_targets == 1).sum().item()
-    num_wrong = (train_targets == 0).sum().item()
-
-    if num_correct == 0 or num_wrong == 0:
+    if (train_targets == 1).sum().item() == 0 or (train_targets == 0).sum().item() == 0:
         raise ValueError("Train 데이터에 두 클래스가 모두 필요합니다.")
 
-    wrong_weight =  config.wrong_weight # num_correct / num_wrong # 7.0934 -> 1 -> 2 -> 5 -> 3 -> 4 현재 3이 가장 좋음
+    model = SmallLSTM(num_questions, num_concepts, config = model_config).to(device)
 
-    sample_weights = torch.where(
-        train_targets == 0,
-        wrong_weight,
-        1.0
+    conditions = common_conditions.Conditions(
+        lr=config.lr,
+        weight_decay=config.weight_decay,
+        max_epochs=config.max_epoch,
+        patience=config.patience,
+        wrong_weight=config.wrong_weight,
+        dropout=model_config.dropout
     )
-    # 학습용 손실 함수
-    train_criterion = nn.BCEWithLogitsLoss(
-        weight=sample_weights
-    )
+    history, best_epoch = fit(model, train_inputs, train_targets, val_inputs, val_targets, conditions)
 
-    # 평가용 손실 함수
-    criterion = nn.BCEWithLogitsLoss()
-
-    print("오답 가중치:", wrong_weight)
-
-    # 최적화 정의
-    # 가중치 과도한 상승을 막기 위한 weight_decay 비교하기(0, 1e-5, 1e-4,1e-3)
-    # 최적화 함수 비교하기(Adam  VS  AdamW)
-    optimizer = optim.Adam(model.parameters(), lr = config.lr, weight_decay = config.weight_decay)
-
-    # 기록
-    history = []
-
-    # early stopping 변수 정의
-    # best_val_loss 정의
-    best_val_loss = float('inf')
-    # best_epoch 초기화
-    best_epoch = 0
-    # 얼마까지 봐줄래?
-    patience = config.patience
-    # loss가 변하지 않은 횟수
-    counter = 0
-    # best_epoch일 때의 파라미터 값 저장하기
-    best_model_state = None
-    best_history = None
-
-    # 상수값 확인하기
-    print()
-    print("=== Model Config ===")
-    print("Embedding Dim:", model.embedding.embedding_dim)
-    print("Hidden Size:", model.lstm.hidden_size)
-    print("Dropout Rate:", model.dropout.p)
-
-    print("=== Train Config ===")
-    print("Learning Rate:", optimizer.param_groups[0]["lr"])
-    print("Weight Decay:", optimizer.param_groups[0]["weight_decay"])
-    print("Max Epoch:", config.max_epoch)
-    print("Patience:", config.patience)
-    print("Prediction Threshold:", config.prediction_threshold)
-    print()
-
-    # 학습 시작
-    for epoch in range(config.max_epoch):
-        # 학습 한다~
-        model.train()
-        # 이전 학습 단계에서 누적된 기울기 초기화
-        optimizer.zero_grad()
-        # train 입력값 넣은 모델의 출력 값 = logit 값
-        logits = model(train_inputs)
-        # 손실값 정의
-        loss = train_criterion(logits, train_targets)
-        # 기울기 계산
-        loss.backward()
-
-        # optimizer 전 
-        if epoch == 0:
-            weight_before = model.fc.weight.detach().clone()
-
-        # 가중치 업데이트
-        optimizer.step()
-
-        # optim 후
-        if epoch == 0:
-            weight_after = model.fc.weight.detach().clone()
-
-            weight_change = (
-                weight_after - weight_before
-            ).abs()
-
-            print("=== Optimizer Step Comparison ===")
-            print("Before:", weight_before.flatten()[:5])
-            print("After :", weight_after.flatten()[:5])
-            print("Max weight change:", weight_change.max().item())
-            print("Mean weight change:", weight_change.mean().item())
-            
-        # 예측할거야~!
-        model.eval()
-        # 학습 안한다~!
-        with torch.no_grad():
-            # 모델의 입력 값으로 train 데이터 넣어 불러오기
-            logits = model(train_inputs)
-            # 손실값 확인
-            train_loss = criterion(logits, train_targets).item()
-            # 추가: 가중치 적용 Train Loss
-            weighted_train_loss = train_criterion(
-                logits, train_targets
-            ).item()
-            
-            # 확률로 변환
-            predicted = (torch.sigmoid(logits) >= config.prediction_threshold).float()
-            # 
-            train_acc = (
-                (predicted == train_targets).float().mean().item()
-            )
-
-            # 모델의 입력 값으로 train 데이터 넣어 불러오기
-            val_logit = model(val_inputs)
-            # loss 값 계산
-            val_loss = criterion(val_logit, val_targets).item()
-
-            # early_stopping 구현
-            # best_val_loss 보다 적을 때 업데이트
-            if val_loss < best_val_loss:
-                best_val_loss = val_loss
-                # 해당 epoch 저장
-                best_epoch = epoch + 1
-                # model.state_dict: 모델의 파라미터를 딕셔너리 형태로 변환
-                best_model_state = copy.deepcopy(model.state_dict())
-                counter = 0
-            else:
-                # best_val_loss가 변하지 않을 때 횟수 증가
-                counter += 1
-            
-            val_predicted = (torch.sigmoid(val_logit) >= config.prediction_threshold).float()
-    
-            val_acc = (val_predicted == val_targets).float().mean().item()
-    
-            history.append({
-                'epoch': epoch + 1,
-                'train_loss': train_loss,
-                'weighted_train_loss': weighted_train_loss,
-                'train_acc': train_acc,
-                'val_loss': val_loss,
-                'val_acc': val_acc
-            })
-
-            # best_val_loss 값이 20번 이상 변화가 없다면 학습 중단
-            if counter >= patience:
-                print(f'early stopping at epoch {epoch + 1}')
-                break
-
-            if epoch % 50 == 0:
-                print(f'''epoch: {epoch} | train_loss: {train_loss:.4f} | val_loss: {val_loss:.4f} 
-                | train_acc: {train_acc:.4f} | val_acc: {val_acc:.4f} \n''')
-
-    # best_model_state가 존재한다면 최적의 가중치 뽑기
-    if best_model_state is not None:
-        model.load_state_dict(best_model_state)
-        best_history = history[best_epoch - 1]
-
-    return model, history, best_history
+    return model, history, history[best_epoch - 1]
 
 # eval () 전후 비교 명령
 def compare_train_eval(model, inputs, device):
@@ -307,16 +142,20 @@ def main():
     print("CUDA 사용 가능:", torch.cuda.is_available())
     print("PyTorch CUDA 버전:", torch.version.cuda)
 
-    device = get_device()    
-    seed = set_seed()
-    print(seed)
-
+    # 공통 조건은 옵션으로 바꿈. 예: python -m experiments.michae18.train --seed 43 --wrong-weight 1
+    args = parser("SmallLSTM 을 공통 조건으로 학습하고 검증 구간을 채점합니다.").parse_args()
+    conditions = common_conditions.from_args(args)
     train_config = Trainconfig()
-    model_config = Modelconfig()
 
-    # input_check에서 텐서변화된 데이터들(train, validation, test) 불러오기. vocabulary는 동일하여 _ 처리
-    train_inputs, train_targets, train_vocabulary = load_data('train')
-    val_inputs, val_targets, _, val_event_ids = load_data('validation', return_event_ids=True)
+    # 자료 읽기, 학습, 공통 채점, 기준 확률별 오답 건수 출력까지 공통 순서로 함
+    outcome = run("small-lstm", build, to_inputs, conditions)
+
+    model, history, device = outcome["model"], outcome["history"], outcome["device"]
+    best_history = history[outcome["best_epoch"] - 1]
+    train_inputs, val_inputs = outcome["inputs"], outcome["val_inputs"]
+    train_targets = torch.as_tensor(outcome["train"]["targets"], dtype=torch.float32)
+    val_targets = torch.as_tensor(outcome["validation"]["targets"], dtype=torch.float32)
+    val_event_ids = outcome["validation"]["event_ids"]
 
     # 데이터 불균형 확인 코드
     for name, targets in [
@@ -333,25 +172,6 @@ def main():
         print("오답:", wrong)
         print(f"정답률: {correct / total:.4%}")
         print(f"오답률: {wrong / total:.4%}")
-    # test_inputs, test_targets, _ = load_data('test')
-
-
-
-    # vocabulary의 크기로 Embedding 크기 설정 (수정 후)
-    num_questions = len(train_vocabulary["questions"])
-    num_concepts = len(train_vocabulary["concepts"])
-
-    model, history, best_history = train_model(
-        train_inputs=train_inputs,
-        train_targets=train_targets,
-        val_inputs=val_inputs,
-        val_targets=val_targets,
-        num_questions=num_questions,
-        num_concepts=num_concepts,
-        device=device,
-        config=train_config,
-        model_config=model_config
-    )
 
     # Train 데이터도 모두 정답으로 예측하는지 확인
     train_probabilities = predict_probabilities(
@@ -379,12 +199,8 @@ def main():
         device
     )
 
-    # Validation 확률 예측
-    probabilities = predict_probabilities(
-        model,
-        val_inputs,
-        device
-    )
+    # Validation 확률은 공통 순서가 채점에 쓴 값을 그대로 씀
+    probabilities = np.asarray(outcome["probabilities"])
 
     assert len(probabilities) == len(val_event_ids)
     assert len(probabilities) == len(val_targets)
@@ -406,20 +222,6 @@ def main():
     print("\n=== FP Case Analysis ===")
     print(case_result)
 
-     
-    result, run_dir = score_validation(
-        dataset_path=DATASET_PATH,
-        track=TRACK,
-        event_ids=val_event_ids,
-        probabilities=probabilities,
-        model_name="small-lstm",
-        course="intro"
-    )
-    print(render(result))
-    print(f"검증 결과 저장: {run_dir}")
-
-
-    # print(model, history[-1], best_history)
     print('\n',model, history[-1])
     print(f"Best Epoch : {best_history['epoch']}")
     print(f"Best valid loss : {best_history['val_loss']}")

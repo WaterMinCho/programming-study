@@ -181,7 +181,7 @@ if __name__ == "__main__":
     DATASET_PATH = (
         PROJECT_ROOT.parent
         / "study-data"
-        / "common-input-f8-20261118"
+        / "common-input-f8-ai-20261203"
         / "recorded"
     )
 
