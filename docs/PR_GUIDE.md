@@ -27,7 +27,7 @@ feat(model): LSTM 학습과 평가 추가
 공통 입력 버전 5의 합성 자료로 학습·평가·저장 코드를 추가했음. 빈 이력과 mask를 확인했으며 실제 수강생 자료의 학습은 실행하지 않았음.
 ```
 
-담당 이슈와 연결하려면 PR 본문에 `관련 이슈 WaterMinCho/programming-study#119`처럼 적습니다. 이슈의 작업을 모두 마친 마지막 PR에는 `Closes WaterMinCho/programming-study#119`를 적으면 `main`에 머지될 때 이슈도 닫힙니다. 본인 번호로 바꾸는 방법과 연결 확인은 [담당 이슈와 PR 연결하기](LEARNING_WORKFLOW.md#이슈와-pr-연결)를 따르세요.
+담당 이슈와 연결하려면 PR 본문의 한 줄에 `Refs WaterMinCho/programming-study#119`처럼 적습니다. 이슈의 작업을 모두 마친 마지막 PR에는 `Refs` 대신 `Closes WaterMinCho/programming-study#119`를 적으면 `main`에 머지될 때 이슈도 닫힙니다. `experiments/` 아래 파일을 바꾼 PR은 본문에 이 줄이 없거나 번호가 이 저장소의 이슈가 아니면 `PR 제목` 검사가 실패해 머지할 수 없습니다. 본문을 고치면 검사가 다시 실행됩니다. 본인 번호로 바꾸는 방법과 연결 확인은 [담당 이슈와 PR 연결하기](LEARNING_WORKFLOW.md#이슈와-pr-연결)를 따르세요.
 
 <a id="검사와-코드-검토를-구분합니다"></a>
 
@@ -48,7 +48,7 @@ feat(model): LSTM 학습과 평가 추가
 
 자동 제목 검사가 시작되지 않으면 저장소 소유자가 Actions의 **PR 제목 검사 → Run workflow**에서 검토한 workflow 브랜치를 선택하고 PR 번호를 입력합니다. 열려 있고 기본 브랜치를 대상으로 하며 `study/`가 아닌 PR만 검사합니다.
 
-검사 코드는 항상 저장소의 기본 브랜치에서 읽습니다. 조회한 PR의 현재 커밋에 기존 `PR 제목` 상태를 기록하며 제목 규칙에 맞지 않으면 실패합니다.
+검사 코드는 항상 저장소의 기본 브랜치에서 읽습니다. 조회한 PR의 현재 커밋에 기존 `PR 제목` 상태를 기록하며 제목 규칙에 맞지 않거나 `experiments/`를 바꾼 PR의 본문에 담당 이슈 줄이 없으면 실패합니다.
 
 </details>
 
