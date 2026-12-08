@@ -1,57 +1,86 @@
 # michae18 SmallLSTM 모델 실습
 
-> **2026-12-07 안내**: `train.py`는 세 모델이 같이 쓰는 [공통 코드](../common/README.md)로 자료 읽기, 학습, 채점을 합니다. 기본 자료는 12월 3일 묶음(`common-input-f8-ai-20261203`)이고, 학습 구간의 문제 번호를 30% 가립니다. 학습률, 오답 가중치, patience, 시드 같은 공통 조건은 `constants.py`가 공통 코드의 값을 가져오며, 바꿀 때는 `python -m experiments.michae18.train --seed 43`처럼 옵션으로 넘깁니다. `train.py`는 `constants.py`의 `Trainconfig` 값과 `Modelconfig.dropout`을 읽지 않고 실행 옵션을 씁니다. `test_model.py`가 부르는 `train_model`만 그 값을 씁니다. `input_check.py`와 `test_model.py`도 `constants.py`의 `DATASET_PATH`를 읽으므로 12월 3일 묶음을 읽고, 이 둘은 문제 번호를 가리지 않습니다. `DATASET_PATH`는 저장소 위치로 계산한 절대 경로가 됐습니다. `input_check.py`의 출력을 README에 붙일 때는 경로에서 계정 이름이 든 앞부분을 지웁니다. 학습 기록(history)의 `train_acc`·`val_acc`는 정답 확률 0.5를 기준으로 세고, 아래 옛 기록은 0.7을 기준으로 센 값이라 서로 비교하지 않습니다. 오답 분석은 전처럼 `prediction_threshold` 0.7을 씁니다. 아래 기록의 수치는 11월 30일 묶음이나 그 전 자료로 낸 값입니다. 11월 30일 묶음의 값을 다시 내려면 `--dataset`에 그 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다.
-
 학습자의 과거 풀이 이력과 현재 문제 정보를 이용해 다음 문제의 정답 확률을 예측하는 Knowledge Tracing 모델입니다.
 
 - 담당: `michae18` / SmallLSTM
-- 기존 작업 브랜치: `michae18-train-lstm` (현재 체크아웃 브랜치는 `git branch --show-current`로 확인)
+- 기존 작업 브랜치: `michae18-train-lstm`
+- 기록된 작업 브랜치: `model/michae18-lstm-12-07` (현재 브랜치 및 커밋은 실행 환경에서 확인)
 - 기존 PR: https://github.com/WaterMinCho/programming-study/pull/337
-- 현재 단계: 추가 자료의 AI 개론 데이터 학습 및 검증 완료(12-07-v1). Colab 반복 실험 예정, 최종 Test 미실행.
+- 현재 단계: 12월 3일 데이터 묶음으로 시드 42·43·44와 오답 가중치 1·2·3의 9개 조합을 검증했습니다. 가중치 3의 세 시드 평균 ROC-AUC는 0.59818로 세 가중치 중 가장 높았습니다(4.2~4.3절). 현재 실행의 최적 Threshold와 균형 정확도는 미확정이며, 최종 Test 평가는 아직 수행하지 않았습니다.
 
-## 1. 최신 실행 환경 및 데이터 경로
+**2026-12-07 공통 코드 전환 안내:**
+
+`train.py`는 세 모델이 같이 쓰는 [공통 코드](../common/README.md)로 자료 읽기, 학습, 채점을 합니다. 기본 자료는 12월 3일 묶음(`common-input-f8-ai-20261203`)이고, 학습 구간의 문제 번호를 30% 가립니다. 학습률, 오답 가중치, patience, 시드 같은 공통 조건은 `constants.py`가 공통 코드의 값을 가져오며, 바꿀 때는 `python -m experiments.michae18.train --seed 43`처럼 옵션으로 넘깁니다. `train.py`는 `constants.py`의 `Trainconfig` 값과 `Modelconfig.dropout`을 읽지 않고 실행 옵션을 씁니다. `test_model.py`가 부르는 `train_model`만 그 값을 씁니다. `input_check.py`와 `test_model.py`도 `constants.py`의 `DATASET_PATH`를 읽으므로 12월 3일 묶음을 읽고, 이 둘은 문제 번호를 가리지 않습니다. `DATASET_PATH`는 저장소 위치로 계산한 절대 경로가 됐습니다. `input_check.py`의 출력을 README에 붙일 때는 경로에서 계정 이름이 든 앞부분을 지웁니다. 학습 기록(history)의 `train_acc`·`val_acc`는 정답 확률 0.5를 기준으로 세고, 아래 옛 기록은 0.7을 기준으로 센 값이라 서로 비교하지 않습니다. 오답 분석은 전처럼 `prediction_threshold` 0.7을 씁니다. 5절과 6절의 과거 수치는 11월 30일 묶음이나 그 이전 자료로 낸 값입니다. 특히 5절의 12월 6일 v15와 12월 7일 AI 개론 v1은 모두 Dropout 0.3으로 학습했으며, 1.1절 표의 현재 학습 조건은 Dropout 0.2입니다. 11월 30일 묶음의 값을 다시 내려면 `--dataset`에 그 묶음의 `recorded` 경로를 주고 `--hide-rate 0`을 붙입니다.
+
+## 1. 최신 실행 환경 및 데이터
+
+### 1.1 Colab 실험 조건 (2026-12-08)
+
+| 항목 | 값 |
+|---|---|
+| Dataset | `common-input-f8-ai-20261203/recorded` |
+| Features Version / Format | 8 / 1 |
+| Track / Course | ai / intro |
+| Train / Validation / Test | 3647 / 646 / 384 (Test 평가 미실행) |
+| Validation 정답 / 오답 | 509 / 137 |
+| Sequence Length / manifest history_limit | 32 / 128 |
+| Embedding / Hidden | 16 / 16 |
+| Learning Rate / Weight Decay | 0.001 / 0.001 |
+| Dropout | 0.2 |
+| Max Epoch / Patience | 500 / 50 |
+| Hide Rate | 0.3 (학습 구간 문제 ID) |
+| Seed | 42, 43, 44 |
+| Wrong Weight | 1, 2, 3 |
+| 공통 Accuracy Threshold | 0.5 |
+| 기본 오답 분석 Threshold | 0.7 |
+| 탐색 Threshold | 0.60~0.75, 0.01 간격 |
+| Early Stopping | 비가중 Validation BCE |
+| PyTorch / CUDA | 2.14.1+cu130 / 13.0 (기록값) |
+| GPU | README에는 NVIDIA L4, 앞서 검토한 노트북에는 Tesla T4 기록; 실행별 확인 필요 |
+| Python / Commit SHA / manifest SHA | 최신 실행별 확인 필요 |
+
+### 1.2 로컬 환경 (기존 기록)
+
+Windows, Python 3.13.5, PyTorch 2.15.0, Intel Core i7-9750H, NVIDIA GeForce GTX 1650. 최신 Colab 실행 환경과 구분합니다.
+
+### 1.3 프로젝트 구조
 
 ```text
 model_study/
-├── programming-study/                  # Git 저장소 및 실행 위치
-│   ├── experiments/michae18/
-│   │   ├── README.md
-│   │   ├── constants.py
-│   │   ├── input_check.py
-│   │   ├── model.py
-│   │   ├── train.py
-│   │   ├── error_analysis.py
-│   │   ├── test_model.py
-│   │   └── test_data_model.py
-│   ├── learning_server/
-│   │   ├── input_example.py
-│   │   └── score.py
-│   ├── learning_data/
-│   └── .local/validation-results/       # 채점 결과
-└── study-data/                         # Git 저장소 외부
-    ├── common-input-f8-20261118/recorded/             # 초기 실험
-    └── common-input-f8-ai-addition-20261130/recorded/ # 현재 자료
-        ├── manifest.json
-        ├── baseline.json
-        └── ...                         # 원본 자료 구조 그대로 유지
+├── programming-study/
+│   ├── experiments/
+│   │   ├── common/
+│   │   │   ├── conditions.py
+│   │   │   ├── run.py
+│   │   │   └── training.py
+│   │   └── michae18/
+│   │       ├── README.md
+│   │       ├── colab_smallLSTM.ipynb
+│   │       ├── constants.py
+│   │       ├── input_check.py
+│   │       ├── model.py
+│   │       ├── train.py
+│   │       ├── error_analysis.py
+│   │       ├── test_model.py
+│   │       ├── test_data_model.py
+│   │       └── figures/2026-12-08/  # 추가 예정
+│   ├── learning_server/score.py
+│   └── .local/validation-results/
+└── study-data/
+    ├── common-input-f8-ai-20261203/recorded/
+    ├── common-input-f8-ai-addition-20261130/recorded/
+    └── common-input-f8-20261118/recorded/
 ```
 
-2026-12-07 전의 `constants.py` 설정입니다. 지금은 `DATASET_PATH = COMMON.dataset`으로, 저장소 옆 `study-data/common-input-f8-ai-20261203/recorded`의 절대 경로를 가져옵니다.
+`constants.py`는 `COMMON = Conditions()`의 `dataset`, `seed`, `track`, `length` 등을 가져옵니다. `DATASET_PATH = COMMON.dataset`은 저장소 위치를 기준으로 계산한 절대 경로입니다. 상대 경로 예시는 `../study-data/common-input-f8-ai-20261203/recorded`입니다. 실제 manifest 및 SHA는 실행 환경에서 확인합니다.
 
-```python
-DATASET_PATH = "../study-data/common-input-f8-ai-addition-20261130/recorded"
-TRACK = "ai"
-SEQUENCE_LENGTH = 32
-SEED = 42
-```
-
-상대 경로는 프로젝트 루트에서 실행할 때 위 구조와 일치합니다. Windows 예시 절대 경로는 `C:/Users/user/Documents/model_study/study-data/common-input-f8-ai-addition-20261130/recorded`입니다. 실제 원본 자료 및 manifest는 첨부되지 않아 존재 여부와 전체 SHA는 실행 환경에서 확인해야 합니다. 자료의 세부 파일 배치는 임의로 변경하지 않습니다.
+## 2. 실행 방법 및 모델 구조
 
 ```bash
 python -c "from pathlib import Path; from experiments.michae18.constants import DATASET_PATH; p=Path(DATASET_PATH).resolve(); print(p); print(p.is_dir()); print((p/'manifest.json').is_file()); print((p/'baseline.json').is_file())"
 ```
 
-## 2. 실행 방법
+### 2.1 실행 명령
 
 Python 3.10 이상 및 PyTorch, NumPy, Matplotlib가 필요합니다. 프로젝트의 공통 모듈 의존성도 설치해야 합니다. 실제 사용 Python/PyTorch 버전은 실행 로그로 기록합니다.
 
@@ -65,56 +94,157 @@ python -m experiments.michae18.train
 
 검증 결과는 `.local/validation-results/<날짜>/<모델명-날짜-v번호>/predictions.csv` 및 `score.json`에 저장됩니다. [공통 검증 채점기 사용법](../../docs/LEARNING_STARTER.md#공통-검증-채점기)을 참고합니다.
 
-## 3. Google Colab 실행 (예정)
+SmallLSTM은 과거 문제 임베딩, 개념, 정오답을 LSTM에 입력하고 마지막 유효 hidden state와 현재 문제 임베딩 및 개념을 결합합니다. Dropout과 Linear를 거쳐 logit을 반환하며, 예측 시 sigmoid를 적용합니다. 빈 이력과 패딩 처리의 기존 검증 기록은 6절에 보존합니다.
+
+최신 `train.py`의 `main()`은 공통 `run()`을 호출하며, `build()`와 `to_inputs()`를 전달합니다. 학습은 공통 `fit()`을 이용합니다. `train_model()`은 별도 테스트용 진입점이며 최신 Colab 비교에서는 직접 호출하지 않습니다.
+
+## 3. Google Colab 실행
 
 자료의 클라우드 사용 허용 여부를 먼저 확인하고, 허용된 경우에만 비공개 Drive에 프로젝트와 자료를 위와 동일한 형제 폴더 구조로 배치합니다. 런타임 유형에서 GPU를 선택합니다.
 
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
-```
-
-```python
-%cd /content/drive/MyDrive/model_study/programming-study
-```
-
-```python
-import torch
 from pathlib import Path
-from experiments.michae18.constants import DATASET_PATH
-assert Path(DATASET_PATH).is_dir(), Path(DATASET_PATH).resolve()
-assert torch.cuda.is_available(), 'GPU 런타임을 확인하세요.'
-print(torch.__version__, torch.cuda.get_device_name(0))
+import os, sys, subprocess, json, re
+from datetime import datetime, timezone
+from itertools import product
+from dataclasses import asdict
+import pandas as pd
+import torch
+project = Path('/content/drive/MyDrive/로키_스터디/model_study/programming-study')
+assert (project / 'experiments/michae18/train.py').is_file(), 'project 경로를 수정하세요.'
+os.chdir(project)
+if str(project) not in sys.path:
+    sys.path.insert(0, str(project))
+print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')
+assert torch.cuda.is_available(), 'GPU 런타임을 선택하세요.' 
 ```
 
 ```python
-!python -m experiments.michae18.train
+seeds = [42, 43, 44]
+weights = [1, 2, 3]
+
+for seed in seeds:
+    for weight in weights:
+        print("=" * 60)
+        print(f"Seed: {seed} | Wrong Weight: {weight}")
+        print("=" * 60)
+
+        !python -m experiments.michae18.train --seed {seed} --wrong-weight {weight}
+```
+### 3.1 결과 저장 및 재사용
+
+총 9개 모델을 학습하며, 저장된 결과를 불러와 분석합니다. Threshold 변경에는 재학습이 필요하지 않습니다.
+
+| 파일 | 활용 |
+|---|---|
+| `history.json` | Epoch별 학습·검증 Loss와 Accuracy. 검증 Loss가 가장 낮은 epoch를 그래프에 표시 |
+| `score.json` | 공통 Log Loss, Brier, ROC-AUC, Accuracy |
+| `predictions.csv` | event_id별 정답 예측 확률 및 Threshold 분석 |
+
+`colab_smallLSTM.ipynb`로 학습하면 공통 `run()`이 반환한 실행 폴더(`run_dir`)에 `score.json`, `predictions.csv`, `history.json`이 함께 저장됩니다.
+기본 경로는 `.local/validation-results/<날짜>/<모델 버전>/`입니다. 노트북은 같은 폴더에서 세 파일을 읽어 해당 실행의 검증 점수와 학습 곡선을 연결합니다.
+`train.py`를 터미널에서 직접 실행할 때는 `history.json`을 별도로 저장하지 않습니다.
+
+### 3.2 재현성 확인
+
+```bash
+git branch --show-current
+git rev-parse HEAD
+git status --short
+python -m experiments.michae18.train --help
 ```
 
-제공된 train.py는 CUDA → MPS → CPU 순서로 장치를 선택하며 모델과 입력/target을 이동합니다. model.py는 pack_padded_sequence의 lengths를 CPU로 전달합니다. GPU 실행은 아직 검증하지 않았습니다. 실제 학습 속도를 CPU와 비교한 뒤 반복 실험을 진행합니다. Colab 로컬 `/content`에서 실행할 경우 결과를 허용된 영구 저장소로 복사해야 합니다.
+실행 당시 커밋, 데이터 manifest SHA, GPU, Python/PyTorch 버전 및 실제 CLI 조건을 기록합니다. 저장 결과 분석만 수행할 때는 GPU가 필요하지 않습니다.
 
-## 4. 하이퍼파라미터 탐색 계획 (미실행)
+## 4. 하이퍼파라미터 탐색 및 최신 결과
 
-| 변수 | 후보 |
+### 4.1 수행한 실험
+
+| 변수 | 비교 값 |
 |---|---|
 | Seed | 42, 43, 44 |
-| wrong_weight | 3, 1, 7 |
-| patience | 50 , 70, 100 |
-|dropout | 0.3, 0.4, 0.5 |
+| Wrong Weight | 1, 2, 3 |
+| Prediction Threshold | 0.60~0.75 (0.01 간격, 후처리) |
+
+학습 9회, Threshold 적용 후보 144개(9 × 16), Seed 평균 후보 48개(3 × 16)입니다. 최신 실제 라벨 기반 Threshold 평가는 아직 완료하지 않았습니다. 나머지 학습 조건은 1절의 설정을 사용합니다.
+
+### 4.2 최신 공통 Score 결과
+
+표 4.2는 12월 3일 묶음(`common-input-f8-ai-20261203`)에 대해 시드 42·43·44와 오답 가중치 1·2·3을 조합한 9회의 공통 Validation 채점 결과입니다. 표 4.3은 표 4.2의 표시값을 가중치별로 평균낸 결과입니다.
+
+현재 문서의 조건으로 한 조합을 실행하는 예시는 다음과 같습니다. 저장소 루트에서 실행하며, 나머지 조합은 `--seed`와 `--wrong-weight`를 바꿉니다.
+
+```bash
+python -m experiments.michae18.train --dataset ../study-data/common-input-f8-ai-20261203/recorded --seed 42 --wrong-weight 3 --hide-rate 0.3
+```
+
+2026-12-08 Colab에서 colab_smallLSTM.ipynb의 학습 셀을 실행했습니다. experiments.michae18.train에서 build, to_inputs를 가져오고 
+공통 run("small-lstm", build, to_inputs, conditions)을 호출했습니다. 명시적으로 바꾼 옵션은 --seed(42, 43, 44)와 --wrong-weight(1, 2, 3)입니다. 
+실행 로그에 기록된 조건은 데이터 common-input-f8-ai-20261203, track=ai, course=intro, hide_rate=0.3, dropout=0.2이며, 
+학습 3,647행과 검증 646행을 사용했습니다. 아래 점수는 각 호출이 반환한 run_dir의 score.json에서 읽었습니다.
+
+| Seed | Weight | Accuracy ↑ | Log Loss ↓ | ROC-AUC ↑ | Brier ↓ |
+|---:|---:|---:|---:|---:|---:|
+| 42 | 1 | 0.78793 | 0.52227 | 0.53420 | 0.16970 |
+| 42 | 2 | 0.78793 | 0.52261 | 0.54078 | 0.16986 |
+| 42 | 3 | 0.78793 | 0.52428 | 0.56812 | 0.17068 |
+| 43 | 1 | 0.78793 | 0.51904 | 0.54359 | 0.16839 |
+| 43 | 2 | 0.78793 | 0.51815 | 0.55362 | 0.16805 |
+| 43 | 3 | 0.78483 | 0.50808 | 0.66061 | 0.16479 |
+| 44 | 1 | 0.78638 | 0.52132 | 0.53555 | 0.16936 |
+| 44 | 2 | 0.78793 | 0.52085 | 0.54620 | 0.16915 |
+| 44 | 3 | 0.78793 | 0.52099 | 0.56582 | 0.16926 |
+
+### 4.3 가중치별 평균 성능
+
+| Weight | Accuracy ↑ | Log Loss ↓ | ROC-AUC ↑ | Brier ↓ |
+|---:|---:|---:|---:|---:|
+| 1 | 0.78741 | 0.52088 | 0.53778 | 0.16915 |
+| 2 | 0.78793 | 0.52054 | 0.54687 | 0.16902 |
+| 3 | 0.78690 | 0.51778 | **0.59818** | 0.16824 |
+
+위 값은 공유된 공통 Score 표의 표시값을 이용한 산술평균으로, 원본 JSON 정밀도와 소폭 다를 수 있습니다.
+
+- Majority Accuracy는 509/646 = 78.79%입니다. 대부분의 모델이 이 값과 유사하므로 Accuracy만으로 오답 검출 능력을 판단하지 않습니다.
+- 세 Seed 모두 Weight 3에서 ROC-AUC가 가장 높습니다. 단일 최고 ROC-AUC는 **`0.66061`(시드 43, 가중치 3)**입니다.
+- Weight 3은 평균 Log Loss와 Brier도 가장 낮지만, 실제 오답 검출에 최적인 Threshold는 별도 평가가 필요합니다.
+- 이전 탐색 결과와 학습 파이프라인 및 실행 조건이 다를 수 있으므로 개선 원인을 특정 변수에 귀속하지 않습니다.
+- 최신 기준선 및 처음 보는 문제에 대한 성능은 원본 Score를 확인한 후 추가합니다.
 
 
-현재 표의 탐색 변수는 wrong_weight, patience, dropout으로, 27개 설정 × 3 Seed = 81회입니다. 후보는 제안값이며 확정된 실험 결과가 아닙니다. 기준 실험은 Dropout 0.3, wrong_weight 3, patience 50이며, 탐색 중에는 max_epoch 500, threshold 0.7 및 비가중 Validation BCE 기준을 고정합니다. 각 실행에서 새 모델과 optimizer를 생성하고 Seed를 모델 생성 전에 설정합니다. 현재 set_seed()는 고정 SEED를 사용하므로 반복 실험용 함수는 별도 구현해야 합니다. 결과 CSV를 매 실행 저장하고 Seed별 평균·표준편차, ROC-AUC, Log Loss, Brier, 오답 Recall을 비교합니다. 동일 검증 집합 반복 탐색의 과적합 위험을 기록하고 Test는 설정 확정 후에만 평가합니다.
+### 4.4 Threshold 선정 방법
 
-### 가중 Validation Loss 추가 시 주의
+`predictions.csv`의 event_id를 실제 Validation 라벨과 일대일로 연결합니다. 정답 확률이 Threshold 미만이면 오답, 이상이면 정답으로 분류합니다. 실제 라벨이 없으면 예측 건수만 확인할 수 있으며 검출 성능은 계산할 수 없습니다.
 
-현재 제공된 train.py는 비가중 Validation BCE를 사용합니다. 별도 실험에서 가중 Validation BCE를 사용하려면 Train의 2076개 sample_weights를 재사용하지 말고 `torch.where(val_targets == 0, wrong_weight, 1.0)`으로 115개 Validation 가중치를 생성합니다. 기존 비가중 손실도 유지하고 Early Stopping 기준을 명시합니다. 이 변경의 실제 적용 및 성능은 미확인입니다.
+- Balanced Accuracy = (오답 Recall + 정답 Recall) / 2
+- Wrong Recall = 검출한 오답 / 실제 오답
+- Wrong Precision = 검출한 오답 / 오답 예측 건수
+- Wrong F1 = Precision과 Recall의 조화평균 (분모가 0이면 0으로 처리)
+
+단일 후보는 Balanced Accuracy 내림차순, Wrong F1 내림차순, ROC-AUC 내림차순, Log Loss 오름차순으로 선정합니다. 공통 후보는 Weight와 Threshold별 세 Seed 평균 Balanced Accuracy를 우선하고, 동점이면 평균 Wrong F1, Balanced Accuracy 표준편차(작을수록 우선), 평균 ROC-AUC, 평균 Log Loss 순으로 비교합니다.
+
+최신 결과의 Best Threshold 및 Balanced Accuracy는 미확정입니다. 이전 결과는 부록 A에 보존합니다. 동일 Validation에서 선택한 결과에는 선택 편향이 있으므로 최종 설정을 고정한 뒤 Test에서 검증합니다.
+
+### 4.5 추가 실험 계획
+
+| 변수 | 후보 (미실행) |
+|---|---|
+| Wrong Weight | 1~3 외 후보, 기존 제안 7 포함 검토 |
+| Patience | 50, 70, 100 |
+| Dropout | 0.2, 0.3, 0.4, 0.5 |
+
+변수별 영향을 분리하여 비교합니다. 가중 Validation BCE를 별도로 실험할 경우 Train 가중치를 재사용하지 않고 Validation 라벨로 가중치를 생성하며, 기존 비가중 BCE 및 Early Stopping 기준과 구분합니다.
+
+---
 
 ## 5. 추가 자료 실험 기록 (2026-12-06~07)
 
+아래는 11월 30일 추가 자료의 실험 기록입니다. 초기 자료 실험은 6절에 보존합니다.
+`constants.py`의 dropout 기본값을 0.3에서 0.2로 변경했습니다. 12월 6일 v15와 12월 7일 AI 개론 v1의 수치는 Dropout 0.3으로 학습한 결과입니다.
 
-아래는 11월 30일 추가 자료의 실험 기록입니다. 초기 자료 실험은 마지막 절에 별도로 보존합니다.
-
-### 1. 추가 데이터 및 실험 조건
+### 5.1 추가 데이터 및 실험 조건
 
 - 데이터 경로: `../study-data/common-input-f8-ai-addition-20261130/recorded`
 - Track: `ai`, 과거 이력 길이: 32, Seed: 42
@@ -131,7 +261,7 @@ print(torch.__version__, torch.cuda.get_device_name(0))
 
 AI 응용 비율이 Train 0.19%, Validation 4.96%, Test 23.38%로 서로 달라 과목별 분포 차이의 영향을 확인하기 위해 개론 전용 실험을 추가했습니다. 데이터 불균형이나 과목별 분포 차이가 과적합의 직접적인 원인인지는 아직 확인하지 못했습니다.
 
-### 2. 파일별 추가 및 수정 사항
+### 5.2 파일별 추가 및 수정 사항
 
 | 파일 | 변경 내용 |
 |---|---|
@@ -144,7 +274,7 @@ AI 응용 비율이 Train 0.19%, Validation 4.96%, Test 23.38%로 서로 달라 
 | `test_data_model.py` | 빈 이력·패딩·출력 범위 테스트 유지 |
 | `learning_server/score.py` | 과목별 채점 지원 구현 확인(제공된 충돌 해결본 기준) |
 
-### 3. 현재 하이퍼파라미터 및 모델 구조
+### 5.3 현재 하이퍼파라미터 및 모델 구조
 
 | 항목 | 초기 실험 | 12월 6일 v15 | 12월 7일 v1 |
 |---|---:|---:|---:|
@@ -157,8 +287,6 @@ AI 응용 비율이 Train 0.19%, Validation 4.96%, Test 23.38%로 서로 달라 
 | Patience | 20 | 100 | 50 |
 | Prediction Threshold | — | 0.5 | 0.7 |
 | Wrong Weight | 미적용 | 3.0 | 3.0 |
-
-2026-12-07 에 세 모델의 조건을 맞추면서 `constants.py` 의 dropout 기본값을 0.3 에서 0.2 로 바꿨습니다. 이 절의 12월 6일 v15 와 12월 7일 v1 수치는 0.3 으로 낸 값입니다. 0.2 로 다시 돌린 결과는 [같은 조건으로 돌린 검증 결과](../../docs/LEARNING_MISSIONS.md#같은-조건으로-돌린-검증-결과)에 있습니다.
 
 개론 필터링 이후 확인한 Train 입력 구조:
 
@@ -185,7 +313,7 @@ Linear(in_features=312, out_features=1, bias=True)
 
 학습 가능 파라미터 수: 27,097개(Embedding 6,624 + LSTM 20,160 + Linear 313). Dropout은 학습 파라미터가 없습니다. Vocabulary는 전체 추가 자료의 번호표를 유지합니다.
 
-### 4. 클래스 불균형 완화: 오답 가중치
+### 5.4 클래스 불균형 완화: 오답 가중치
 
 정답(1)에 비해 오답(0)이 적어 오답을 잘못 예측할 때 더 큰 손실이 반영되도록 수정했습니다.
 
@@ -219,7 +347,7 @@ criterion = nn.BCEWithLogitsLoss()
 
 위 표는 이전에 공유한 전체 Validation 121건 실험 기록입니다(Seed 42, Patience 100, Threshold 0.5). 초기 Patience 20 실험에서는 가중치 7.0934의 Best Epoch가 1이었으나 이후 설정에서는 달라졌습니다. 가중치 3은 확률 예측 지표가 가장 좋았지만 실제 오답을 탐지하지 못했습니다. 가중치 5는 실제 오답 38건 중 21건을 탐지했습니다. 개론 전용 성능은 아래 v15 실험 결과를 참고합니다.
 
-### 5. 오답 및 FP 사례 분석
+### 5.5 오답 및 FP 사례 분석
 
 `error_analysis.py`를 추가하여 실제 정오답과 모델의 예측을 비교합니다. 정답을 양성 클래스(1)로 정의합니다.
 
@@ -236,63 +364,8 @@ criterion = nn.BCEWithLogitsLoss()
 
 `analyze_fp_case()`는 FP를 모델의 정답 확률이 높은 순으로 정렬하고 비교 가능한 과거 이력이 있는 첫 번째 사례를 출력·반환합니다. FP가 없거나 비교 가능한 이력이 없으면 `None`을 반환합니다. 현재는 전체 FP 분석이 아닌 단일 사례 분석이며, 이 단순 정답률은 공식 `past-concept-ratio-v1`과 동일한 계산이라고 볼 수 없습니다.
 
-### 6. 개론 전용 평가 오류 및 수정 필요 사항
 
-`input_check.py`에서 개론만 필터링하여 Validation 예측은 115건이지만 공통 `score.py`는 원본 Validation 121건을 다시 읽어 다음 오류가 발생했습니다.
-
-```text
-ValueError: 예측 파일에 빠진 event_id 가 6개 있습니다.
-```
-
-현재 `train.py`는 `score_validation(..., course="intro")`를 전달하도록 수정되어 있습니다. v15 실행 로그에서 개론 115건 채점 성공을 확인했습니다. 아래는 이전 오류의 수정 방법이며 제공된 충돌 해결본에서 적용을 확인했습니다. 12월 7일 실행 로그에서 개론 채점 동작을 확인했으며, 실제 로컬 커밋 상태는 미확인입니다.
-
-1. `evaluate()` 정의에 선택적 `course` 매개변수를 추가합니다.
-
-```python
-def evaluate(folder, track, split, predictions, *, inspect_all=True, course=None):
-```
-
-2. `evaluate()` 내부에서 원본 `rows`, `train`을 불러온 직후, `expected`를 생성하기 전에 필터링합니다.
-
-```python
-rows, train = content[track][split][0], content[track]["train"][0]
-if course is not None:
-    rows = [row for row in rows if row["course"] == course]
-    train = [row for row in train if row["course"] == course]
-if not rows or not train:
-    raise ValueError("선택한 과목의 학습 또는 평가 데이터가 없습니다.")
-expected = {row["event_id"] for row in rows}
-```
-
-3. `score_validation()`의 `course=None` 매개변수는 유지하고 호출 시 전달받은 값을 넘깁니다.
-
-```python
-result = evaluate(dataset_path, track, "validation", predictions,
-                  inspect_all=False, course=course)
-```
-
-4. 이전 수정본에서 `score_validation()`의 `evaluate()` 호출 뒤에 추가했던 `rows, train` 및 필터링 코드는 삭제합니다. 해당 위치에서는 `content`, `split`에 접근할 수 없고 이미 채점이 끝난 뒤입니다.
-5. `evaluate()`는 course가 None이 아닐 때만 결과에 course 키를 추가합니다. `render()`와 CLI의 `--course` 지원도 확인했습니다.
-
-기본값 `None`은 기존 전체 데이터 평가를 유지합니다. 공통 파일 변경은 팀과 협의하고, 원본 manifest 및 baseline 파일과 event_id 누락 검사는 유지합니다. 필터링 후 115개 event_id가 정확히 일치하는지 확인해야 합니다.
-
-기준선 중 majority, overall-mean, per-question, per-concept, per-participant는 필터링된 Train으로 다시 계산됩니다. `past-concept-ratio-v1`은 기존 `baseline.json`의 예측값 중 개론 행만 사용하므로 개론 전용으로 재계산한 기준선은 아닙니다. Unseen은 기존 전체 Vocabulary 기준입니다.
-
-### 7. 추가 수정 및 검증 예정
-
-- [ ] `constants.py`에 `COURSE = "intro"`를 추가하고 `input_check.py`와 `train.py`에서 공통 사용하도록 변경(전체 실험 시 `None` 지원).
-- [x] 개론 Validation 115건 채점 성공(v1).
-- [ ] 최신 공통 채점기 소스 및 결과 JSON의 과목 기록 확인.
-- [ ] `input_check.py`에서 개론 필터링 후 정오답 분포 및 이력에 응용 기록이 포함되는지 확인. 현재 필터는 대상 행만 선택하며 이력 내부를 재구성하지 않습니다.
-- [ ] `error_analysis.py`에 TP/FN, 오답 Precision, F1 및 전체 FP 사례 집계 추가. 디버그 출력과 개별 event_id 출력은 필요한 경우에만 활성화.
-- [ ] Threshold 변경 시 공통 `score.py`의 Accuracy는 0.5 고정임을 구분하여 기록. 확률 지표와 임계값 기반 지표를 분리하여 비교.
-- [ ] 기존 전체 학습 모델과 개론 학습 모델을 동일한 개론 Validation 115건에서 비교. 기존 전체 Validation 121건 결과와 직접 비교하지 않음.
-- [ ] 가중치·Dropout·Weight Decay·Embedding/Hidden Size를 한 번에 하나씩 변경하고 여러 Seed에서 재현성 확인.
-- [ ] `train.py`의 Epoch 출력은 `epoch + 1`로 통일하고 Patience 20으로 남은 주석을 현재 설정에 맞게 수정.
-- [ ] `test_model.py`의 학습 실행 코드를 `main()` 및 `if __name__ == "__main__":`로 감싸 import 시 자동 학습 방지. `test_data_model.py` 재실행 및 과목 필터링/채점 회귀 테스트 추가.
-- [ ] 데이터 버전, manifest SHA, 커밋 SHA, 실행 환경 및 실험별 설정 기록. 최종 Test는 설정 확정 후 평가.
-
-### 8. 실행 방법 및 현재 상태
+### 5.6 실행 방법 및 현재 상태
 
 프로젝트 루트에서 실행합니다.
 
@@ -307,7 +380,7 @@ python -m experiments.michae18.train
 현재 확인된 사항은 개론 Train 2,076건 입력 구조와 코드상 필터링·가중 손실·FP 분석 구현입니다. 개론 전용 채점 성공 및 성능은 v15와 12월 7일 v1 로그로 확인했습니다. 최신 단위 테스트 통과 여부는 미확인입니다. Validation 표본과 참여자 수가 적고 동일 검증 구간을 반복 사용했으므로 현재 가중치 비교 결과를 일반화 성능의 확정적 근거로 사용하지 않습니다.
 
 
-### 9. AI 개론 전용 실험 결과 (2026-12-07, v1)
+### 5.7 AI 개론 전용 실험 결과 (2026-12-07, v1)
 
 #### 실험 목적 및 설정
 
@@ -349,7 +422,7 @@ python -m experiments.michae18.train
 - 마지막 Epoch: Train Loss 0.3850, Weighted Train Loss 0.6380, Validation Loss 0.5842, Train Accuracy 0.6768, Validation Accuracy 0.5826
 - 최종 채점은 126 Epoch의 복원된 최적 가중치를 사용했습니다. 마지막 Epoch의 지표와 구분합니다.
 
-최적 Validation Loss 0.5785에서 종료 시 0.5842로 약 0.98% 증가했습니다. 이전 v15의 약 19.1% 증가보다 종료 시점의 손실 악화 폭이 작지만, Train/Validation Loss 차이가 남아 있고 더 늦은 Epoch의 최적점에 도달하기 전에 종료되었습니다. 과적합이 해결되었다고 단정할 수 없습니다. Threshold 변경은 비가중 BCE 및 Early Stopping 기준 자체를 바꾸지 않습니다.
+최적 Validation Loss 0.5785에서 종료 시 0.5842로 약 0.98% 증가했습니다. 이전 v15의 약 19.1% 증가보다 종료 시점의 손실 악화 폭이 작지만, Train/Validation Loss 차이가 남아 있고 학습 종료 이후 더 낮은 Validation Loss에 도달할 수 있었는지는 확인하지 못했습니다. 과적합이 해결되었다고 단정할 수 없습니다. Threshold 변경은 비가중 BCE 및 Early Stopping 기준 자체를 바꾸지 않습니다.
 
 Optimizer 첫 업데이트의 최대/평균 가중치 변화는 0.0010000002 / 0.0009998807입니다. Train/Eval logit 차이의 최대/평균은 0.5162184 / 0.1356336입니다. Dropout 동작과 일치합니다. 
 
@@ -490,7 +563,7 @@ Optimizer 첫 업데이트의 최대/평균 가중치 변화는 0.0010000002 / 0
 - [ ] 가중치 및 정규화 통제 실험, 여러 Seed에서 재현성 확인
 - [ ] 최신 score.py 및 단위 테스트 확인, 최종 Test는 설정 확정 후 평가
 
-현재 상태: 개론 전용 평가 및 결과 저장은 성공했습니다. 조기 종료 시점의 손실 악화 폭은 감소했고 Threshold 0.7에서 오답 탐지율은 61.76%였으나, 확률 예측 성능과 오답 Precision 개선 및 FP 분석 오류 수정 완료. 제공된 소스는 확인했으나 로컬 최신 커밋 및 결과 JSON은 직접 확인하지 않았으며, 위 수치는 제공된 실행 로그를 기준으로 기록했습니다.
+현재 상태: 개론 전용 평가 및 결과 저장은 성공했습니다. 조기 종료 시점의 손실 악화 폭은 감소했고 Threshold 0.7에서 오답 탐지율은 61.76%였으나, 확률 예측 성능과 오답 Precision은 추가 개선이 필요합니다. FP 분석 오류 수정 후 재실행 기록은 있습니다. 제공된 소스는 확인했으나 로컬 최신 커밋 및 결과 JSON은 직접 확인하지 않았으며, 위 수치는 제공된 실행 로그를 기준으로 기록했습니다.
 
 
 ---
@@ -557,7 +630,7 @@ Optimizer 첫 업데이트의 최대/평균 가중치 변화는 0.0010000002 / 0
 
 모든 명령은 `programming-study` 저장소 루트에서 실행합니다.
 
-### 1. 데이터 준비
+### 6.1 데이터 준비
 'SEED 값 : 42' 로 고정
 ```bash
 python -m zipfile -e ZIP파일경로 ../study-data/common-input-f8-20261118
@@ -568,7 +641,7 @@ python -m zipfile -e ZIP파일경로 ../study-data/common-input-f8-20261118
 - Track: `ai`
 - 데이터 버전: 8
 
-### 2. 입력 구조 확인
+### 6.2 입력 구조 확인
 
 ```bash
 python -m experiments.michae18.input_check
@@ -643,7 +716,7 @@ concepts: 235
 
 과거 풀이 이력의 최대 길이는 32이며, 실제 Tensor의 개별 값이나 전체 데이터 내용은 출력하지 않았습니다.
 
-### 3. LSTM 학습 및 검증
+### 6.3 LSTM 학습 및 검증
 
 ```bash
 python -m experiments.michae18.train
@@ -708,7 +781,7 @@ SmallLSTM(
 - 모델은 학습과 검증을 진행하였으며, 추가적인 검증이 필요합니다.
 - 위 숫자는 실행 당시의 결과이며, seed 값에 따라 값이 달라질 수 있습니다.
 
-### 4. 빈 이력과 패딩 테스트
+### 6.4 빈 이력과 패딩 테스트
 
 ```bash
 python -m experiments.michae18.test_data_model
@@ -1075,3 +1148,63 @@ SmallLSTM 생성자에서 기존 위치 인자 방식과 Modelconfig 전달 방�
 Test 데이터는 최종 모델 설정을 확정한 후 평가할 예정입니다.
 
 ---
+
+
+
+## 7. 현재 진행 상황 및 향후 계획
+
+- [x] SmallLSTM 구현, 빈 이력 및 패딩 검증 (과거 실행)
+- [x] Dropout, Weight Decay, Early Stopping, 오답 가중치 적용
+- [x] 공통 학습 및 평가 연동
+- [x] Colab 9개 모델 학습 및 공통 Score 비교
+- [x] History 기반 학습 곡선 비교
+- [ ] 최신 실행별 GPU, Commit SHA, manifest SHA 확인
+- [ ] 최신 Predictions와 Validation 실제 라벨 연결
+- [ ] 144개 분류 후보 평가 및 Seed 평균 최적 설정 선정
+- [ ] 최신 기준선 및 처음 보는 문제 비교
+- [ ] 공개 가능한 집계 그래프 저장 및 README 삽입
+- [ ] 최신 단위 테스트 재실행
+- [ ] 최종 Test 평가
+
+최종 Test 성능은 아직 확인하지 않았습니다.
+
+
+## 부록 A. 이전 Colab 탐색 기록 (최신 공통 Score 실험과 별도)
+부록 A는 12월 3일 데이터 묶음으로 수행한 이전 Threshold 탐색 기록입니다. *이전 탐색 · 실행 조건 재확인 필요*. 당시 Colab 노트북에서는 train 함수를 불러와 12월 3일 데이터 묶음에 시드 42·43·44와 오답 가중치 1·2·3을 적용했습니다. 나머지 학습 설정은 당시 공통 기본값을 사용했고, 학습 후 여러 Threshold를 비교했습니다. 당시 실제 hide_rate 값과 정확한 호출문은 확인되지 않았습니다. 가중치 3의 평균 ROC-AUC는 0.48716이었고, Threshold 0.71에서 평균 균형 정확도는 53.30%였습니다. 현재 표 4.2의 실행은 공통 run()을 직접 호출했고 로그에서 hide_rate=0.3을 확인했습니다. 두 실행의 점수가 달라진 원인은 확인되지 않았습니다.
+
+이전 실행에서 **세 시드(42,43,44)에 공통으로 적용할 후보는 오답 가중치 3, 기준 확률 0.71입니다.** 같은 검증셋에서 학습한 9개 모델 중 한 모델을 선택하면 **시드 42, 가중치 3, 기준 확률 0.72, epoch 77**이 가장 높은 균형 정확도를 기록했습니다.
+
+### 데이터와 선정 기준
+
+- 저장소 루트 `programming-study/` 기준 데이터 경로는 `../study-data/common-input-f8-ai-20261203/recorded/`입니다. Colab에서 읽은 Train은 3,647건이고, Validation은 646건(오답 137건, 정답 509건)입니다.
+- `colab_smallLSTM.ipynb`에서 시드 *42·43·44* 각각에 `wrong_weight` *1·2·3*을 적용해 총 9번 학습했습니다. 모델마다 검증 로그 손실이 가장 낮았던 epoch를 복원하고, 같은 검증 예측 확률에 *0.60부터 0.75*까지 0.01 간격으로 16개 기준을 적용했습니다. 정답 예측 확률이 기준보다 작으면 오답으로 표시하며, 기준과 같으면 정답으로 표시합니다. 당시 README에는 constants 설정 및 L4 사용으로 기록되어 있으나, 실제 마스킹 적용 여부와 실행 조건은 재확인이 필요합니다.
+
+- 선정 지표는 **균형 정확도**입니다. 실제 오답을 잡은 비율과 실제 정답을 정답으로 유지한 비율의 산술평균입니다. 공통 후보는 가중치·기준 확률 48개 조합 각각에서 세 시드의 균형 정확도를 평균내어 골랐습니다. 단일 모델은 시드까지 포함한 144개 결과 중에서 골랐습니다.
+
+### 공통 후보 · 가중치별 최선의 기준 확률
+
+| 오답 가중치 | 평균 균형 정확도가 가장 높은 기준 확률 | 평균 균형 정확도 ↑ | 평균 Log Loss ↓ | 평균 ROC-AUC ↑ |
+|---:|---:|---:|---:|---:|
+| 1 | 0.64 | 49.46% | **0.52871** | 0.49826 |
+| 2 | 0.74 | 49.47% | 0.53208 | **0.50585** |
+| **3** | **0.71** | **53.30%** | 0.55290 | 0.48716 |
+
+모든 평균은 시드 42·43·44에 동일한 비중을 주었습니다. Log Loss와 ROC-AUC는 기준 확률을 적용하기 전의 예측 확률에서 계산합니다. 오답을 얼마나 잘 가려내는지를 균형 정확도로 평가하면 가중치 3이 앞섰고, 정답 확률 예측의 로그 손실은 세 시드 모두 가중치 1에서 가장 낮았습니다.
+
+### 공통 후보를 각 시드에 적용한 결과와 단일 최고 모델
+
+| 선택 | 시드 | 가중치 | 기준 확률 | 최적 epoch | 잡은 오답 / 137건 | 잘못 잡은 정답 / 509건 | 균형 정확도 ↑ | 오답 F1 ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 공통 후보 | 42 | 3 | 0.71 | 77 | 38 | 76 | 56.40% | 0.3028 |
+| 공통 후보 | 43 | 3 | 0.71 | 78 | 42 | 112 | 54.33% | 0.2887 |
+| 공통 후보 | 44 | 3 | 0.71 | 78 | 117 | 443 | 49.18% | 0.3357 |
+| **단일 최고** | **42** | **3** | **0.72** | **77** | **68** | **151** | **59.98%** | **0.3820** |
+
+시드 42에서 기준을 0.71에서 0.72로 올리자 오답 30건을 더 잡았고 정답 75건을 더 잘못 표시했습니다. 반면 시드 44는 공통 기준 0.71에서도 정답 509건 중 443건을 오답으로 표시했습니다. 이 편차 때문에 공통 후보의 평균 53.30%를 새 시드나 새 데이터에서의 보장 성능으로 해석하기는 어렵습니다. 두 후보 모두 Validation에서 선택했으며, 최종 성능은 설정을 고정한 뒤 별도 Test에서 평가할 예정입니다.
+
+**당시 결과 확인 경로.** 이 부록의 실험 당시 README에 기록된 결과 경로는 `.local/seed-weight-comparison/<실행 ID>/`입니다.
+현재 Colab 노트북의 실행별 저장 경로는 3.1절에서 확인할 수 있습니다. 
+위 건수는 `validation_seed{seed}_weight{weight}.csv`의 실제 정답과 예측 확률에서 다시 계산했으며, 144개 조합 모두 `threshold_counts.csv`와 일치했습니다. README 상단에 기록한 공통 학습 코드의 history 정확도 기준은 0.5입니다. 오답 탐지 건수는 원하는 기준 확률을 적용한 표에서 직접 확인합니다. [기준 확률별 건수](https://drive.google.com/file/d/1aXrLS7N4moZ4gidcFAy87enIlgQFbmbk/view) · [모델별 검증 지표](https://drive.google.com/file/d/1xzNwONgNSt0bNBjsGd-gG8hbzNPjnCDm/view) · [최적 epoch 요약](https://drive.google.com/file/d/19fACkOBkIlCwL609nB-N36zjINB2lHuL/view)
+
+위 평균 균형 정확도 53.30%는 항상 한 클래스로 예측하는 기준선 50%보다 3.30%p 높지만, 동일 Validation에서 후보를 선택한 결과입니다. 가중치 3의 평균 ROC-AUC 0.48716은 무작위 순위 기준 0.5보다 낮으므로 구분 능력이 개선되었다고 결론 내리지 않습니다. 이 결과를 최신 공통 학습의 최적 설정으로 사용하지 않습니다.
+
