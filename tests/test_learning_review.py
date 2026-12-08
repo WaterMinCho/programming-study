@@ -308,6 +308,22 @@ class ReviewTest(unittest.TestCase):
             with self.assertRaises(review.ReviewError):
                 review.prepare(12, self.folder)
 
+    def test_notebook_is_listed_by_path_and_its_content_is_not_sent(self):
+        self.info["changed_files"] = 2
+        diff = ("diff --git a/experiments/michae18/train.py b/experiments/michae18/train.py\n+loss.backward()\n"
+                "diff --git a/experiments/michae18/run.ipynb b/experiments/michae18/run.ipynb\n+{\"cells\": [\"notebook-output\"]}\n"
+                "diff --git a/experiments/michae18/model.py b/experiments/michae18/model.py\n+hidden = 16\n")
+        data = self.prepare(diff=diff, files=[{"filename": "experiments/michae18/train.py"}, {"filename": "experiments/michae18/run.ipynb"}])
+        self.assertEqual(["experiments/michae18/run.ipynb"], data["unreviewed_notebooks"])
+        self.assertNotIn("notebook-output", (self.folder / "snapshot.json").read_text())
+        self.assertIn("b/experiments/michae18/run.ipynb", data["diff"])
+        self.assertIn("loss.backward()", data["diff"])
+        self.assertIn("hidden = 16", data["diff"])
+        with mock.patch.object(review, "pull", return_value=self.info):
+            review.snapshot(self.folder)
+        with self.assertRaises(review.ReviewError):
+            review.check_path("experiments/michae18/run.ipynb")
+
     def test_image_is_metadata_only_and_not_a_text_context_file(self):
         data = self.prepare(files=[{"filename": "experiments/michae18/figures/loss.png"}])
         self.assertEqual(["experiments/michae18/figures/loss.png"], data["unreviewed_images"])

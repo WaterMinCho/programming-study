@@ -23,8 +23,10 @@ SCAN = ("experiments/",)
 RELATED_BYTES = 60_000
 IMPORT = re.compile(r"^[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import|import[ \t]+([\w.]+))", re.M)
 BLOCKED = {".csv", ".tsv", ".jsonl", ".sqlite", ".sqlite3", ".db", ".key", ".pem",
-           ".pt", ".pth", ".ckpt", ".safetensors", ".onnx", ".pkl", ".parquet", ".ipynb"}
+           ".pt", ".pth", ".ckpt", ".safetensors", ".onnx", ".pkl", ".parquet"}
 IMAGES = {".png", ".jpg", ".jpeg", ".webp"}
+# 노트북은 출력과 메타데이터가 섞여 있어 내용을 보내지 않음. PR 에 들어 있으면 경로만 적고 나머지 파일을 검토함
+NOTEBOOKS = {".ipynb"}
 TEXT = {".py", ".md", ".txt", ".toml", ".json", ".yml", ".yaml", ".gitignore"}
 SECRETS = (
     r"sk-(?:ant-[A-Za-z0-9_-]{16,}|proj-[A-Za-z0-9_-]{16,}|[A-Za-z0-9]{32,})",
@@ -46,6 +48,7 @@ related는 이 PR과 맞물리는 다른 코드임. 이 PR이 고친 파일을 i
 데이터 분리·미래 정보 누출·mask와 shape·손실 입력·기울기 초기화·학습/평가·저장불러오기·실험 재현을 살핌.
 평가하지 않은 성능을 주장하거나 Attention을 인과로 설명하지 않음. 이번 변경에 해당하는 항목만 검토하고 질문은 현재 변경의 판단에 필요한 경우만 쓰고 최대 2개로 둠.
 이미지 파일은 경로만 제공됐으므로 그림 내용을 확인했다고 쓰지 않음.
+노트북(.ipynb) 파일도 경로만 제공됐으므로 노트북의 코드와 출력을 확인했다고 쓰지 않음. unreviewed_notebooks 가 있으면 그 파일은 검토하지 않았고, 출력에 개인별 풀이 기록이 없는지 작성자가 직접 확인해야 한다고 한 줄로 알림.
 Git과 모델 개발을 처음 접하는 사람이 읽는 피드백임. 낯선 용어는 처음 나올 때 실제 값이나 동작으로 풀어 씀.
 수정할 위치, 지금 고칠 내용, 고치는 이유, 확인할 결과를 짧게 연결함. 확인한 결함과 선택 제안을 구분함.
 이번 변경의 결론과 확인 범위를 먼저 씀. 상세 지적과 질문을 요약에 다시 나열하지 않음. 실행하지 않은 내용은 구분함.
@@ -138,7 +141,7 @@ def check_path(value, allow_image=False):
         raise ReviewError("개인 풀이·강의 원본 경로는 검토 자료로 보내지 않습니다.")
     if any(part == ".env" or part.startswith(".env.") for part in path.parts) or path.suffix.lower() in BLOCKED:
         raise ReviewError("데이터·인증·모델 파일은 검토 자료로 보내지 않습니다.")
-    if path.suffix.lower() not in TEXT and path.name != ".gitignore" and not (allow_image and path.suffix.lower() in IMAGES):
+    if path.suffix.lower() not in TEXT and path.name != ".gitignore" and not (allow_image and path.suffix.lower() in IMAGES | NOTEBOOKS):
         raise ReviewError("검토 자료는 코드와 설명의 텍스트 파일로 제한합니다.")
 
 
@@ -234,6 +237,20 @@ def related(number, before, files, merge_base):
     return main, found
 
 
+def without_notebooks(diff):
+    """변경분에서 노트북 파일의 구간을 빼고 파일 머리 줄만 남김. 노트북의 출력이 검토 자료에 들어가지 않게 하려는 것임."""
+    kept, skipping = [], False
+    for line in diff.splitlines(keepends=True):
+        if line.startswith("diff --git "):
+            skipping = Path(line.strip().rstrip('"')).suffix.lower() in NOTEBOOKS
+            kept.append(line)
+            if skipping:
+                kept.append("(노트북 파일이라 내용을 검토 자료에 넣지 않음)\n")
+        elif not skipping:
+            kept.append(line)
+    return "".join(kept)
+
+
 def prepare(number, destination, context=(), discussion=(), previous_review=None):
     before = pull(number)
     files = api("repos/%s/pulls/%d/files?per_page=100" % (REPO, number))
@@ -244,7 +261,7 @@ def prepare(number, destination, context=(), discussion=(), previous_review=None
         if row.get("previous_filename"):
             check_path(row["previous_filename"], allow_image=True)
     comparison = "repos/%s/compare/%s...%s" % (REPO, before["base"]["sha"], before["head"]["sha"])
-    diff = run(["gh", "api", comparison, "-H", "Accept: application/vnd.github.diff"])
+    diff = without_notebooks(run(["gh", "api", comparison, "-H", "Accept: application/vnd.github.diff"]))
     merge_base = api(comparison)["merge_base_commit"]["sha"]
     excerpts = []
     paths = tuple(dict.fromkeys((*CONTEXT, *context)))
@@ -262,7 +279,9 @@ def prepare(number, destination, context=(), discussion=(), previous_review=None
               "title": before["title"], "description": before.get("body") or "",
               "files": [row["filename"] for row in files],
               "changed_paths": list(dict.fromkeys(path for row in files for path in (row["filename"], row.get("previous_filename", row["filename"])))),
-              "unreviewed_images": [row["filename"] for row in files if Path(row["filename"]).suffix.lower() in IMAGES], "diff": diff, "context": excerpts}
+              "unreviewed_images": [row["filename"] for row in files if Path(row["filename"]).suffix.lower() in IMAGES],
+              "unreviewed_notebooks": [row["filename"] for row in files if Path(row["filename"]).suffix.lower() in NOTEBOOKS],
+              "diff": diff, "context": excerpts}
     if before.get("draft"):
         packet["draft"] = True
     check_text(diff)
