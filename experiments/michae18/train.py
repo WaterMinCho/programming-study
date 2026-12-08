@@ -236,20 +236,6 @@ def main():
     print("event_id 개수:", len(val_event_ids))
 
 
-    # 학습 이력 저장
-    save_dir = Path(".local/seed-weight-comparison")
-    save_dir.mkdir(parents=True, exist_ok=True)
-
-    save_path = save_dir / (
-        f"seed{conditions.seed}_"
-        f"weight{conditions.wrong_weight}_history.json"
-    )
-
-    with open(save_path, "w", encoding="utf-8") as f:
-        json.dump(history, f, indent=2)
-
-    print("History 저장:", save_path)
-
 
     make_plt(history)
 
