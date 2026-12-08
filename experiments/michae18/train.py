@@ -6,6 +6,8 @@ from experiments.michae18.error_analysis import analyze_wrong_predictions, analy
 from experiments.common import conditions as common_conditions
 from experiments.common.run import parser, run
 from experiments.common.training import fit, get_device, set_seed as common_set_seed
+from pathlib import Path
+import json
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
@@ -233,6 +235,20 @@ def main():
     print("예측 확률 개수:", len(probabilities))
     print("event_id 개수:", len(val_event_ids))
 
+
+    # 학습 이력 저장
+    save_dir = Path(".local/seed-weight-comparison")
+    save_dir.mkdir(parents=True, exist_ok=True)
+
+    save_path = save_dir / (
+        f"seed{conditions.seed}_"
+        f"weight{conditions.wrong_weight}_history.json"
+    )
+
+    with open(save_path, "w", encoding="utf-8") as f:
+        json.dump(history, f, indent=2)
+
+    print("History 저장:", save_path)
 
 
     make_plt(history)
