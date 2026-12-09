@@ -1385,3 +1385,155 @@ SGD 1회 갱신 전후 시간 특성 가중치가 변경되는지 확인한다.
 - `analyze_time_features.py`
 
 모델 구현 및 기능 검증, 실제 Recorded AI 데이터 학습, Validation·Test 자체 평가, 과적합 분석, 공식 Validation 채점을 완료했다. 이전 공개 PR에는 전처리·모델·학습·평가 코드와 실험 기록 README만 포함했다. 이번 공통 학습 실험도 실제 학습 데이터, 모델 가중치, 학습 이력 CSV, 그래프 이미지, 개별 예측 CSV 및 공식 채점 JSON을 공개 PR에 포함하지 않는다.
+
+## 난이도 특성 추가 및 같은 사람 ROC-AUC 비교 (2026-12-09)
+
+### 1. 작업 목적 및 변경 파일
+
+기존 담당 모델인 `TimeGapLSTM`에 현재 문제의 난이도를 추가하여 정답 확률 예측 성능을 비교한다. 스터디에서 제시한 전체 ROC-AUC 기준은 0.647이며, 동일 참가자 내부의 정답·오답 순위 구분 성능은 같은 사람 ROC-AUC 0.5 초과를 목표로 한다. 기존 두 모델과 공통 학습·채점 코드는 변경하지 않는다.
+
+| 신규 파일 | 역할 |
+|---|---|
+| `difficulty_model.py` | 현재 난이도 전처리, `TimeGapDifficultyLSTM` 구현 및 초기 가중치 복사 |
+| `test_difficulty_model.py` | 난이도 전처리, 순전파, 역전파, 실제 데이터 및 저장·복원 검증 |
+| `difficulty_scoring.py` | 공통 지표 계산 함수 재사용 및 참가자별 ROC-AUC의 풀이 수 가중 평균 |
+| `train_compare_difficulty.py` | 기존 공통 학습 함수로 세 모델 학습·채점 및 집계 결과 저장 |
+
+### 2. 난이도 입력 및 모델 구조
+
+공통 입력의 `query_difficulty`, `query_difficulty_known`을 사용한다. 현재 난이도 1, 2, 3은 `(difficulty - 1) / 2`로 정규화한다. 난이도 미확인 값은 `[0, 0]`으로 처리하여 난이도 1의 `[0, 1]`과 구분한다. 과거 문제의 난이도는 공통 입력에 존재하지만 이번 모델에는 추가하지 않았다.
+
+| 난이도 | 정규화 값 | 확인 여부 |
+|---|---:|---:|
+| 1 | 0.0 | 1.0 |
+| 2 | 0.5 | 1.0 |
+| 3 | 1.0 | 1.0 |
+| 미확인 | 0.0 | 0.0 |
+
+`TimeGapDifficultyLSTM`은 `TimeGapLSTM`을 상속하고 기존 과거 풀이 상태, 현재 문제 임베딩·개념, 시간 특성에 난이도 특성 두 개를 결합한다. 결합 벡터에 기존 Dropout 0.2와 확장된 Linear 계층을 적용하여 Logit을 출력한다. 공통 초기 가중치를 복사하고 난이도 가중치 두 개를 0으로 초기화한다.
+
+| 모델 | 최종 Linear 입력 차원 | 파라미터 수 |
+|---|---:|---:|
+| SmallLSTM | 383 | 32,128 |
+| TimeGapLSTM | 385 | 32,130 |
+| TimeGapDifficultyLSTM | 387 | 32,132 |
+
+실제 Validation 646건의 초기 출력 검증에서 SmallLSTM과 TimeGapLSTM의 최대 차이는 `1.862645149230957e-09`, TimeGapLSTM과 신규 모델의 최대 차이는 0.0이었다.
+
+### 3. 공통 학습 조건 및 실행 방법
+
+Windows CPU 환경에서 기존 공통 조건을 유지하였다. 이전 GPU 실행 결과와 혼합하지 않고 이번 CPU 환경에서 학습한 세 모델끼리 비교한다.
+
+| 항목 | 값 |
+|---|---|
+| 데이터 묶음 | `common-input-f8-ai-20261203` |
+| Track / Course | `ai` / `intro` (개론) |
+| Train / Validation | 3,647 / 646행 |
+| Seed | 42, 43, 44 |
+| History Length | 32 |
+| Hide Rate | 0.3 (Train에 적용) |
+| 정답 / 오답 가중치 | 1.0 / 3.0 (Train에 적용) |
+| Optimizer | Adam |
+| Learning Rate / Weight Decay | 0.001 / 0.001 |
+| 최대 Epoch / Patience | 500 / 50 |
+| Dropout | 0.2 |
+| Embedding / Hidden | 16 / 16 |
+| 학습 방식 | Full Batch |
+| 최적 모델 선택 | 최저 Validation Loss (가중치 미적용) |
+
+저장소 루트에서 다음 명령을 실행한다.
+
+```powershell
+python -m py_compile experiments/kimjs85529_a11y/difficulty_model.py
+python -m py_compile experiments/kimjs85529_a11y/test_difficulty_model.py
+python -m py_compile experiments/kimjs85529_a11y/difficulty_scoring.py
+python -m py_compile experiments/kimjs85529_a11y/train_compare_difficulty.py
+python -m experiments.kimjs85529_a11y.test_difficulty_model
+python -m experiments.kimjs85529_a11y.train_compare_difficulty --help
+python -u -m experiments.kimjs85529_a11y.train_compare_difficulty --seed 42
+python -u -m experiments.kimjs85529_a11y.train_compare_difficulty --seed 43
+python -u -m experiments.kimjs85529_a11y.train_compare_difficulty --seed 44
+```
+
+기본 데이터 경로가 다른 환경에서는 공통 `--dataset` 옵션으로 recorded 경로를 지정한다. `train_compare_difficulty.py`는 기존 `train_compare_intro.py`의 모델 생성 및 저장 함수와 `experiments.common.run`을 재사용한다.
+
+### 4. 기능 및 실제 데이터 검증
+
+| 테스트 | 결과 |
+|---|---|
+| 난이도 정규화 | PASS |
+| 난이도 미확인 구분 | PASS |
+| 잘못된 입력 8가지 검출 | PASS |
+| 초기 출력 일치 및 파라미터 증가량 | PASS |
+| 난이도 값의 Logit 반영 | PASS |
+| 난이도 확인 여부의 Logit 반영 | PASS |
+| UNK 문제의 난이도 반영 | PASS |
+| 역전파 및 난이도 가중치 갱신 | PASS |
+| 실제 Train·Validation Full Batch | PASS |
+| 저장 및 복원 | PASS |
+
+Seed 42, Hide Rate 0.3의 실제 데이터 검증에서 Train 난이도 특성 Shape는 `(3647, 2)`, Validation은 `(646, 2)`이며 모든 행의 난이도가 확인되었다. Train UNK 1,133행 및 Validation UNK 576행 모두 난이도 확인이 가능했다. 저장·복원 출력의 최대 차이는 0.0이었다. 인공 입력 역전파 검증의 가중치 갱신은 기능 확인이며 실제 학습 성능을 의미하지 않는다.
+
+### 5. 같은 사람 ROC-AUC 평가 방법
+
+전체 ROC-AUC, Log Loss, Brier, Accuracy 및 처음 보는 문제 ROC-AUC는 공식 채점 결과에서만 가져온다. 같은 사람 ROC-AUC는 공통 `starter.metrics()`를 참가자별로 호출하고 가중 평균만 추가로 계산한다. 공통 Validation의 `event_ids`와 원본 행을 연결하여 정답·Vocabulary·행 일치를 검증한다. 참가자별 ROC-AUC를 구하고 평가 가능한 참가자의 풀이 수로 가중 평균한다. 정답 또는 오답만 있는 참가자는 제외하며, 이번 평가에서는 제외된 행 없이 646행 모두 포함되었다. 참가자 정보는 평가에만 사용하고 개별 가명 및 Event ID를 출력하지 않는다.
+
+전체 ROC-AUC 0.647은 스터디에서 제시한 비교 기준값으로 사용하며 별도로 재계산하지 않는다. 기존 학습 실행에서는 전체 ROC-AUC 일치 검증과 참고 기준선 계산도 수행했으나 최종 제출 코드에서는 해당 기능을 제거하였다. 아래 수치는 기존 실행에서 얻은 결과이다.
+
+### 6. Seed별 공식 Validation 및 추가 평가 결과
+
+| Seed | 모델 | Best Epoch | Stop Epoch | Log Loss | 전체 ROC-AUC | 같은 사람 ROC-AUC | 처음 보는 문제 ROC-AUC |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 42 | SmallLSTM | 79 | 129 | 0.524397 | 0.566038 | 0.522620 | 0.576524 |
+| 42 | TimeGapLSTM | 77 | 127 | 0.527547 | 0.554479 | 0.508426 | 0.560166 |
+| 42 | TimeGapDifficultyLSTM | 76 | 126 | 0.527241 | 0.518958 | 0.461914 | 0.514236 |
+| 43 | SmallLSTM | 137 | 187 | 0.509189 | 0.655034 | 0.614766 | 0.671490 |
+| 43 | TimeGapLSTM | 135 | 185 | 0.512882 | 0.645455 | 0.603752 | 0.659484 |
+| 43 | TimeGapDifficultyLSTM | 132 | 182 | 0.512526 | 0.641239 | 0.598478 | 0.655295 |
+| 44 | SmallLSTM | 75 | 125 | 0.520899 | 0.566425 | 0.501147 | 0.584071 |
+| 44 | TimeGapLSTM | 74 | 124 | 0.523309 | 0.548729 | 0.477013 | 0.561322 |
+| 44 | TimeGapDifficultyLSTM | 74 | 124 | 0.523540 | 0.509967 | 0.432875 | 0.512557 |
+
+세 Seed의 산술 평균(출력된 소수점 여섯 자리 기준)은 다음과 같다.
+
+| 모델 | Log Loss | 전체 ROC-AUC | 같은 사람 ROC-AUC | 처음 보는 문제 ROC-AUC | 전체 0.647 초과 | 같은 사람 0.5 초과 |
+|---|---:|---:|---:|---:|---:|---:|
+| SmallLSTM | 0.518162 | 0.595832 | 0.546178 | 0.610695 | 1/3 | 3/3 |
+| TimeGapLSTM | 0.521246 | 0.582888 | 0.529730 | 0.593657 | 0/3 | 2/3 |
+| TimeGapDifficultyLSTM | 0.521102 | 0.556721 | 0.497756 | 0.560696 | 0/3 | 1/3 |
+
+난이도를 추가한 모델은 기존 TimeGapLSTM보다 평균 Log Loss가 약 0.000144 감소했지만 전체 ROC-AUC는 약 0.026166, 같은 사람 ROC-AUC는 약 0.031975, 처음 보는 문제 ROC-AUC는 약 0.032961 감소했다. 세 Seed 모두 난이도 추가 후 ROC-AUC가 감소했고, 신규 모델은 평균 기준 두 목표를 달성하지 못했다.
+
+| Seed | 신규 모델 전체 ROC-AUC | 0.647 대비 차이 | 행 독립 표준오차 | 가명 묶음 표준오차 |
+|---:|---:|---:|---:|---:|
+| 42 | 0.518958 | -0.128042 | 0.027579 | 0.053974 |
+| 43 | 0.641239 | -0.005761 | 0.024922 | 0.050964 |
+| 44 | 0.509967 | -0.137033 | 0.027693 | 0.068329 |
+
+위 비교는 관측된 점수 차이의 기술적 비교이며, 표준오차만으로 모델 간 차이의 통계적 유의성을 판단하지 않는다.
+
+### 7. 난이도 가중치 및 분포 분석
+
+| 난이도 | Train 전체 / 정답 | Train 정답률 | Validation 전체 / 정답 | Validation 정답률 |
+|---|---|---:|---|---:|
+| 1 | 1,271 / 1,129 | 88.83% | 356 / 296 | 83.15% |
+| 2 | 1,879 / 1,656 | 88.13% | 243 / 185 | 76.13% |
+| 3 | 497 / 446 | 89.74% | 47 / 28 | 59.57% |
+
+저장된 신규 모델의 최적 가중치에서 난이도에 해당하는 Linear 가중치를 확인하였다.
+
+| Seed | 난이도 값 가중치 | 난이도 확인 여부 가중치 |
+|---:|---:|---:|
+| 42 | +0.05553773 | +0.05570699 |
+| 43 | +0.05328957 | +0.05508577 |
+| 44 | +0.05494116 | +0.05485878 |
+
+세 Seed 모두 난이도 값 가중치가 양수였다. 평가 모드에서 다른 입력과 난이도 확인 여부가 같을 때 난이도 1에서 3으로 변경하면 해당 가중치만큼 Logit이 증가한다. Train에서는 난이도별 정답률이 유사하고 난이도 3의 정답률이 가장 높은 반면 Validation에서는 난이도가 높을수록 정답률이 감소한다. 이러한 분포 차이가 성능 저하에 영향을 미쳤을 가능성이 있으나, 다른 입력과 학습 과정의 영향도 있으므로 이를 유일한 원인으로 확정하지 않는다.
+
+### 8. 결과 저장 및 검증 범위
+
+결과는 데이터 묶음 폴더의 `comparison_results_difficulty/seed-42`, `seed-43`, `seed-44`에 저장된다. 각 Seed에는 최적 가중치 3개, 학습 이력 CSV 3개, 추가 평가 JSON 3개, `conditions.json`, `model_comparison.csv`, `model_comparison.json`, `threshold_comparison.csv`, `learning_curves.png`가 생성되었다. PowerShell 파일 목록에서 총 42개 파일의 존재 및 0보다 큰 파일 크기를 확인하였다. 공식 채점 로그에는 `.local/validation-results/2026-12-09/` 아래 모델별 결과 저장 경로가 출력되었다.
+
+이번 실험은 개론 Validation 646행(오답 137행, 가명 5개)을 대상으로 하며, 처음 보는 문제는 전체 학습 번호표 기준 250개·576행이다. Validation Loss로 최적 Epoch를 선택하고 동일 Validation에서 평가했으므로 독립적인 일반화 성능을 확정할 수 없다. 독립 Test 및 AI 응용 256건 평가는 수행하지 않았다. 같은 사람 ROC-AUC의 별도 표준오차나 모델 간 유의성 검정은 수행하지 않았다. 현재 난이도를 최종 Linear에 추가하는 실험까지만 수행하였으며 추가 모델 구조 변경이나 재학습은 하지 않았다.
+
+공개 PR에는 이번 신규 Python 파일 4개와 README만 포함한다. 실제 학습 데이터, 개별 풀이 기록, 모델 가중치, 예측 CSV, 공식 채점 JSON, 학습 이력 및 그래프는 공개 PR에 포함하지 않는다.
