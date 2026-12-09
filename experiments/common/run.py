@@ -3,6 +3,7 @@
 모델을 만드는 함수와 입력을 바꾸는 함수는 각자 폴더의 학습 스크립트가 넘김. 이 파일은 모델 종류를 알지 못함.
 """
 import argparse
+import dataclasses
 
 import torch
 
@@ -10,7 +11,7 @@ from learning_server.score import render
 
 from experiments.common import conditions as common_conditions
 from experiments.common.data import load_split
-from experiments.common.scoring import predict, render_thresholds, score, threshold_rows
+from experiments.common.scoring import compare_rows, predict, render_compare, render_thresholds, score, threshold_rows
 from experiments.common.training import fit, get_device, set_seed
 
 
@@ -47,6 +48,28 @@ def run(name, build, to_inputs, conditions, log=print):
     log("검증 결과 저장: %s" % run_dir)
     thresholds = threshold_rows(probabilities, validation["targets"])
     log(render_thresholds(thresholds))
+    compared, applied = compare(model, device, to_inputs, conditions, train, validation, probabilities, log)
+    log(render_compare(compared, conditions.length))
     return {"model": model, "device": device, "history": history, "best_epoch": best_epoch,
             "probabilities": probabilities, "train": train, "validation": validation,
-            "inputs": inputs, "val_inputs": val_inputs, "result": result, "run_dir": run_dir, "thresholds": thresholds}
+            "inputs": inputs, "val_inputs": val_inputs, "result": result, "run_dir": run_dir, "thresholds": thresholds,
+            "compared": compared, "applied": applied}
+
+
+def compare(model, device, to_inputs, conditions, train, validation, probabilities, log=print):
+    """검증 구간에서 모델과 맞힌 비율 기준선을 전체·같은 사람 안 ROC-AUC 로 비교함.
+    개론만 학습했으면 같은 모델로 응용 과정의 검증 행도 채점함. 응용 문제는 학습 번호표에 없어 처음 보는 과목처럼 들어감.
+    응용 행이 없는 자료면 그 줄을 건너뜀. 평가(test) 구간은 읽지 않음."""
+    rows = [compare_rows("validation %s" % conditions.course, validation, probabilities)]
+    applied = None
+    if conditions.course == "intro":
+        try:
+            applied = load_split(dataclasses.replace(conditions, course="app"), "validation")
+        except ValueError:
+            log("이 자료의 validation 구간에 응용 과정 행이 없어 응용 채점은 건너뜁니다.")
+        else:
+            if applied["vocabulary"] != train["vocabulary"]:
+                raise ValueError("학습 구간과 응용 검증 행의 번호표가 다릅니다.")
+            applied["probabilities"] = predict(model, to_inputs(applied["inputs"], device))
+            rows.append(compare_rows("validation app", applied, applied["probabilities"]))
+    return rows, applied

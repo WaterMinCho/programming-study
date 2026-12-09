@@ -17,7 +17,8 @@ from learning_server import dataset, starter
 
 from experiments.common.conditions import Conditions, add_arguments, describe, from_args
 from experiments.common.data import load_split
-from experiments.common.scoring import predict, threshold_rows
+from experiments.common.run import compare
+from experiments.common.scoring import past_ratio, predict, roc_auc_within_person, threshold_rows
 from experiments.common.training import fit, set_seed
 
 
@@ -113,6 +114,38 @@ class CommonTest(unittest.TestCase):
             for rate in (-0.1, 1.5):
                 with self.assertRaises(ValueError):
                     load_split(Conditions(dataset=str(root), course="all", hide_rate=rate), "train")
+
+    def test_within_person_auc_weights_each_person_by_rows_and_skips_one_class_people(self):
+        targets = [1, 0, 1, 0, 1, 0, 1, 1]
+        probabilities = [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.5, 0.4]
+        people = ["a", "a", "a", "a", "b", "b", "c", "c"]
+        value, used = roc_auc_within_person(targets, probabilities, people)
+        # a 는 4행에서 1.0, b 는 2행에서 0.0, c 는 정답만 있어 빠짐
+        self.assertEqual(2, used)
+        self.assertAlmostEqual((1.0 * 4 + 0.0 * 2) / 6, value)
+        self.assertEqual((None, 0), roc_auc_within_person([1, 1], [0.3, 0.7], ["a", "b"]))
+
+    def test_past_ratio_counts_only_real_history(self):
+        inputs = {"results": [[1, 0, 1, 0], [0, 0, 0, 0], [1, 1, 0, 0]], "lengths": [3, 0, 2]}
+        self.assertEqual([(2 + 0.8) / 4, 0.8, (2 + 0.8) / 3], past_ratio(inputs))
+
+    def test_compare_skips_applied_rows_when_the_bundle_has_no_app_course(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "starter"
+            starter.write_starter(dataset.synthetic_events(), root)
+            plain = Conditions(dataset=str(root), course="all", hide_rate=0.0)
+            train, validation = load_split(plain, "train"), load_split(plain, "validation")
+            self.assertEqual(len(validation["targets"]), len(validation["participants"]))
+            probabilities = [0.5] * len(validation["targets"])
+            lines = []
+            rows, applied = compare(None, "cpu", None, plain, train, validation, probabilities, log=lines.append)
+            self.assertEqual(["validation all"], [row["name"] for row in rows])
+            self.assertIsNone(applied)
+            intro_only = Conditions(dataset=str(root), course="intro", hide_rate=0.0)
+            rows, applied = compare(None, "cpu", None, intro_only, train, validation, probabilities, log=lines.append)
+            self.assertEqual(1, len(rows))
+            self.assertIsNone(applied)
+            self.assertTrue(any("응용" in line for line in lines))
 
     def test_condition_line_names_the_bundle_folder_not_the_full_path(self):
         line = describe(Conditions(dataset="/Users/someone/study-data/common-input-f8-ai-20261203/recorded"))
