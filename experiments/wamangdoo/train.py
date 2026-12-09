@@ -121,7 +121,7 @@ def predict_probabilities(model, rows, vocabulary, device, batch_size=4, length=
     return torch.cat(all_probabilities, dim=0)
 
 
-def save_model(path, model, num_questions, num_concepts, dropout=0.1):
+def save_model(path, model, num_questions, num_concepts, dropout=0.2):
     checkpoint = {
         "model_state_dict": model.state_dict(),
         "num_questions": num_questions,
@@ -139,7 +139,7 @@ def load_model(path, device=None):
     model = SmallTransformer(
         num_questions=checkpoint["num_questions"],
         num_concepts=checkpoint["num_concepts"],
-        dropout=checkpoint.get("dropout", 0.1),
+        dropout=checkpoint.get("dropout", 0.2),
     ).to(device)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()

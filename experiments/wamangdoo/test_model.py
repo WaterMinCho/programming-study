@@ -1,7 +1,7 @@
 import unittest
 import torch
 from torch import nn
-from experiments.wamangdoo.model import SmallTransformer
+from experiments.wamangdoo.model import SmallTransformer, same_concept_rate
 from experiments.wamangdoo.train import (
     evaluate_one_epoch,
     predict_probabilities,
@@ -184,6 +184,44 @@ class TestSmallTransformer(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             predict_probabilities(model, [], vocabulary, torch.device("cpu"))
+
+    def test_same_concept_rate_ignores_padding_and_empty(self):
+        # 8) 빈 이력과 패딩 자리의 개념/정오답 값이 같은 개념 맞힌 비율에 섞이지 않는지 확인
+        inputs = make_inputs()
+        inputs["query_concepts"][:, 0] = 1.0
+        before_rate = same_concept_rate(
+            inputs["concepts"], inputs["results"], inputs["mask"], inputs["query_concepts"]
+        )
+
+        # 빈 자리(mask=False)에 개념과 정오답 값을 임의로 채워 넣음
+        inputs["concepts"][0, :, :] = 1.0
+        inputs["results"][0, :] = 1.0
+        inputs["concepts"][2, 2:, :] = 1.0
+        inputs["results"][2, 2:] = 1.0
+        after_rate = same_concept_rate(
+            inputs["concepts"], inputs["results"], inputs["mask"], inputs["query_concepts"]
+        )
+
+        torch.testing.assert_close(before_rate, after_rate, atol=1e-6, rtol=0.0)
+        # 전원 빈 이력(학생 0)은 (0 + 0.8) / (0 + 1) = 0.8
+        self.assertEqual(after_rate.shape, (4, 1))
+        self.assertAlmostEqual(float(after_rate[0, 0].item()), 0.8, places=6)
+
+    def test_same_concept_rate_calculation(self):
+        # 9) 같은 개념 과거 2건(1정답, 1오답)과 다른 개념 1건·패딩 1건이 있을 때 (1+0.8)/(2+1)=0.6 확인
+        concepts = torch.tensor([[
+            [1.0, 0.0, 0.0],  # 같은 개념 (정답)
+            [0.0, 1.0, 0.0],  # 다른 개념 (오답 -> 집계 제외)
+            [1.0, 0.0, 0.0],  # 같은 개념 (오답)
+            [1.0, 0.0, 0.0],  # 패딩 자리 (mask=False -> 집계 제외)
+        ]], dtype=torch.float32)
+        results = torch.tensor([[1.0, 0.0, 0.0, 1.0]], dtype=torch.float32)
+        mask = torch.tensor([[True, True, True, False]], dtype=torch.bool)
+        query_concepts = torch.tensor([[1.0, 0.0, 0.0]], dtype=torch.float32)
+
+        rate = same_concept_rate(concepts, results, mask, query_concepts)
+        self.assertEqual(rate.shape, (1, 1))
+        self.assertAlmostEqual(float(rate[0, 0].item()), 1.8 / 3.0, places=6)
 
 if __name__ == "__main__":
     # 이 파일을 직접 실행할 때 테스트를 상세 출력(verbosity=2)으로 실행
