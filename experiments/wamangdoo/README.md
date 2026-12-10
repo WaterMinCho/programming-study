@@ -8,7 +8,7 @@
 - 모델·학습 구현 PR: https://github.com/WaterMinCho/programming-study/pull/320 (머지 완료), https://github.com/WaterMinCho/programming-study/pull/353 (머지 완료)
 - 개인 모델 저장소 주소: https://github.com/wamangdoo/learning-transformer
 - README 고정 주소: https://github.com/wamangdoo/learning-transformer/blob/f601a2541c141995a0f29ff23cbf6b6e51876d41/README.md
-- 현재 단계: 경량 Transformer(`model.py`), 학습 전 예측(`run.py`), 모델 단위 테스트(`test_model.py`, 9건 통과), 공통 코드(`experiments/common`) 연동 학습·검증(`train.py`) 구현 완료, **12월 3일 묶음(`common-input-f8-ai-20261203`) 같은 개념 맞힌 비율 1칸 `fc` 결합 및 전체/같은 사람 안·AI 응용 ROC-AUC 3-seed 검증 완료**
+- 현재 단계: 경량 Transformer(`model.py`), 학습 전 예측(`run.py`), 모델 단위 테스트(`test_model.py`, 12건 통과), 공통 코드(`experiments/common`) 연동 학습·검증(`train.py`) 구현 완료, **12월 3일 묶음(`common-input-f8-ai-20261203`) `input_signal.py` 개념 신호 측정 및 `same_concept_rate` + `seen_concept` 2칸 `fc` 결합(`0` 초기화 · `<PAD>`/`<UNK>` 제외) 3-seed 검증 완료**
 
 ## 모델 구현, 예측 확인 및 학습·저장·불러오기 (`model.py` / `run.py` / `test_model.py` / `train.py`)
 
@@ -358,6 +358,53 @@ python -m experiments.wamangdoo.train --skip-overfit-check --seed 43 --hide-rate
   - **관찰:** 로그 손실은 3-seed 평균 `0.5290 → 0.5283`으로 소폭 감소했고, `seed 42`(`0.5712 → 0.5832`)와 `seed 44`(`0.5586 → 0.5639`)에서는 전체 ROC-AUC가 소폭 상승하며 같은 사람 안 ROC-AUC(`0.5392`, `0.5347`)와 AI 응용(`0.6694 / 0.6731`, `0.6674 / 0.6703`) 모두 기준(`0.50` / 응용 맞힌 비율)을 넘겼습니다. 반면 `seed 43`에서 개론 전체 `0.5207`·같은 사람 안 `0.4778`·응용 `0.5185`로 크게 흔들리며 3-seed 평균 ROC-AUC는 `0.5559`(기준 `0.6470` 미달)에 머물렀습니다.
   - **추정 및 다음 단계:** 300차원 이상인 기존 `fc` 입력(`history_state + query_embedding + query_concepts`) 끝에 `0.8` 부근의 양수 스칼라 1칸만 단순 추가하면, 풀배치 40~50 step 동안 초기 가중치(seed)에 따라 개념 비율 1칸의 신호가 고차원 벡터와 편향(bias)에 묻히기 쉽습니다. 다음 단계에서는 이 1단계 결과를 기준으로 입력 표현(중심화·풀이 여부 구분 등)과 결합 구조 개선을 단계적으로 비교할 예정입니다.
 
+##### D. 입력 신호 단독 측정 (`input_signal.py`) 및 `seen_concept` 추가 · 끝 2칸 `0` 초기화 비교
+
+- **1) `experiments/common/input_signal.py` 개념 입력 단독 ROC-AUC 측정**
+
+```powershell
+python -m experiments.common.input_signal --signals past_ratio same_concept_ratio seen_concept
+```
+
+| 입력 | train 개론 (3,647행) *(전체 / 같은 사람 안)* | validation 개론 (646행) *(전체 / 같은 사람 안)* | validation 응용 (256행) *(전체 / 같은 사람 안)* |
+|---|---:|---:|---:|
+| `past_ratio` | `0.670` / `0.591` | `0.647` / `0.590` | `0.664` / `0.596` |
+| `same_concept_ratio` | `0.611` / `0.601` | `0.576` / `0.547` | `0.627` / `0.612` |
+| `seen_concept` | `0.532` / `0.522` | `0.609` / `0.567` | `0.620` / `0.605` |
+
+- 로컬 실행 결과 3개 입력 × 3개 구간 모두 공통 코드 안내(`experiments/common/README.md`)의 테스트 수치와 소수점 3자리까지 일치함을 확인했습니다.
+
+- **2) `seen_concept` 추가, `fc` 끝 2칸 `0` 초기화 및 `<PAD>`/`<UNK>`(0·1번 칸) 제외 (`model.py` · `test_model.py`)**
+  - `model.py`에 `seen_concept()`(등록 개념이 겹치는 풀이가 있으면 `0.6`, 없으면 `0.4`)를 추가해 `fc` 입력을 `[history_state, query_vector, concept_rate, concept_seen]` 2칸 결합으로 확장했습니다.
+  - `vocabulary["concepts"]`의 `0번(<PAD>)`·`1번(<UNK>)` 칸은 서로 다른 미등록 개념이 함께 매핑되므로, `_same_concept_mask()`에서 `concepts[..., 2:]`와 `query_concepts[..., 2:]`(등록 개념)만 비교해 `<UNK>`끼리 같은 개념으로 잘못 묶이지 않도록 수정했습니다.
+  - `SmallTransformer.__init__`에서 `self.fc` 생성 직후 `with torch.no_grad(): self.fc.weight[:, -2:] = 0.0`으로 개념 2칸의 초기 가중치를 `0`으로 고정했습니다.
+  - `test_model.py`에 `seen_concept` 패딩 무시·겹침 판별, `<PAD>`/`<UNK>`(0·1번 칸) 제외 확인(비율 `0.8`, `seen` `0.4`), `fc.weight[:, -2:] == 0` 초기화 검증 테스트 3건을 추가했습니다. (총 **12/12 통과**, `test_common` **13/13 통과**)
+
+- **넣기 전 vs 1칸 vs 2칸(`0` 초기화 · `<UNK>` 제외) 및 기준선 비교 (12월 3일 AI 개론 646건 & AI 응용 256건, `seed 42·43·44` 평균)**
+
+| 모델 / 입력 기준선 | AI 개론 Log Loss | AI 개론 전체 ROC-AUC | AI 개론 같은 사람 안 ROC-AUC | 처음 보는 문제 ROC-AUC (576행) | AI 응용 전체 / 같은 사람 안 ROC-AUC (256건) |
+|---|---:|---:|---:|---:|---:|
+| *(기준선)* `past_ratio` (최근 32개 맞힌 비율) | - | `0.6470` | `0.5902` | - | `0.6644` / `0.5956` |
+| *(입력 단독)* `same_concept_ratio` (`input_signal.py`) | - | `0.576` | `0.547` | - | `0.627` / `0.612` |
+| *(입력 단독)* `seen_concept` (`input_signal.py`) | - | `0.609` | `0.567` | - | `0.620` / `0.605` |
+| 넣기 전 `SmallTransformer` (`dropout=0.2`, 3-seed) | `0.5290` | `0.5657` | `0.5219` | `0.5830` | `0.6896` / `0.6736` |
+| `same_concept_rate` 1칸만 (무작위 초기화, `<UNK>` 포함, 3-seed) | `0.5283` | `0.5559` | `0.5172` | `0.5716` | `0.6184` / `0.6204` |
+| **`same_concept_rate` + `seen_concept` 2칸 (`0` 초기화 · `<UNK>` 제외, 3-seed)** | **`0.5282`** | **`0.5655`** | **`0.5221`** | **`0.5828`** | **`0.6897` / `0.6744`** |
+
+- **2칸(`0` 초기화 · `<UNK>` 제외) Seed별 상세 결과 (`python -m experiments.wamangdoo.train --skip-overfit-check --seed 42 / 43 / 44`)**
+
+| Seed | 최적 epoch (종료) | 개론 로그 손실 (±행 / 가명 SE) | 개론 Brier | 개론 전체 ROC-AUC (±행 / 가명 SE) | 개론 같은 사람 안 ROC-AUC | 처음 보는 문제 ROC-AUC (576행) | AI 응용 전체 / 같은 사람 안 ROC-AUC | 기준 확률 `0.75` (오답/정답 중 오답 예측) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **42** (`v7`) | 38 (88) | `0.5290` (±0.0174 / 0.0355) | `0.1725` | `0.5707` (±0.0267 / 0.0386) | `0.5254` | `0.5842` (±0.0280 / 0.0381) | `0.6805` / `0.6696` | 137 중 61건 / 509 중 143건 |
+| **43** (`v8`) | 43 (93) | `0.5268` (±0.0187 / 0.0385) | `0.1716` | `0.5664` (±0.0268 / 0.0472) | `0.5318` | `0.5899` (±0.0279 / 0.0472) | `0.6898` / `0.6821` | 137 중 23건 / 509 중 93건 |
+| **44** (`v9`) | 50 (100) | `0.5287` (±0.0180 / 0.0370) | `0.1723` | `0.5594` (±0.0269 / 0.0342) | `0.5090` | `0.5743` (±0.0282 / 0.0535) | `0.6989` / `0.6714` | 137 중 26건 / 509 중 101건 |
+| **3-seed 평균** | **43.7** | **`0.5282`** | **`0.1721`** | **`0.5655`** | **`0.5221`** | **`0.5828`** | **`0.6897` / `0.6744`** | CPU 저장·불러오기 최대 오차 `0.00000000` |
+
+- **결과 관찰:**
+  - `fc` 끝 2칸을 `0`으로 초기화하자 1칸 무작위 초기화 때 크게 흔들렸던 `seed 43`이 개론 `0.5207 → 0.5664`(같은 사람 안 `0.4778 → 0.5318`), 응용 `0.5185 → 0.6898`로 완전히 안정화되었습니다.
+  - `0·1번 칸(<PAD>/<UNK>)`을 제외하자 AI 응용 256건에서는 서로 다른 미등록 개념이 `<UNK>`로 잘못 묶이던 노이즈가 사라지며 `0.6897 / 0.6744`로 `past_ratio`(`0.6644 / 0.5956`)와 두 개념 입력 단독 값을 모두 상회했습니다.
+  - 반면 AI 개론 646건에서는 `<UNK>` 겹침이 빠지면서 넣기 전(`0.5657 / 0.5219`)과 거의 같은 수준(`0.5655 / 0.5221`, Log Loss `0.5290 → 0.5282`)에 머물러, `same_concept_ratio` 단독(`0.576 / 0.547`) 및 `past_ratio` 기준선(`0.6470 / 0.5902`)을 넘지 못했습니다.
+
 ### 6. 이번 작업을 하며 새로 알게 된 것들 (Transformer 기본 개념 정리)
 - **Transformer의 기본 원리**:
   - LSTM은 과거 풀이를 앞에서부터 한 칸씩 순서대로 읽으며 기억을 넘기지만, Transformer는 **과거 풀이 전체를 한꺼번에 펼쳐 놓고 서로 관련 있는 문제끼리 Attention(관련도 가중치)으로 연결해, 단독 문제 벡터를 앞뒤 맥락이 담긴 벡터로 변환(Transform)**합니다.
@@ -394,6 +441,7 @@ python -m experiments.wamangdoo.train --skip-overfit-check --seed 43 --hide-rate
 | PR `#427` 리뷰 (Codex · WaterMinCho) | ① 미니배치(`--batch-size > 0`) 시 오답 가중치 크기 불일치 `RuntimeError` 수정 ② README 합성 자료 명령·출력 재현성 맞추기 | ① `train_one_epoch_tensors` 내부에서 매 배치 `batch_targets` 크기로 오답 가중치를 계산하도록 수정(`--batch-size 4` 및 `0` 검증 완료) ② `--wrong-weight`, `--course` 인자 추가 및 `[2]` 로그 출력, README 합성/20261118 명령과 출력 갱신. |
 | 12월 3일 묶음 공통·개인 미션 (`#436` 이후) | ① `common-input-f8-ai-20261203` seed 42·43·44 결과(최적 epoch, Log Loss, ROC-AUC, 처음 보는 문제 ROC-AUC, 기준 확률 표 0.60~0.75) 기록 ② `--hide-rate` 0·0.1·0.3·0.5·1.0 비교표·기본값 제안·`hide-rate=0` 하락 원인 분석 | 총 15회(`5 비율 × 3 seed`) 실행 및 표 작성 완료. `hide-rate=0.3` 평균 Log Loss 최저(`0.5290`)·`1.0` ROC-AUC 최고(`0.5859`) 확인 후 공통 기본값으로 `0.3` 제안 및 `SmallTransformer`의 `fc` 직전 Dropout 부재·`<UNK>` 민감도 분석 기록. |
 | 개념 담당 입력 1칸 `fc` 결합 (`2026-12-08` 공지) | 문제 번호 없이 계산되는 **개념** 입력을 `SmallTransformer`에 추가해 전체·같은 사람 안 ROC-AUC 및 AI 응용 검증 결과 확인 | `model.py`에 `same_concept_rate` (`(맞힌 수 + 0.8) / (푼 수 + 1)`) 1칸을 추가해 기존 `fc` 입력에 단순 결합(`dropout=0.2` 통일)하고 `test_model.py` 테스트 2건 추가(총 9/9 통과). 공통 코드(`PR #442`) 3-seed 평균 AI 개론 전체 `0.5559`(Log Loss `0.5283`), 같은 사람 안 `0.5172`, AI 응용 `0.6184 / 0.6204` 확인 및 단순 1칸 결합의 seed 편차·한계 기록. |
+| PR `#444` 후속 피드백 (1·2번 + `<UNK>` 제외) | ① `input_signal.py`로 `same_concept_ratio`·`seen_concept` 단독 표 기록 ② `seen_concept`을 `fc`에 추가하고 끝 2칸 `0` 초기화 + `0·1번 칸(<PAD>/<UNK>)` 제외 후 seed 42·43·44 비교 | `input_signal.py` 실행 표(운영자 수치와 소수점 3자리 일치) 기록 및 `model.py`에 `_same_concept_mask`(`concepts[..., 2:]`), `seen_concept()`, `self.fc.weight[:, -2:] = 0.0` 반영, `test_model.py` 3건 추가(총 12/12 통과). 3-seed 평균 개론 `0.5655 / 0.5221`(Log Loss `0.5282`), 응용 `0.6897 / 0.6744` 확인. |
 
 ### 8. 현재 미실행 항목 (다음 단계)
 - 저장한 모델을 별도 새 실행(새 프로세스, `predict.py`)에서 불러와 최대 오차 `<= 0.000001` 확인
