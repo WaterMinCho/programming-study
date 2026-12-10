@@ -2,20 +2,42 @@ import torch
 from torch import nn
 
 
-def same_concept_rate(concepts, results, mask, query_concepts):
-    """문제 번호 없이 최근 유효 이력 중 이번 문제와 개념이 겹치는 풀이의 맞힌 비율을 계산함.
+def _same_concept_mask(concepts, mask, query_concepts):
+    """0번(<PAD>)·1번(<UNK>) 칸을 제외한 등록 개념(2번 칸 이후)끼리 겹치는 유효 과거 자리 마스크 `[B, L]`을 반환함."""
+    mask_float = mask.to(concepts.dtype)
+    known_concepts = concepts[..., 2:]
+    known_query = query_concepts[..., 2:]
+    overlap_count = (known_concepts * known_query.unsqueeze(1)).sum(dim=-1)
+    return ((overlap_count > 0).to(concepts.dtype)) * mask_float
 
-    공통 맞힌 비율 기준선과 같은 스무딩 공식 `(맞힌 수 + 0.8) / (푼 수 + 1)`을 사용하며,
+
+def same_concept_rate(concepts, results, mask, query_concepts):
+    """문제 번호 없이 최근 유효 이력 중 이번 문제와 등록 개념(2번 칸 이후)이 겹치는 풀이의 맞힌 비율을 계산함.
+
+    0번(<PAD>)·1번(<UNK>) 칸은 서로 다른 미등록 개념이 겹칠 수 있어 제외하며,
+    공통 맞힌 비율 기준선과 같은 스무딩 공식 `(맞힌 수 + 0.8) / (푼 수 + 1)`을 사용한다.
     반환 모양은 `[B, 1]`이다.
     """
-    mask_float = mask.to(concepts.dtype)
-    overlap_count = (concepts * query_concepts.unsqueeze(1)).sum(dim=-1)
-    same_mask = ((overlap_count > 0).to(concepts.dtype)) * mask_float
+    same_mask = _same_concept_mask(concepts, mask, query_concepts)
 
     same_attempts = same_mask.sum(dim=1)
     same_correct = (same_mask * results).sum(dim=1)
     rate = (same_correct + 0.8) / (same_attempts + 1.0)
     return rate.unsqueeze(-1)
+
+
+def seen_concept(concepts, mask, query_concepts):
+    """문제 번호 없이 최근 유효 이력에 이번 문제와 등록 개념(2번 칸 이후)이 겹치는 풀이가 있으면 0.6, 없으면 0.4를 반환함.
+
+    0번(<PAD>)·1번(<UNK>) 칸은 제외하며, 반환 모양은 `[B, 1]`이다.
+    """
+    same_mask = _same_concept_mask(concepts, mask, query_concepts)
+    seen = torch.where(
+        same_mask.sum(dim=1) > 0,
+        torch.full((concepts.size(0),), 0.6, device=concepts.device, dtype=concepts.dtype),
+        torch.full((concepts.size(0),), 0.4, device=concepts.device, dtype=concepts.dtype),
+    )
+    return seen.unsqueeze(-1)
 
 
 class SmallTransformer(nn.Module):
@@ -60,8 +82,10 @@ class SmallTransformer(nn.Module):
             enable_nested_tensor = False,   ## enable_nested_tensor=False: PyTorch 2.x에서 src_key_padding_mask를 쓸 때 경고나 미세 오차가 날 수 있어, 이를 꺼서 패딩 값을 바꿔도 예측값이 완전히 똑같이(0.0 오차) 나오게 보장합니다.
         )
 
-        # 5) logit 계산 (기존 결합 벡터 + 같은 개념 맞힌 비율 1칸)
-        self.fc = nn.Linear(hidden_num + embed_num + num_concepts + 1, 1)
+        # 5) logit 계산 (기존 결합 벡터 + 같은 개념 맞힌 비율, 같은 개념 풀이 여부 2칸)
+        self.fc = nn.Linear(hidden_num + embed_num + num_concepts + 2, 1)
+        with torch.no_grad():
+            self.fc.weight[:, -2:] = 0.0
 
     def encode_history(self, inputs):
         # 과거 풀이 기록을 읽어 빈 이력(lengths==0)과 빈 자리(패딩)를 제외한 요약 상태를 반환함
@@ -113,14 +137,15 @@ class SmallTransformer(nn.Module):
         query_embedding = self.embedding(query_question)
         query_vector = torch.cat([query_embedding, query_concepts], dim=-1)
 
-        # 문제 번호 없이 과거 개념·정오답 이력과 이번 문제 개념만으로 같은 개념 맞힌 비율 계산
+        # 문제 번호 없이 과거 개념·정오답 이력과 이번 문제 개념만으로 같은 개념 맞힌 비율·풀이 여부 계산
         concept_rate = same_concept_rate(
             inputs["concepts"], inputs["results"], inputs["mask"], query_concepts
         )
+        concept_seen = seen_concept(inputs["concepts"], inputs["mask"], query_concepts)
 
         # logits 계산
         ## 추후 학습 시 nn.BCEWithLogitsLoss가 내부에서 시그모이드를 처리하므로 여기서는 logit 그대로 반환함.
         ## 모양 맞추기 squeeze
-        combined = torch.cat([history_state, query_vector, concept_rate], dim=-1)
+        combined = torch.cat([history_state, query_vector, concept_rate, concept_seen], dim=-1)
         logits = self.fc(combined).squeeze(-1)
         return logits

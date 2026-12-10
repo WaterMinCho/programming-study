@@ -1,7 +1,7 @@
 import unittest
 import torch
 from torch import nn
-from experiments.wamangdoo.model import SmallTransformer, same_concept_rate
+from experiments.wamangdoo.model import SmallTransformer, same_concept_rate, seen_concept
 from experiments.wamangdoo.train import (
     evaluate_one_epoch,
     predict_probabilities,
@@ -188,7 +188,7 @@ class TestSmallTransformer(unittest.TestCase):
     def test_same_concept_rate_ignores_padding_and_empty(self):
         # 8) 빈 이력과 패딩 자리의 개념/정오답 값이 같은 개념 맞힌 비율에 섞이지 않는지 확인
         inputs = make_inputs()
-        inputs["query_concepts"][:, 0] = 1.0
+        inputs["query_concepts"][:, 2] = 1.0  # 2번 칸(등록 개념) 사용
         before_rate = same_concept_rate(
             inputs["concepts"], inputs["results"], inputs["mask"], inputs["query_concepts"]
         )
@@ -208,20 +208,68 @@ class TestSmallTransformer(unittest.TestCase):
         self.assertAlmostEqual(float(after_rate[0, 0].item()), 0.8, places=6)
 
     def test_same_concept_rate_calculation(self):
-        # 9) 같은 개념 과거 2건(1정답, 1오답)과 다른 개념 1건·패딩 1건이 있을 때 (1+0.8)/(2+1)=0.6 확인
+        # 9) 등록 개념(2번 칸) 과거 2건(1정답, 1오답)과 다른 개념(3번 칸) 1건·패딩 1건 -> (1+0.8)/(2+1)=0.6 확인
         concepts = torch.tensor([[
-            [1.0, 0.0, 0.0],  # 같은 개념 (정답)
-            [0.0, 1.0, 0.0],  # 다른 개념 (오답 -> 집계 제외)
-            [1.0, 0.0, 0.0],  # 같은 개념 (오답)
-            [1.0, 0.0, 0.0],  # 패딩 자리 (mask=False -> 집계 제외)
+            [0.0, 0.0, 1.0, 0.0],  # 같은 등록 개념 (정답)
+            [0.0, 0.0, 0.0, 1.0],  # 다른 등록 개념 (오답 -> 집계 제외)
+            [0.0, 0.0, 1.0, 0.0],  # 같은 등록 개념 (오답)
+            [0.0, 0.0, 1.0, 0.0],  # 패딩 자리 (mask=False -> 집계 제외)
         ]], dtype=torch.float32)
         results = torch.tensor([[1.0, 0.0, 0.0, 1.0]], dtype=torch.float32)
         mask = torch.tensor([[True, True, True, False]], dtype=torch.bool)
-        query_concepts = torch.tensor([[1.0, 0.0, 0.0]], dtype=torch.float32)
+        query_concepts = torch.tensor([[0.0, 0.0, 1.0, 0.0]], dtype=torch.float32)
 
         rate = same_concept_rate(concepts, results, mask, query_concepts)
         self.assertEqual(rate.shape, (1, 1))
         self.assertAlmostEqual(float(rate[0, 0].item()), 1.8 / 3.0, places=6)
+
+    def test_seen_concept_ignores_padding_and_detects_overlap(self):
+        # 10) 패딩 자리의 개념은 무시하고, 유효 이력에 같은 등록 개념(2번 칸)이 있으면 0.6, 없으면 0.4인지 확인
+        concepts = torch.tensor([
+            [[0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]],  # 유효 자리에 같은 개념 있음 -> 0.6
+            [[0.0, 0.0, 0.0, 1.0], [0.0, 0.0, 1.0, 0.0]],  # 2번째 칸은 패딩(False) -> 집계 제외 -> 0.4
+        ], dtype=torch.float32)
+        mask = torch.tensor([
+            [True, True],
+            [True, False],
+        ], dtype=torch.bool)
+        query_concepts = torch.tensor([
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+        ], dtype=torch.float32)
+
+        seen = seen_concept(concepts, mask, query_concepts)
+        self.assertEqual(seen.shape, (2, 1))
+        self.assertAlmostEqual(float(seen[0, 0].item()), 0.6, places=6)
+        self.assertAlmostEqual(float(seen[1, 0].item()), 0.4, places=6)
+
+    def test_same_concept_ignores_pad_and_unk(self):
+        # 11) 0번(<PAD>)·1번(<UNK>) 칸끼리 겹쳐도 같은 개념으로 세지 않는지 확인 (비율 0.8, seen 0.4)
+        concepts = torch.tensor([
+            [[0.0, 1.0, 0.0]],  # <UNK>(1번 칸) 정답
+            [[1.0, 0.0, 0.0]],  # <PAD>(0번 칸) 정답
+        ], dtype=torch.float32)
+        results = torch.tensor([[1.0], [1.0]], dtype=torch.float32)
+        mask = torch.tensor([[True], [True]], dtype=torch.bool)
+        query_concepts = torch.tensor([
+            [0.0, 1.0, 0.0],  # <UNK>(1번 칸)
+            [1.0, 0.0, 0.0],  # <PAD>(0번 칸)
+        ], dtype=torch.float32)
+
+        rate = same_concept_rate(concepts, results, mask, query_concepts)
+        seen = seen_concept(concepts, mask, query_concepts)
+        torch.testing.assert_close(rate, torch.tensor([[0.8], [0.8]]), atol=1e-6, rtol=0.0)
+        torch.testing.assert_close(seen, torch.tensor([[0.4], [0.4]]), atol=1e-6, rtol=0.0)
+
+    def test_fc_concept_weights_initialized_to_zero(self):
+        # 12) 학습 전 fc의 마지막 2칸(same_concept_rate, seen_concept) 가중치가 0으로 초기화되는지 확인
+        model = SmallTransformer(num_questions=5, num_concepts=3)
+        torch.testing.assert_close(
+            model.fc.weight[:, -2:],
+            torch.zeros(1, 2, dtype=model.fc.weight.dtype),
+            atol=0.0,
+            rtol=0.0,
+        )
 
 if __name__ == "__main__":
     # 이 파일을 직접 실행할 때 테스트를 상세 출력(verbosity=2)으로 실행
