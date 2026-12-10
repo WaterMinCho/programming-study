@@ -15,6 +15,7 @@ except ImportError:
 
 from learning_server import dataset, starter
 
+from experiments.common import input_signal
 from experiments.common.conditions import Conditions, add_arguments, describe, from_args
 from experiments.common.data import load_split
 from experiments.common.run import compare
@@ -146,6 +147,25 @@ class CommonTest(unittest.TestCase):
             self.assertEqual(1, len(rows))
             self.assertIsNone(applied)
             self.assertTrue(any("응용" in line for line in lines))
+
+    def test_input_signals_use_only_real_history_and_matching_rows(self):
+        raw = {"results": [[1, 0, 1], [0, 0, 0]], "lengths": [3, 0], "mask": [[1, 1, 1], [0, 0, 0]],
+               "query_difficulty": [1, 3], "difficulties": [[1, 2, 1], [0, 0, 0]], "difficulty_known": [[1, 1, 0], [0, 0, 0]],
+               "query_concepts": [[0, 1], [1, 0]], "concepts": [[[0, 1], [1, 0], [0, 1]], [[0, 0], [0, 0], [0, 0]]]}
+        self.assertEqual([0.7, 0.8], input_signal.past_ratio(raw).round(4).tolist())
+        self.assertEqual([0.6, 0.2], input_signal.easy_score(raw).round(4).tolist())
+        self.assertEqual([0.9, 0.8], input_signal.same_difficulty_ratio(raw).round(4).tolist())
+        self.assertEqual([round(2.8 / 3, 4), 0.8], input_signal.same_concept_ratio(raw).round(4).tolist())
+        self.assertEqual([0.6, 0.4], input_signal.seen_concept(raw).tolist())
+
+    def test_input_signal_reports_parts_without_rows_as_empty(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "starter"
+            starter.write_starter(dataset.synthetic_events(), root)
+            rows = input_signal.measure(Conditions(dataset=str(root)), ["past_ratio"])
+            self.assertEqual(["train intro", "validation intro", "validation app"], [row["part"] for row in rows])
+            self.assertEqual([0, 0, 0], [row["rows"] for row in rows])
+            self.assertIn("past_ratio | validation app | 0 | - | -", input_signal.render(rows))
 
     def test_condition_line_names_the_bundle_folder_not_the_full_path(self):
         line = describe(Conditions(dataset="/Users/someone/study-data/common-input-f8-ai-20261203/recorded"))
