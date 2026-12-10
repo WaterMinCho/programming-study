@@ -6,7 +6,7 @@
 - 기존 작업 브랜치: `michae18-train-lstm`
 - 기록된 작업 브랜치: `model/michae18-lstm-12-07` (현재 브랜치 및 커밋은 실행 환경에서 확인)
 - 기존 PR: https://github.com/WaterMinCho/programming-study/pull/337
-- 현재 단계: 12월 3일 데이터 묶음으로 시드 42·43·44와 오답 가중치 1·2·3의 9개 조합을 검증했습니다. 가중치 3의 세 시드 평균 ROC-AUC는 0.59818로 세 가중치 중 가장 높았습니다(4.2~4.3절). 현재 실행의 최적 Threshold와 균형 정확도는 미확정이며, 최종 Test 평가는 아직 수행하지 않았습니다.
+- 현재 단계: AI 개론에서 일반 LSTM·Residual·Early Fusion을 동일한 오답 가중치 3, 시드 42·43·44로 비교했습니다. 평균 ROC-AUC는 Residual(0.62568), 평균 Log Loss는 일반 LSTM(0.51763)이 가장 좋았습니다. 4.2~4.3절은 12월 8일 일반 LSTM 가중치 탐색, 4.6절은 최신 세 모델 비교입니다. 최종 Test 평가는 미실행입니다.
 
 **2026-12-07 공통 코드 전환 안내:**
 
@@ -14,7 +14,7 @@
 
 ## 1. 최신 실행 환경 및 데이터
 
-### 1.1 Colab 실험 조건 (2026-12-08)
+### 1.1 Colab 실험 조건 (12월 8일 가중치 탐색 · 12월 10일 모델 비교)
 
 | 항목 | 값 |
 |---|---|
@@ -30,14 +30,13 @@
 | Max Epoch / Patience | 500 / 50 |
 | Hide Rate | 0.3 (학습 구간 문제 ID) |
 | Seed | 42, 43, 44 |
-| Wrong Weight | 1, 2, 3 |
+| Wrong Weight | 12월 8일 일반 LSTM 탐색 1·2·3 / 최신 세 모델 비교 3 고정 |
 | 공통 Accuracy Threshold | 0.5 |
 | 기본 오답 분석 Threshold | 0.7 |
-| 탐색 Threshold | 0.60~0.75, 0.01 간격 |
 | Early Stopping | 비가중 Validation BCE |
-| PyTorch / CUDA | 2.14.1+cu130 / 13.0 (기록값) |
-| GPU | README에는 NVIDIA L4, 앞서 검토한 노트북에는 Tesla T4 기록; 실행별 확인 필요 |
-| Python / Commit SHA / manifest SHA | 최신 실행별 확인 필요 |
+| PyTorch / CUDA | 2.14.1+cu130 / 13.0 (이전 기록, 최신 노트북에는 버전 출력 없음) |
+| GPU | 최신 비교 노트북 출력 Tesla T4 (CUDA) |
+| Python / Commit SHA / manifest SHA | 최신 로그의 데이터 묶음 식별자 앞 12자리 ae1b8bef2916. 전체 SHA 및 Python·커밋 버전은 별도 확인 |
 
 ### 1.2 로컬 환경 (기존 기록)
 
@@ -56,16 +55,20 @@ model_study/
 │   │   └── michae18/
 │   │       ├── README.md
 │   │       ├── colab_smallLSTM.ipynb
+│   │       ├── SmallLSTM_model_comparison.ipynb
 │   │       ├── constants.py
 │   │       ├── input_check.py
+│   │       ├── residual_model.py
+│   │       ├── early_model.py
 │   │       ├── model.py
 │   │       ├── train.py
 │   │       ├── error_analysis.py
 │   │       ├── test_model.py
-│   │       ├── test_data_model.py
-│   │       └── figures/2026-12-08/  # 추가 예정
+│   │       └──  test_data_model.py
 │   ├── learning_server/score.py
-│   └── .local/validation-results/
+│   └── .local/
+│       ├── validation-results/
+│       └── model-comparisons/
 └── study-data/
     ├── common-input-f8-ai-20261203/recorded/
     ├── common-input-f8-ai-addition-20261130/recorded/
@@ -98,6 +101,10 @@ SmallLSTM은 과거 문제 임베딩, 개념, 정오답을 LSTM에 입력하고 
 
 최신 `train.py`의 `main()`은 공통 `run()`을 호출하며, `build()`와 `to_inputs()`를 전달합니다. 학습은 공통 `fit()`을 이용합니다. `train_model()`은 별도 테스트용 진입점이며 최신 Colab 비교에서는 직접 호출하지 않습니다.
 
+### 2.2 세 모델의 비교 실행 경로
+
+첨부한 `SmallLSTM_model_comparison.ipynb`는 세 클래스를 셀에서 직접 정의합니다. 일반 LSTM은 `SmallLSTM`, Residual은 `ResidualSmallLSTM(use_residual=True)`, Early Fusion은 `EarlySmallLSTM(use_early_fusion=True)`를 생성합니다. 세 경우 모두 노트북의 `build`와 프로젝트의 `to_inputs`를 공통 `run("small-lstm", build, to_inputs, conditions)`에 전달합니다. 프로젝트의 모델 파일을 바꾼 경우 비교 셀의 정의에도 같은 변경을 반영해야 합니다.
+
 ## 3. Google Colab 실행
 
 자료의 클라우드 사용 허용 여부를 먼저 확인하고, 허용된 경우에만 비공개 Drive에 프로젝트와 자료를 위와 동일한 형제 폴더 구조로 배치합니다. 런타임 유형에서 GPU를 선택합니다.
@@ -118,34 +125,32 @@ os.chdir(project)
 if str(project) not in sys.path:
     sys.path.insert(0, str(project))
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')
-assert torch.cuda.is_available(), 'GPU 런타임을 선택하세요.' 
 ```
+
+Drive 연결 → 세 모델 클래스 정의 → 학습 → 모델별 점수·예측 비교 → 학습 곡선·기본 오답 기준 집계 순서로 실행합니다. 학습 셀의 실제 설정은 다음과 같습니다.
 
 ```python
 seeds = [42, 43, 44]
-weights = [1, 2, 3]
-
-for seed in seeds:
-    for weight in weights:
-        print("=" * 60)
-        print(f"Seed: {seed} | Wrong Weight: {weight}")
-        print("=" * 60)
-
-        !python -m experiments.michae18.train --seed {seed} --wrong-weight {weight}
+weights = [3]
+models = ["Lstm", "Residual", "Early Fusion"]
 ```
+
+3개 시드 × 1개 가중치 × 3개 모델로 총 9회입니다. 각 실행에서 모델을 학습 전에 복제하고 같은 Validation 입력의 비가중 BCE를 계산해 `epoch0_loss`로 기록합니다. 학습된 체크포인트 중 검증 손실이 가장 낮은 epoch와 초기 모델의 차이는 4.6절에 정리했습니다.
+
 ### 3.1 결과 저장 및 재사용
 
-총 9개 모델을 학습하며, 저장된 결과를 불러와 분석합니다. Threshold 변경에는 재학습이 필요하지 않습니다.
+공통 채점 결과는 `.local/validation-results/<날짜>/<모델 버전>/`의 `score.json`, `predictions.csv`에 저장됩니다. 이번 실행의 비교 폴더는 `.local/model-comparisons/20261209T201641116101Z/`입니다.
 
-| 파일 | 활용 |
+| 비교 폴더 파일 | 내용 |
 |---|---|
-| `history.json` | Epoch별 학습·검증 Loss와 Accuracy. 검증 Loss가 가장 낮은 epoch를 그래프에 표시 |
-| `score.json` | 공통 Log Loss, Brier, ROC-AUC, Accuracy |
-| `predictions.csv` | event_id별 정답 예측 확률 및 Threshold 분석 |
+| `manifest.csv` | 모델명·시드·가중치, 공통 결과 폴더, 최적 epoch, epoch 0 손실과 평가 지표 |
+| `{model}_{seed}_{weight}_history.csv` | 모델별 epoch 학습·검증 기록 |
+| `{slug}_seed{seed}_weight{weight}_predictions.csv` | 모델별 이벤트 ID, 실제 정답, 정답 확률. slug는 lstm, residual, early_fusion |
+| `paired_predictions_{seed}_{weight}.csv` | 동일 이벤트의 세 모델 예측 확률과 세 쌍의 확률 차이 |
+| `paired_metric_differences.csv` | 동일 조건의 Residual − Lstm, Early Fusion − Lstm, Early Fusion − Residual 지표 차이 |
+| `thresholds.csv` | 선택적 후처리 셀의 출력 파일. 이번 비교에는 공통 채점 로그의 기본 기준(0.70) 집계만 인용 |
 
-`colab_smallLSTM.ipynb`로 학습하면 공통 `run()`이 반환한 실행 폴더(`run_dir`)에 `score.json`, `predictions.csv`, `history.json`이 함께 저장됩니다.
-기본 경로는 `.local/validation-results/<날짜>/<모델 버전>/`입니다. 노트북은 같은 폴더에서 세 파일을 읽어 해당 실행의 검증 점수와 학습 곡선을 연결합니다.
-`train.py`를 터미널에서 직접 실행할 때는 `history.json`을 별도로 저장하지 않습니다.
+공통 채점기에 전달하는 이름은 모두 `small-lstm`이므로 모델과 버전은 manifest의 실행 폴더로 연결합니다. 예측 비교 셀은 이벤트 ID의 일대일 대응과 실제 정답 일치를 확인합니다. 이전 단일 모델 노트북의 `history.json`과 이번 비교 노트북의 모델별 history CSV는 저장 위치와 형식이 다릅니다.
 
 ### 3.2 재현성 확인
 
@@ -160,17 +165,16 @@ python -m experiments.michae18.train --help
 
 ## 4. 하이퍼파라미터 탐색 및 최신 결과
 
-### 4.1 수행한 실험
+### 4.1 일반 LSTM 가중치 탐색 (2026-12-08)
 
 | 변수 | 비교 값 |
 |---|---|
 | Seed | 42, 43, 44 |
 | Wrong Weight | 1, 2, 3 |
-| Prediction Threshold | 0.60~0.75 (0.01 간격, 후처리) |
 
-학습 9회, Threshold 적용 후보 144개(9 × 16), Seed 평균 후보 48개(3 × 16)입니다. 최신 실제 라벨 기반 Threshold 평가는 아직 완료하지 않았습니다. 나머지 학습 조건은 1절의 설정을 사용합니다.
+학습 9회, Threshold 적용 후보 144개(9 × 16), Seed 평균 후보 48개(3 × 16)입니다. 별도로 진행한 최신 세 모델 비교는 가중치 3에서 9회이며, 실제 라벨 기준의 0.70 탐지 결과는 4.6절에 기록했습니다. 나머지 학습 조건은 1절의 설정을 사용합니다.
 
-### 4.2 최신 공통 Score 결과
+### 4.2 일반 LSTM 가중치 탐색의 공통 Score 결과
 
 표 4.2는 12월 3일 묶음(`common-input-f8-ai-20261203`)에 대해 시드 42·43·44와 오답 가중치 1·2·3을 조합한 9회의 공통 Validation 채점 결과입니다. 표 4.3은 표 4.2의 표시값을 가중치별로 평균낸 결과입니다.
 
@@ -214,7 +218,7 @@ python -m experiments.michae18.train --dataset ../study-data/common-input-f8-ai-
 - 최신 기준선 및 처음 보는 문제에 대한 성능은 원본 Score를 확인한 후 추가합니다.
 
 
-### 4.4 Threshold 선정 방법
+### 4.4 이전 실험의 Threshold 선정 방법
 
 `predictions.csv`의 event_id를 실제 Validation 라벨과 일대일로 연결합니다. 정답 확률이 Threshold 미만이면 오답, 이상이면 정답으로 분류합니다. 실제 라벨이 없으면 예측 건수만 확인할 수 있으며 검출 성능은 계산할 수 없습니다.
 
@@ -225,7 +229,7 @@ python -m experiments.michae18.train --dataset ../study-data/common-input-f8-ai-
 
 단일 후보는 Balanced Accuracy 내림차순, Wrong F1 내림차순, ROC-AUC 내림차순, Log Loss 오름차순으로 선정합니다. 공통 후보는 Weight와 Threshold별 세 Seed 평균 Balanced Accuracy를 우선하고, 동점이면 평균 Wrong F1, Balanced Accuracy 표준편차(작을수록 우선), 평균 ROC-AUC, 평균 Log Loss 순으로 비교합니다.
 
-최신 결과의 Best Threshold 및 Balanced Accuracy는 미확정입니다. 이전 결과는 부록 A에 보존합니다. 동일 Validation에서 선택한 결과에는 선택 편향이 있으므로 최종 설정을 고정한 뒤 Test에서 검증합니다.
+이번 세 모델 비교에서는 정확도 기준 0.50과 오답 분석 기준 0.70을 고정했습니다. 이전 결과는 부록 A에 보존합니다. 동일 Validation에서 선택한 결과에는 선택 편향이 있으므로 최종 설정을 고정한 뒤 Test에서 검증합니다.
 
 ### 4.5 추가 실험 계획
 
@@ -238,6 +242,82 @@ python -m experiments.michae18.train --dataset ../study-data/common-input-f8-ai-
 변수별 영향을 분리하여 비교합니다. 가중 Validation BCE를 별도로 실험할 경우 Train 가중치를 재사용하지 않고 Validation 라벨로 가중치를 생성하며, 기존 비가중 BCE 및 Early Stopping 기준과 구분합니다.
 
 ---
+
+### 4.6 일반 LSTM · Residual · Early Fusion 비교 (2026-12-10)
+
+#### 실험 목적 및 설정
+
+같은 AI 개론 Validation 646건(정답 509건, 오답 137건)에서 과거 정답률을 결합하는 위치에 따라 예측이 어떻게 달라지는지 비교했습니다. 정확도는 기존 기준 0.50, 오답 경고는 기존 기준 0.70으로 집계했습니다. 오답 가중치는 3으로 고정하고 시드 42·43·44에서 세 모델을 각각 학습했습니다.
+
+| 모델 | 정답 확률을 계산하는 방식 |
+|---|---|
+| 일반 LSTM | 과거 풀이를 요약한 LSTM 상태와 현재 문제의 임베딩·개념을 FC에 입력합니다. |
+| Residual | 최근 최대 32개 풀이에서 정답률을 `(정답 수 + 1) / (풀이 수 + 2)`로 평활화합니다. 기준 logit에 FC 출력의 0.1배를 더하고, 빈 이력에는 학습 가능한 기준 logit을 사용합니다. |
+| Early Fusion | 각 과거 문제를 풀기 직전까지의 정답률을 해당 시점의 LSTM 입력에 한 차원 추가합니다. |
+
+#### 시드별 Validation 성능
+
+Δ Loss는 선택된 epoch의 Log Loss에서 학습 전(epoch 0) 손실을 뺀 값입니다. 음수면 초기 예측보다 개선됐습니다. 아래 차이는 반올림 전 계산해 제공된 값을 사용했습니다.
+
+| 시드 | 모델 | 최적 epoch | Epoch 0 Loss | ROC-AUC ↑ | 정확도 ↑ | Log Loss ↓ | Brier ↓ | Δ Loss |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 42 | 일반 LSTM | 79 | 0.75114 | 0.56641 | 0.78793 | 0.52418 | 0.17064 | -0.22697 |
+| 42 | Residual | 1 | 0.51887 | 0.61799 | 0.76935 | 0.51893 | 0.17126 | +0.00006 |
+| 42 | Early Fusion | 72 | 0.71330 | 0.57714 | 0.78793 | 0.52211 | 0.16989 | -0.19119 |
+| 43 | 일반 LSTM | 140 | 0.66092 | 0.66106 | 0.78483 | 0.50771 | 0.16463 | -0.15321 |
+| 43 | Residual | 1 | 0.51889 | 0.61818 | 0.74613 | 0.51894 | 0.17127 | +0.00005 |
+| 43 | Early Fusion | 116 | 0.67919 | 0.61062 | 0.78793 | 0.52043 | 0.16955 | -0.15876 |
+| 44 | 일반 LSTM | 75 | 0.74794 | 0.56630 | 0.78793 | 0.52102 | 0.16926 | -0.22692 |
+| 44 | Residual | 1 | 0.51886 | 0.64088 | 0.72910 | 0.51893 | 0.17126 | +0.00007 |
+| 44 | Early Fusion | 67 | 0.68887 | 0.57983 | 0.78793 | 0.52087 | 0.16923 | -0.16799 |
+
+#### 세 시드 평균 및 비교
+
+| 모델 | ROC-AUC ↑ | 정확도 ↑ | Log Loss ↓ | Brier ↓ |
+|---|---:|---:|---:|---:|
+| 일반 LSTM | 0.59792 ± 0.05468 | 0.78689 ± 0.00179 | **0.51763 ± 0.00874** | **0.16818 ± 0.00315** |
+| Residual | **0.62568 ± 0.01316** | 0.74819 ± 0.02020 | 0.51893 ± 0.00000 | 0.17126 ± 0.00000 |
+| Early Fusion | 0.58920 ± 0.01860 | **0.78793 ± 0.00000** | 0.52114 ± 0.00087 | 0.16956 ± 0.00033 |
+
+값은 시드 간 평균 ± 표준편차이며 소수점 다섯 자리로 표시했습니다. Residual의 평균 ROC-AUC는 일반 LSTM보다 0.02776 높았고, 세 시드 모두 Early Fusion보다 높았습니다. 시드 43에서는 일반 LSTM이 AUC 0.66106, Log Loss 0.50771로 세 모델 중 가장 좋았습니다. Early Fusion의 정확도는 세 시드 모두 전체 정답 비율(509/646)과 같았습니다. 실제 오답을 얼마나 찾아냈는지는 기본 기준 0.70의 탐지 건수와 오경보 건수를 함께 확인합니다.
+
+Residual의 최적 epoch는 세 번 모두 1이었고, 선택된 손실은 초기 손실보다 0.00005~0.00007 높았습니다. 이번 구현은 FC 가중치를 표준편차 0.001의 정규분포로 초기화해 epoch 0에도 작은 보정값이 들어갑니다. 높은 평균 AUC와 학습을 통한 개선을 구분하려면 epoch 0의 AUC도 같은 샘플에서 비교해야 합니다.
+
+#### 전체 검증 데이터의 평균 예측 확률
+
+시드 42, 오답 가중치 3에서 동일한 검증 풀이 646건을 기준으로 집계했습니다.
+
+| 모델 | 실제 정답률 | 평균 예측 확률 |
+|---|---:|---:|
+| 일반 LSTM | 0.7879 | 0.7489 |
+| Residual | 0.7879 | 0.7236 |
+| Early Fusion | 0.7879 | 0.7537 |
+
+#### 학생별 모델 비교 (시드 42, 오답 가중치 3)
+
+동일한 Validation 646건을 학생 5명으로 나누고, 학생 한 명의 풀이 안에서 모델별 ROC-AUC를 계산했습니다. 아래 A~E는 이 표에서만 사용하는 임의 표기입니다. 값이 높을수록 그 학생이 맞힌 문제에 틀린 문제보다 높은 정답 확률을 부여하는 경향이 큽니다.
+
+| 학생 | 일반 LSTM | Residual | Early Fusion |
+|---|---:|---:|---:|
+| A | 0.5322 | **0.7331** | 0.5366 |
+| B | **0.5250** | 0.4750 | 0.4750 |
+| C | 0.4992 | 0.5123 | **0.5189** |
+| D | **0.5437** | 0.5380 | 0.5425 |
+| E | 0.5000 | 0.4524 | **0.5476** |
+
+같은 시드의 전체 ROC-AUC는 Residual이 0.6180으로 가장 높았고, 학생별로는 Residual이 1명, 일반 LSTM과 Early Fusion이 각각 2명에서 가장 높았습니다. 특히 A에서는 Residual의 AUC가 일반 LSTM보다 0.2009 높았지만, E에서는 Early Fusion이 Residual보다 0.0952 높았습니다. 학생별 표는 시드 42 한 번의 결과이며, 위의 세 시드 평균과 구분합니다.
+
+#### 공통 채점 출력의 오답 탐지 결과 (Threshold 0.70)
+
+각 칸은 실제 오답 137건 중 탐지한 건수 / 실제 정답 509건 중 잘못 경고한 건수입니다. 버전은 일반 LSTM, Residual, Early Fusion 순서입니다.
+
+| 시드 | 실행 버전 | 일반 LSTM | Residual | Early Fusion |
+|---:|---|---:|---:|---:|
+| 42 | v88 / v89 / v90 | 21 / 73 | 67 / 160 | 22 / 75 |
+| 43 | v91 / v92 / v93 | 54 / 123 | 67 / 160 | 44 / 110 |
+| 44 | v94 / v95 / v96 | 21 / 84 | 67 / 160 | 21 / 84 |
+
+세 시드에서 Residual은 오답 67건(48.9%)을 탐지했고 정답 160건에 경고했습니다. 시드 43에서 일반 LSTM과 비교하면 오답 13건을 더 탐지하면서 오경보가 37건 늘었습니다. 이 집계는 공통 채점 로그에 출력된 값입니다. 최적 임계값은 이번 비교에서 선정하지 않았습니다.
 
 ## 5. 추가 자료 실험 기록 (2026-12-06~07)
 
