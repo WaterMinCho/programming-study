@@ -1551,3 +1551,185 @@ Seed 42, Hide Rate 0.3의 실제 데이터 검증에서 Train 난이도 특성 S
 이번 실험은 개론 Validation 646행(오답 137행, 가명 5개)을 대상으로 하며, 처음 보는 문제는 전체 학습 번호표 기준 250개·576행이다. Validation Loss로 최적 Epoch를 선택하고 동일 Validation에서 평가했으므로 독립적인 일반화 성능을 확정할 수 없다. 독립 Test 및 AI 응용 256건 평가는 수행하지 않았다. 같은 사람 ROC-AUC의 별도 표준오차나 모델 간 유의성 검정은 수행하지 않았다. 현재 난이도를 최종 Linear에 추가하는 실험까지만 수행하였으며 추가 모델 구조 변경이나 재학습은 하지 않았다.
 
 공개 PR에는 이번 신규 Python 파일 4개와 README만 포함한다. 실제 학습 데이터, 개별 풀이 기록, 모델 가중치, 예측 CSV, 공식 채점 JSON, 학습 이력 및 그래프는 공개 PR에 포함하지 않는다.
+
+## 같은 난이도 정답 비율 특성 추가 및 비교 (2026-12-10)
+
+### 1. 작업 목적 및 변경 파일
+
+12월 10일 피드백에 따라 현재 문제의 난이도 자체 대신 같은 난이도의 과거 풀이 정답 비율(`same_difficulty_ratio`)을 SmallLSTM과 TimeGapLSTM의 최종 Linear 입력에 각각 추가한다. 입력 자체의 ROC-AUC를 확인하고 Seed 42·43·44에서 추가 전후를 비교한다. 이전 단순 난이도 실험은 위 기록으로 유지한다.
+
+| 파일 | 역할 |
+|---|---|
+| `same_difficulty_model.py` | 공통 입력 특성 호출, 확장 모델 두 개 구현 및 초기 가중치 복사 |
+| `train_compare_same_difficulty.py` | 공통 입력 평가, 네 모델 학습·채점 및 비교 결과 저장 |
+| `README.md` | 실행 방법 및 결과 기록 |
+
+공통 `experiments/common/`과 기존 담당 Python 파일은 수정 대상에서 제외한다.
+
+### 2. 입력 특성 및 모델 구조
+
+`experiments.common.input_signal.same_difficulty_ratio()`를 import하여 사용한다. 계산식을 다시 구현하지 않는다. 과거 풀이 중 현재 문제와 난이도가 같고 난이도가 확인된 풀이의 정답 수와 풀이 수를 이용하여 `(정답 수 + 0.8) / (풀이 수 + 1)`을 계산한다. 해당 이력이 없으면 0.8을 반환한다. 현재 문제의 정오답은 입력하지 않는다.
+
+`to_inputs(raw, device)`에서 기존 `make_model_inputs()`의 결과에 공통 함수의 반환값을 `(batch_size, 1)` 형태의 float32 텐서로 추가하고 크기, 유한성 및 0~1 범위를 검증한다.
+
+| 모델 | 최종 Linear 입력 |
+|---|---|
+| SmallLSTM | 기존 이력 상태 및 현재 문제 정보 |
+| SmallSameDifficultyLSTM | SmallLSTM 입력 + 같은 난이도 정답 비율 |
+| TimeGapLSTM | 기존 이력 상태 및 현재 문제 정보 + 시간 특성 두 개 |
+| TimeGapSameDifficultyLSTM | TimeGapLSTM 입력 + 같은 난이도 정답 비율 |
+
+확장 모델은 각각 기존 모델을 상속하고 공통 가중치와 FC 편향을 복사하며 신규 FC 가중치 한 개를 0으로 초기화한다. 기존 결합 벡터 전체에 적용하는 Dropout 위치를 유지한다. 평가 모드에서 초기 출력 일치를 검사하며 학습 모드에서는 입력 차원 증가에 따라 Dropout 마스크가 달라질 수 있다.
+
+### 3. 공통 학습 조건 및 실행 방법
+
+| 항목 | 값 |
+|---|---|
+| 데이터 묶음 | `common-input-f8-ai-20261203` |
+| Track / Course | ai / intro |
+| Train / Validation 개론 / Validation 응용 | 3,647 / 646 / 256행 |
+| Seed | 42, 43, 44 |
+| History Length | 32 |
+| Hide Rate | 0.3 (Train에 적용) |
+| 정답 / 오답 가중치 | 1.0 / 3.0 (Train에 적용) |
+| Learning Rate / Weight Decay | 0.001 / 0.001 |
+| 최대 Epoch / Patience | 500 / 50 |
+| Dropout | 0.2 |
+| 실행 환경 | Windows / CPU |
+
+공통 `conditions.py`의 기본값을 사용하고 Seed만 실행 옵션으로 변경한다. 저장소 루트에서 다음 명령을 실행했다.
+
+```powershell
+python -m experiments.common.input_signal --dataset "C:\study-data\common-input-f8-ai-20261203\recorded" --track ai --length 32 --signals past_ratio easy_score same_difficulty_ratio
+python -m py_compile experiments/kimjs85529_a11y/same_difficulty_model.py
+python -m py_compile experiments/kimjs85529_a11y/train_compare_same_difficulty.py
+python -m experiments.kimjs85529_a11y.train_compare_same_difficulty --help
+python -c "from experiments.common.conditions import Conditions, describe; print(describe(Conditions()))"
+python -u -m experiments.kimjs85529_a11y.train_compare_same_difficulty --seed 42
+python -u -m experiments.kimjs85529_a11y.train_compare_same_difficulty --seed 43
+python -u -m experiments.kimjs85529_a11y.train_compare_same_difficulty --seed 44
+```
+
+각 학습 명령은 네 모델을 차례로 학습한다. `measure()`로 입력 자체의 ROC-AUC를 가져오며, 모델 및 맞힌 비율 기준선의 전체·같은 사람 ROC-AUC는 공통 `run()`의 `compared` 반환값을 사용한다. 평가 기준값을 코드에 직접 선언하지 않고 기준값과 모델 점수의 차이만 계산한다. 공통 학습은 개론 Validation으로 최적 모델을 선택하고 같은 모델로 응용 Validation도 평가한다. 입력 자체의 평가에서는 공통 `measure()`가 Hide Rate를 0으로 설정한다.
+
+### 4. 입력 자체의 ROC-AUC 측정
+
+| 입력 | 구간 | 행 수 | 전체 ROC-AUC | 같은 사람 ROC-AUC |
+|---|---|---:|---:|---:|
+| past_ratio | train intro | 3647 | 0.670495 | 0.591246 |
+| easy_score | train intro | 3647 | 0.498460 | 0.492449 |
+| same_difficulty_ratio | train intro | 3647 | 0.634808 | 0.563580 |
+| past_ratio | validation intro | 646 | 0.646968 | 0.590193 |
+| easy_score | validation intro | 646 | 0.585347 | 0.605461 |
+| same_difficulty_ratio | validation intro | 646 | 0.625823 | 0.596879 |
+| past_ratio | validation app | 256 | 0.664424 | 0.595601 |
+| easy_score | validation app | 256 | 0.585810 | 0.646142 |
+| same_difficulty_ratio | validation app | 256 | 0.640371 | 0.598793 |
+
+스터디장이 전달한 `easy_score`, `same_difficulty_ratio`의 12개 수치가 소수점 셋째 자리까지 일치했고 세 Seed의 입력 평가 결과도 동일했다. Train에서 `easy_score`는 무작위 순위 예측 수준에 가까웠지만 `same_difficulty_ratio`는 전체 0.634808, 같은 사람 0.563580으로 정오답을 구분하는 신호가 관찰됐다.
+
+### 5. 기능 및 실행 검증
+
+| Seed | SmallLSTM 추가 전후 초기 Logit 최대 차이 | TimeGapLSTM 추가 전후 초기 Logit 최대 차이 | 각각 추가된 파라미터 |
+|---:|---:|---:|---:|
+| 42 | 1.86264514923e-09 | 0 | 1 |
+| 43 | 0 | 0 | 1 |
+| 44 | 0 | 0 | 1 |
+
+문법 검사와 실행 옵션 확인을 통과했다. 실제 개론 Validation의 초기 출력 비교 6건에서 `torch.testing.assert_close(atol=1e-6, rtol=1e-6)` 및 신규 가중치 0 초기화, 파라미터 증가량 검증을 통과했다.
+
+### 6. Seed별 개론 Validation 결과
+
+| Seed | 모델 | Best Epoch | Stop Epoch | Validation Loss | 전체 ROC-AUC | 같은 사람 ROC-AUC |
+|---:|---|---:|---:|---:|---:|---:|
+| 42 | SmallLSTM | 79 | 129 | 0.524397 | 0.566038 | 0.522620 |
+| 42 | SmallSameDifficultyLSTM | 78 | 128 | 0.522944 | 0.562180 | 0.522676 |
+| 42 | TimeGapLSTM | 77 | 127 | 0.527547 | 0.554479 | 0.508426 |
+| 42 | TimeGapSameDifficultyLSTM | 76 | 126 | 0.526128 | 0.555641 | 0.510716 |
+| 43 | SmallLSTM | 137 | 187 | 0.509189 | 0.655034 | 0.614766 |
+| 43 | SmallSameDifficultyLSTM | 137 | 187 | 0.506307 | 0.661688 | 0.621255 |
+| 43 | TimeGapLSTM | 135 | 185 | 0.512882 | 0.645455 | 0.603752 |
+| 43 | TimeGapSameDifficultyLSTM | 133 | 183 | 0.511351 | 0.649657 | 0.604427 |
+| 44 | SmallLSTM | 75 | 125 | 0.520899 | 0.566425 | 0.501147 |
+| 44 | SmallSameDifficultyLSTM | 75 | 125 | 0.519738 | 0.570820 | 0.517966 |
+| 44 | TimeGapLSTM | 74 | 124 | 0.523309 | 0.548729 | 0.477013 |
+| 44 | TimeGapSameDifficultyLSTM | 74 | 124 | 0.522229 | 0.552443 | 0.488886 |
+
+Validation Loss 및 Epoch는 학습 로그, ROC-AUC는 공통 비교 결과의 출력값을 사용했다.
+
+| Seed | 모델 | 전체 ROC-AUC 변화 (추가 후 - 전) | 같은 사람 ROC-AUC 변화 (추가 후 - 전) |
+|---:|---|---:|---:|
+| 42 | SmallLSTM | -0.003858 | +0.000056 |
+| 42 | TimeGapLSTM | +0.001162 | +0.002290 |
+| 43 | SmallLSTM | +0.006654 | +0.006489 |
+| 43 | TimeGapLSTM | +0.004202 | +0.000675 |
+| 44 | SmallLSTM | +0.004395 | +0.016819 |
+| 44 | TimeGapLSTM | +0.003714 | +0.011873 |
+
+차이는 표시된 소수점 여섯 자리 값을 기준으로 계산했으므로 공통 로그의 차이와 마지막 자리에서 다를 수 있다.
+
+세 Seed의 산술 평균은 다음과 같다.
+
+| 모델 | 평균 전체 ROC-AUC | 평균 같은 사람 ROC-AUC |
+|---|---:|---:|
+| SmallLSTM | 0.595832 | 0.546178 |
+| SmallSameDifficultyLSTM | 0.598229 | 0.553966 |
+| TimeGapLSTM | 0.582888 | 0.529730 |
+| TimeGapSameDifficultyLSTM | 0.585914 | 0.534676 |
+
+SmallLSTM은 전체 ROC-AUC 2/3, 같은 사람 ROC-AUC 3/3에서 상승했고 TimeGapLSTM은 두 지표 모두 3/3에서 상승했다. 평균 변화는 SmallLSTM 전체 +0.002397 / 같은 사람 +0.007788, TimeGapLSTM 전체 +0.003026 / 같은 사람 +0.004946이다.
+
+### 7. 입력 기준선과 모델 비교
+
+개론 Validation의 공통 평가 결과를 비교 기준으로 사용한다.
+
+| 기준 | 전체 ROC-AUC | 같은 사람 ROC-AUC |
+|---|---:|---:|
+| past_ratio (맞힌 비율 기준선) | 0.646968 | 0.590193 |
+| easy_score | 0.585347 | 0.605461 |
+| same_difficulty_ratio | 0.625823 | 0.596879 |
+
+| 모델 | 전체 past_ratio 초과 | 같은 사람 past_ratio 초과 | 전체 easy_score 초과 | 같은 사람 easy_score 초과 |
+|---|---:|---:|---:|---:|
+| SmallLSTM | 1/3 | 1/3 | 1/3 | 1/3 |
+| SmallSameDifficultyLSTM | 1/3 | 1/3 | 1/3 | 1/3 |
+| TimeGapLSTM | 0/3 | 1/3 | 1/3 | 0/3 |
+| TimeGapSameDifficultyLSTM | 1/3 | 1/3 | 1/3 | 0/3 |
+
+신규 두 모델은 Seed 43에서 전체 맞힌 비율 기준선(약 0.647)을 초과했다. 평균 전체 ROC-AUC는 두 신규 모델 모두 `easy_score`보다 높지만 맞힌 비율 기준선과 `same_difficulty_ratio` 단독 점수보다 낮았다. 평균 같은 사람 ROC-AUC는 세 입력 기준 모두에 미달했다. Seed 43의 SmallSameDifficultyLSTM은 전체 0.661688, 같은 사람 0.621255로 두 지표에서 세 입력 기준을 모두 초과했다. TimeGapSameDifficultyLSTM은 Seed 43에서 같은 사람 `easy_score` 기준에는 미달했다.
+
+### 8. 응용 Validation 결과
+
+개론에서 학습한 최적 모델을 응용 Validation 256행에 적용한 공통 평가 결과이다.
+
+| Seed | 모델 | 전체 ROC-AUC | 같은 사람 ROC-AUC |
+|---:|---|---:|---:|
+| 42 | SmallLSTM | 0.659496 | 0.646260 |
+| 42 | SmallSameDifficultyLSTM | 0.651713 | 0.630964 |
+| 42 | TimeGapLSTM | 0.653942 | 0.641312 |
+| 42 | TimeGapSameDifficultyLSTM | 0.646785 | 0.626329 |
+| 43 | SmallLSTM | 0.690472 | 0.665256 |
+| 43 | SmallSameDifficultyLSTM | 0.687148 | 0.659381 |
+| 43 | TimeGapLSTM | 0.693914 | 0.668065 |
+| 43 | TimeGapSameDifficultyLSTM | 0.692154 | 0.658912 |
+| 44 | SmallLSTM | 0.694149 | 0.648656 |
+| 44 | SmallSameDifficultyLSTM | 0.670721 | 0.638875 |
+| 44 | TimeGapLSTM | 0.685544 | 0.646569 |
+| 44 | TimeGapSameDifficultyLSTM | 0.666184 | 0.633563 |
+
+| 모델 | 평균 전체 ROC-AUC | 평균 같은 사람 ROC-AUC |
+|---|---:|---:|
+| SmallLSTM | 0.681372 | 0.653391 |
+| SmallSameDifficultyLSTM | 0.669861 | 0.643073 |
+| TimeGapLSTM | 0.677800 | 0.651982 |
+| TimeGapSameDifficultyLSTM | 0.668374 | 0.639601 |
+
+응용 Validation에서는 두 모델 모두 세 Seed에서 특성 추가 후 전체 및 같은 사람 ROC-AUC가 감소했다. 개론에서 관찰한 개선이 응용으로 이어지지 않았다.
+
+### 9. 결과 저장 및 검증 범위
+
+결과는 데이터 묶음 폴더의 `comparison_results_same_difficulty/seed-42`, `seed-43`, `seed-44`에 저장했다. 각 Seed에는 `input_signal_comparison.csv`, `model_comparison.csv`, 네 모델의 `*_best.pt`와 `*_history.csv`가 생성됐다. PowerShell로 Seed별 10개, 총 30개 파일의 존재와 빈 파일 0개를 확인했다. 공식 채점 로그에서 `.local/validation-results/2026-12-10/` 아래 12개 모델별 저장 경로를 확인했다. 같은 Seed로 재실행하면 Seed별 비교 결과 및 가중치를 덮어쓸 수 있다.
+
+개론 Validation에서 특성 추가 후 두 모델의 평균 ROC-AUC와 같은 사람 ROC-AUC가 소폭 증가했다. 그러나 평균 맞힌 비율 기준선을 넘지 못했고 응용 Validation에서는 감소했다. 개론 Validation은 최적 Epoch 선택과 평가에 함께 사용했으며, 독립 Test 평가, 새로운 학습자에 대한 일반화 검증, 저장된 가중치의 독립적인 재추론 및 모델 간 통계적 유의성 검정은 수행하지 않았다. 기존 단순 난이도 모델의 가중치 제거 재채점은 이번 실험에서 별도로 재현하지 않았다.
+
+공개 PR에는 신규 Python 파일 두 개와 README만 포함한다. 실제 학습 데이터, 개별 풀이 기록, 모델 가중치, 예측 CSV, 공식 채점 JSON 및 학습 이력은 공개 PR에 포함하지 않는다.
