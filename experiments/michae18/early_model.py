@@ -3,7 +3,7 @@ import torch.nn as nn
 from torch.nn.utils.rnn import pack_padded_sequence
 from experiments.michae18.constants import(Modelconfig)
 
-EPS = 1e-4
+EPS = 1e-2
 class EarlySmallLSTM(nn.Module):
     # 기존 인자 할당 방법과 Modelconfig 전달 방식 호환성 보완 
     def __init__(self,num_questions,num_concepts,
