@@ -71,6 +71,21 @@ class PythonCollectionTest(unittest.TestCase):
         exported = self.store.snapshot()
         self.assertTrue(all("response" not in row["data"] for row in exported[1:]))
 
+    def test_multiline_quiz_result_is_collected_after_saving(self):
+        self.make_round("r90", ["s09/Q26"])
+        item = self.sess.open_round("r90")["items"][0]
+        answer = right_answer(self.sess, item).rstrip("\n")
+        self.assertIn("\n", answer)
+        self.store.set_enabled(True)
+        self.store.returned(self.sess, "r90", item["id"])
+
+        self.sess.set_answer("r90", item["id"], answer)
+        self.sess.grade("r90")
+
+        self.assertEqual("ok", self.sess._round("r90")["results"][item["key"]])
+        self.assertEqual([answer], [row["data"]["response"] for row in self.rows("python_input")])
+        self.assertEqual([("ok", answer)], [(row["data"]["result"], row["data"]["response"]) for row in self.rows()])
+
     def test_reconsent_and_external_edits_do_not_acquire_old_input(self):
         item = self.item()
         self.store.set_enabled(True)

@@ -227,9 +227,10 @@ def split_choices(body):
 def literal(value):
     """quiz.py 에 적을 파이썬 리터럴. 여러 줄 문자열은 PR 에서 읽기 좋게 삼중 따옴표로 적음(되읽은 값이 같을 때만)."""
     if isinstance(value, str) and "\n" in value and '"""' not in value and "\\" not in value:
-        text = '"""\n%s\n"""' % value.strip("\n")
+        # 따옴표만 놓은 줄은 저장 파일에서 보이지만 답안 값에는 포함되지 않음.
+        text = '"""\\\n%s\\\n"""' % value
         try:
-            if ast.literal_eval(text).strip("\n") == value.strip("\n"):
+            if ast.literal_eval(text) == value:
                 return text
         except (ValueError, SyntaxError):
             pass

@@ -421,10 +421,11 @@ class SessionTest(unittest.TestCase):
         answers = {v["id"]: v["answer"] for v in self.sess.open_round("d1")["items"]}
         self.assertEqual((answers[target["id"]], answers[choice["id"]]), ("남아 있어야 함", 1))
 
-    def test_literal_is_always_a_valid_python_literal(self):
-        for value in (None, 3, [1, 3], "", "a", "a\nb", 'q"q', "t'''t", '"""\n', "back\\slash\nline", "끝이 따옴표\"\n둘째"):
-            self.assertEqual(study.norm_out(str(ast.literal_eval(session.literal(value))), True) if isinstance(value, str) else ast.literal_eval(session.literal(value)),
-                             study.norm_out(value, True) if isinstance(value, str) else value)
+    def test_literal_preserves_the_exact_value(self):
+        for value in (None, 3, [1, 3], "", "a", "a\nb", "\na\nb\n\n", "a\nb\r\n",
+                      'q"q', "t'''t", '"""\n', "back\\slash\nline", "끝이 따옴표\"\n둘째"):
+            with self.subTest(value=value):
+                self.assertEqual(value, ast.literal_eval(session.literal(value)))
 
     def test_code_answer_saved_and_reset(self):
         rid = self.first_real_round()
