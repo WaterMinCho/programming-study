@@ -54,7 +54,7 @@ class MessageDialog(QDialog):
             kind = {"primary": "primary", "danger": "danger", "danger_text": "danger_text"}.get(roles[key], "secondary")
             button = kit.button(label, kind, "l")
             button.clicked.connect(lambda checked=False, k=key: self.choose(k))
-            button.setParent(self)  # 창의 단추 규칙(ui=2)이 붙은 뒤에 크기를 측정함
+            button.setParent(self)  # 창의 단추 규칙(ui=2)이 붙은 뒤에 크기를 잼
             button.ensurePolished()
             button.setMinimumWidth(button.sizeHint().width())  # 창이 좁아도 단추 글자가 잘리지 않게
             self.buttons[key] = button
