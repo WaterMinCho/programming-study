@@ -85,7 +85,7 @@ def prepare(lang, source_path, workdir):
 
 
 def command(lang, workdir, node=None, python=None):
-    """자식 명령과 환경 변수. node 는 find() 의 결과나 경로, python 은 --timing 이 판마다 잴 때 주는 실행 파일."""
+    """자식 명령과 환경 변수. node 는 find() 의 결과나 경로, python 은 --timing 이 판마다 측정할 때 주는 실행 파일."""
     if lang == "python":
         return ([python or study.console_python(), "-I", "-S", "-B", "-X", "utf8",
                  os.path.join(workdir, "harness.py"), "job.json"], None)

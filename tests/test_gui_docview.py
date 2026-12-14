@@ -261,7 +261,7 @@ class DocViewTest(unittest.TestCase):
         guikit.pump()
         text, code = pieces[0], self.view.pieces[-1]
         self.assertIn("font-size: %dpx" % (14 + theme.DOC_PX), text.document().defaultStyleSheet())
-        self.view.restyle(theme.doc_css(), theme.code_font())  # 기본 CSS 는 새 문서 규칙이라 확대 0 의 본문 CSS 에서 잼
+        self.view.restyle(theme.doc_css(), theme.code_font())  # 기본 CSS 는 새 문서 규칙이라 확대 0 의 본문 CSS 에서 측정함
         guikit.pump()
         before, size = text.height(), theme.CODE_PX
         bar = self.view.verticalScrollBar()
@@ -399,7 +399,7 @@ class DocViewTest(unittest.TestCase):
             after = next(run for run in outside if run[0] > box.bottom())
             gap_paragraph = heading[0] - first[1]
             gap_code = after[0] - box.bottom()
-            # 배율 1에서는 간격이 1px 단위로만 재져서 3 이하가 4 미만과 같음. 다른 배율에서는 소수로 재지므로 4 미만으로 견줌
+            # 배율 1에서는 간격이 1px 단위로만 측정돼서 3 이하가 4 미만과 같음. 다른 배율에서는 소수로 측정되므로 4 미만으로 견줌
             self.assertLess(abs(gap_code - gap_paragraph), 4, (step, ruled, gap_paragraph, gap_code))
 
     def test_head_and_tail_stay_outside_the_pieces(self):

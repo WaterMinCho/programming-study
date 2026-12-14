@@ -56,7 +56,7 @@ class VideoSurface(QWidget):
             self.viewport_height = height
             self.setMaximumWidth(width)
             self.updateGeometry()
-        # 상한이 그대로여도 재생기 없음 칸의 문장이 바뀌면 필요한 높이가 달라지므로 매번 다시 잼
+        # 상한이 그대로여도 재생기 없음 칸의 문장이 바뀌면 필요한 높이가 달라지므로 매번 다시 측정함
         self.setMinimumHeight(200 if self.fullscreen else self.heightForWidth(self.width()))
 
     def sizeHint(self):
@@ -84,7 +84,7 @@ class VideoSurface(QWidget):
     def event(self, event):
         handled = super().event(event)
         if event.type() == QEvent.Type.LayoutRequest:
-            # 안쪽 칸의 글이나 글꼴이 바뀌면 상자를 다시 계산한 뒤에야 새 높이를 알 수 있어 여기서 최소 높이를 다시 잼
+            # 안쪽 칸의 글이나 글꼴이 바뀌면 상자를 다시 계산한 뒤에야 새 높이를 알 수 있어 여기서 최소 높이를 다시 측정함
             self.setMinimumHeight(200 if self.fullscreen else self.heightForWidth(self.width()))
         return handled
 

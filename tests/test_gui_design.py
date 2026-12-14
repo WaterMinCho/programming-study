@@ -29,7 +29,7 @@ MARGIN = kit.MARGIN
 LONGEST = "주문서를 채우는 최단 진열"  # 은행(dungeons/)에서 가장 긴 문제 이름
 TOO_LONG = "위 막대의 상한보다 길어서 끝을 줄임표로 줄여야 하는 문제 이름"
 CLOSING = "하던 작업이 끝나면 창을 닫습니다."  # 창을 닫을 때 window.py 가 문제 화면의 set_busy 로 넘기는 글
-# 위 막대를 재는 다섯 경우: (이름, 상태 글, 문제, 번호). 이름·번호가 None 이면 은행의 것. 모두 Node 가 없어 "Node.js 필요" 가 붙음
+# 위 막대를 측정하는 다섯 경우: (이름, 상태 글, 문제, 번호). 이름·번호가 None 이면 은행의 것. 모두 Node 가 없어 "Node.js 필요" 가 붙음
 TOP_CASES = ((LONGEST, journey_text.SAVED, "p1", None), (LONGEST, "내 테스트 3개를 저장했습니다.", "p2", None), (LONGEST, CLOSING, "p2", None),
              (None, CLOSING, "boss", None), (TOO_LONG, journey_text.SAVED, "p3", "16-6"))
 GRADED = {"score": 41.5, "runtime": "Python 3.14.4",

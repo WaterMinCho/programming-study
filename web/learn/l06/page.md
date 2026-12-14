@@ -280,9 +280,9 @@ export default function CartPage() {
 내용: 가로로 열 셋. 열 제목 "memo 없음", "memo, 새 화살표 함수", "memo, useCallback". 열마다 위에 "CartPage 다시 렌더링(coupon 바뀜)" 칸, 아래로 화살표 두 개가 "h2" 칸과 "RecommendList" 칸으로 이어짐. RecommendList 칸 안에 비교 줄 "onAdd 같음?" 과 답(첫 열 "비교 안 함", 둘째 열 "아니요", 셋째 열 "예"). 첫째·둘째 열의 RecommendList 칸은 빨간 테두리에 "다시 렌더링", 셋째 열은 초록 테두리에 "건너뜀".
 ```
 
-### memo를 붙이기 전에 재 보기
+### memo를 붙이기 전에 측정해 보기
 
-`memo`를 모든 컴포넌트에 붙인다고 앱이 빨라지지는 않습니다. React 문서는 `memo`가 쓸 만한 때를 같은 props로 자주 다시 렌더링되고 그 렌더링이 오래 걸리는 컴포넌트로 좁히고, 다시 렌더링할 때 느껴지는 지연이 없으면 `memo`가 필요 없다고 적어 둡니다. 비교하는 데도 시간이 들고, 앞의 화살표 함수처럼 매번 새로 만드는 props가 하나만 섞여도 비교가 늘 실패합니다. 느린 곳은 React Developer Tools의 Profiler로 어느 컴포넌트가 오래 렌더링되는지 보고 찾고, 시간을 잴 때는 개발 서버 대신 운영 빌드로 잽니다. 그리고 `memo`는 부모가 넘긴 props만 비교하므로, 감싼 컴포넌트도 자기 state가 바뀌거나 `useContext`로 읽는 Context 값이 바뀌면 다시 렌더링됩니다.
+`memo`를 모든 컴포넌트에 붙인다고 앱이 빨라지지는 않습니다. React 문서는 `memo`가 쓸 만한 때를 같은 props로 자주 다시 렌더링되고 그 렌더링이 오래 걸리는 컴포넌트로 좁히고, 다시 렌더링할 때 느껴지는 지연이 없으면 `memo`가 필요 없다고 적어 둡니다. 비교하는 데도 시간이 들고, 앞의 화살표 함수처럼 매번 새로 만드는 props가 하나만 섞여도 비교가 늘 실패합니다. 느린 곳은 React Developer Tools의 Profiler로 어느 컴포넌트가 오래 렌더링되는지 보고 찾고, 시간을 측정할 때는 개발 서버 대신 운영 빌드로 측정합니다. 그리고 `memo`는 부모가 넘긴 props만 비교하므로, 감싼 컴포넌트도 자기 state가 바뀌거나 `useContext`로 읽는 Context 값이 바뀌면 다시 렌더링됩니다.
 
 `memo` 없이 다시 렌더링되는 범위를 줄일 수도 있습니다. 쿠폰 코드는 쿠폰 입력칸 말고는 아무도 읽지 않으므로, `coupon` state를 입력칸 컴포넌트 안으로 내리면 글자를 칠 때 `CouponInput`만 다시 렌더링되고 `CartPage`와 `RecommendList`는 불리지 않습니다.
 

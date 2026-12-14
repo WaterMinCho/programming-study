@@ -382,7 +382,7 @@ class Workspace(QWidget):
         self.refresh_navigation()
 
     def refont(self):
-        # 하위 단추와 상단 제목에도 새 글꼴을 적용한 뒤 목록 크기를 다시 잼.
+        # 하위 단추와 상단 제목에도 새 글꼴을 적용한 뒤 목록 크기를 다시 측정함.
         QTimer.singleShot(0, self.refresh_navigation)
 
     def refresh_navigation(self):

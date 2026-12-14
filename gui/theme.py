@@ -692,7 +692,7 @@ def font(role, bold=None):
 
 def line_pct(times, font=None):
     """줄 간격이 글자 크기의 times 배가 되게 하는 줄 높이 백분율. Qt 는 이 값을 글꼴의 줄 높이에 곱하는데,
-    같은 글꼴도 운영체제에 따라 줄 높이가 글자 크기의 1.0~1.3 배로 다르게 읽혀서 화면 글꼴(font 를 주면 그 글꼴)로 재서 맞춤."""
+    같은 글꼴도 운영체제에 따라 줄 높이가 글자 크기의 1.0~1.3 배로 다르게 읽혀서 화면 글꼴(font 를 주면 그 글꼴)로 측정해서 맞춤."""
     font = font or QApplication.font()
     return max(100, round(100 * times * QFontInfo(font).pixelSize() / QFontMetricsF(font).lineSpacing()))
 

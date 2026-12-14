@@ -191,7 +191,7 @@ assert dec(R1A[1][4]) == "2.48"
 @figure("1a-1")
 def loss_png():
     fig, ax = canvas(36)
-    title(ax, "순전파로 예측을 내고 정답과 비교해 손실을 잽니다", 36)
+    title(ax, "순전파로 예측을 내고 정답과 비교해 손실을 측정합니다", 36)
     pred = 2 * X1A
     loss = (pred - T1A) ** 2
     assert (pred, loss) == (4, 1)

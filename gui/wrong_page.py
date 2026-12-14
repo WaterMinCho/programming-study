@@ -26,7 +26,7 @@ from session import SessionError
 CATEGORIES = (("wrong", "틀린 문항"), ("skipped", "미응답 문항"), ("fixed", "다시 맞힌 문항"))  # 목록의 갈래 순서와 이름
 OPENED = {"wrong": True, "skipped": True, "fixed": False}  # 갈래를 처음에 펴 두는지
 SPLIT = 0.28  # 왼쪽 목록 카드의 처음 몫(1280 창에서 339). 이 몫이 LONG_LABEL 과 줄 끝 꼬리표가 다 들어가는 폭보다 좁으면 그 폭을 씀(WrongPage.fit_list, 1280 창 보통 글자에서 약 420)
-LONG_LABEL = "빈칸 채우기 · 12회차 미니 모의고사"  # 기본 몫일 때 목록 카드의 폭을 재는 긴 문항 줄 글. 창이 넉넉하면 이 글이 줄임표 없이 들어감
+LONG_LABEL = "빈칸 채우기 · 12회차 미니 모의고사"  # 기본 몫일 때 목록 카드의 폭을 측정하는 긴 문항 줄 글. 창이 넉넉하면 이 글이 줄임표 없이 들어감
 GUTTER = 20  # 두 카드 사이(손잡이 폭)
 BACK_TEXT = {"python": "← 파이썬 스터디", "hub": "← 처음 화면", "ai": "← AI"}
 PICK = "왼쪽 목록에서 문항을 고르세요."

@@ -6,7 +6,7 @@
   python tools/verify_journey.py d01 --lang javascript        JS 기준 풀이·알려진 풀이·스트레스와 다시 푼 풀이의 JS 답만
   python tools/verify_journey.py d01/p3 --fill                비어 있는 기대값을 solution.py 의 결과로 채움(평문 tests.json)
   python tools/verify_journey.py d01 --timing --pythons P1,P2 --nodes N1,N2 [--report]
-                                                              기준 컴퓨터에서 시간 여유와 회색 지대를 잼
+                                                              기준 컴퓨터에서 시간 여유와 회색 지대를 측정함
   python tools/verify_journey.py --styles [--changed REF]     wrong.json 의 재귀 방식(style) 항목만 이 Python 버전에서 봄
   python tools/verify_journey.py d01/p3 --alt DIR             아직 넣지 않은 다시 푼 풀이(DIR 의 alt.py, alt.js)로 스트레스와 전체 테스트 대조
   python tools/verify_journey.py d01/p3 --sign --writer W --resolver R --reviewer V [--finding 글 ...]
@@ -730,7 +730,7 @@ class Verifier(object):
         return found
 
     def reference(self, p, tests):
-        """solution.py 의 답(호출마다 정규 JSON). 기대값과 맞은 것만 돌려줌. 7단계가 이미 잰 것은 다시 돌리지 않음."""
+        """solution.py 의 답(호출마다 정규 JSON). 기대값과 맞은 것만 돌려줌. 7단계가 이미 측정한 것은 다시 돌리지 않음."""
         missing = [t for t in tests if t["id"] not in p.references]
         source = p.source("solution.py")
         if missing and source:
@@ -1825,7 +1825,7 @@ def fill_problem(v, p):
         v.note(p, "채울 기대값이 없습니다.")
 
 
-# 시간 재기
+# 시간 측정
 
 def version_label(lang, exe):
     try:
@@ -1842,7 +1842,7 @@ def version_label(lang, exe):
 
 
 def interpreters(v, p, lang):
-    """잴 판 [(이름, 실행 파일)]. 마지막 것이 빠른 쪽 판."""
+    """측정할 판 [(이름, 실행 파일)]. 마지막 것이 빠른 쪽 판."""
     if lang == "python":
         given = v.opts.pythons
         exes = [x for x in (given or "").split(",") if x.strip()] or [study.console_python()]
@@ -1973,7 +1973,7 @@ def time_problem(v, p):
         rule = max(BASE_LIMIT[lang], int(math.ceil(LIMIT_RULE * slowest / LIMIT_STEP)) * LIMIT_STEP)
         v.say("  %s 제한: problem.json %dms, 16.5배 규칙 %dms(가장 느린 통과 풀이 %.2fms)" % (LANG_LABEL[lang], limit, rule, slowest))
         if limit < rule and not report:
-            v.warn(p, 15, "%s 제한 %dms 가 16.5배 규칙의 값 %dms 보다 작습니다. 다시 잴 때의 흔들림(10%% 안팎)을 받을 여유가 없습니다." % (
+            v.warn(p, 15, "%s 제한 %dms 가 16.5배 규칙의 값 %dms 보다 작습니다. 다시 측정할 때의 흔들림(10%% 안팎)을 받을 여유가 없습니다." % (
                 LANG_LABEL[lang], limit, rule))
 
 
@@ -2076,10 +2076,10 @@ def parse_args(argv):
     parser.add_argument("--changed", metavar="REF", help="REF 와 갈라진 뒤 바뀐 던전만")
     parser.add_argument("--lang", choices=LANGS, help="그 언어의 단계만")
     parser.add_argument("--fill", action="store_true", help="비어 있는 기대값을 solution.py 로 채움")
-    parser.add_argument("--timing", action="store_true", help="기준 컴퓨터에서 시간 여유와 회색 지대를 잼")
+    parser.add_argument("--timing", action="store_true", help="기준 컴퓨터에서 시간 여유와 회색 지대를 측정함")
     parser.add_argument("--report", action="store_true", help="--timing 에서 판정하지 않고 표만 찍음")
-    parser.add_argument("--pythons", help="--timing 이 잴 Python 실행 파일들(쉼표로 구분, 빠른 판을 마지막에)")
-    parser.add_argument("--nodes", help="--timing 이 잴 node 실행 파일들(쉼표로 구분, 빠른 판을 마지막에)")
+    parser.add_argument("--pythons", help="--timing 이 측정할 Python 실행 파일들(쉼표로 구분, 빠른 판을 마지막에)")
+    parser.add_argument("--nodes", help="--timing 이 측정할 node 실행 파일들(쉼표로 구분, 빠른 판을 마지막에)")
     parser.add_argument("--styles", action="store_true", help="wrong.json 의 재귀 방식 항목만 봄")
     parser.add_argument("--plan", metavar="REF", help="journey.yml 의 engine, styles 두 줄만 찍음")
     parser.add_argument("--alt", metavar="DIR", help="DIR 의 alt.py, alt.js 로 스트레스와 전체 테스트를 대조함")

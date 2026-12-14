@@ -4,8 +4,8 @@
 python -I -S -B -X utf8 harness.py job.json   (작업 폴더는 케이스 폴더)
 job.json: {"source", "args", "calls", "pid", "calling", "result"}. 경로는 케이스 폴더 기준이고 args 는 절대 경로일 수 있음.
 
-호출마다 모듈을 새로 실행하고(최상위 코드는 시간에 안 들어감) solution 호출만 잼. 부모는 calling 파일의 글이
-"load k" 에서 "call k" 로 바뀐 때부터 그 호출의 시간을 재어 끊음. 결과는 result.json 에 씀.
+호출마다 모듈을 새로 실행하고(최상위 코드는 시간에 안 들어감) solution 호출만 측정함. 부모는 calling 파일의 글이
+"load k" 에서 "call k" 로 바뀐 때부터 그 호출의 시간을 측정해 끊음. 결과는 result.json 에 씀.
 """
 import builtins
 import gc
@@ -24,7 +24,7 @@ PRINT_KEEP = 20000
 MAX_DEPTH = 64  # 반환값 리스트가 겹칠 수 있는 단계. 더 깊으면 부모가 JSON 을 읽다가 스택이 넘칠 수 있음
 CACHE_DECORATOR = re.compile(r"^\s*@\s*(functools\s*\.\s*)?(cache|lru_cache)\b", re.MULTILINE)
 
-# 학생 코드가 모듈 속성을 바꿔도 시간 재기와 결과 쓰기가 흔들리지 않게 함수를 지역 이름으로 잡아 둠
+# 학생 코드가 모듈 속성을 바꿔도 시간 측정과 결과 쓰기가 흔들리지 않게 함수를 지역 이름으로 잡아 둠
 perf = time.perf_counter_ns
 dumps = json.dumps
 loads = json.loads
@@ -49,7 +49,7 @@ LIMIT_LOW_NOTE = ("sys.setrecursionlimit 으로 한도를 늘리거나 반복문
                   "이 채점기는 1,000보다 큰 한도를 모두 10,000으로 맞춥니다.")
 LIMIT_HIGH_NOTE = "이 채점기는 1,000보다 큰 한도를 모두 10,000으로 맞추므로 더 깊이 내려가야 하면 반복문과 직접 만든 스택으로 바꾸세요."
 # Python 3.12·3.13 은 C 함수를 거치는 호출이 쌓이는 깊이에 재귀 한도와 별개인 상한을 두고, 그 상한이 운영체제와 버전마다 다름.
-# @cache 재귀는 한 단계 내려갈 때마다 이 C 호출 깊이가 3씩 늘어서 CACHE_NOTE 에 적은 단계 수에서 멈춤. 2026-11-18 에 Linux·macOS·Windows 와 3.10~3.14 에서 잼
+# @cache 재귀는 한 단계 내려갈 때마다 이 C 호출 깊이가 3씩 늘어서 CACHE_NOTE 에 적은 단계 수에서 멈춤. 2026-11-18 에 Linux·macOS·Windows 와 3.10~3.14 에서 측정함
 CACHE_NOTE = ("@cache·@lru_cache 로 감싼 재귀는 Python 3.12·3.13 에서 한도를 10,000 으로 올려도 그보다 얕은 깊이에서 멈춥니다. "
               "멈추는 깊이는 macOS·Linux 가 약 3,300단계, Windows 가 약 1,000단계입니다. "
               "Windows ARM64 의 3.13 은 약 330단계, 3.12.0~3.12.2 는 운영체제와 상관없이 약 500단계입니다.")

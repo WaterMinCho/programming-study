@@ -37,7 +37,7 @@ def name_prefix(module_name):
 
 
 def inspect(path, check=False):
-    """쓴 파일을 다시 읽어 프레임 수·시간·크기를 재고 한도를 넘은 곳을 문구로 모음. check 면 밝은 면과 팔레트도 봄."""
+    """쓴 파일을 다시 읽어 프레임 수·시간·크기를 측정하고 한도를 넘은 곳을 문구로 모음. check 면 밝은 면과 팔레트도 봄."""
     kind = os.path.splitext(path)[1][1:]
     size = os.path.getsize(path)
     problems, durations, frames = [], [], 0

@@ -119,7 +119,7 @@ class Para(QLabel):
     def setText(self, text):
         self.plain, self.pct = text, self.percent()
         super().setText(text and '<p style="margin: 0; line-height: %d%%;">%s</p>' % (self.pct, self.markup(text)))
-        if self.line and self.width() > 1:  # 폭이 그대로면 resizeEvent 가 오지 않으므로 새 글의 높이를 여기서 잼
+        if self.line and self.width() > 1:  # 폭이 그대로면 resizeEvent 가 오지 않으므로 새 글의 높이를 여기서 측정함
             self.hold()
 
     def changeEvent(self, event):
@@ -175,7 +175,7 @@ class Para(QLabel):
         return QSize(width, self.heightForWidth(width))
 
     def minimumSizeHint(self):
-        """px 줄 높이를 준 글은 지금 폭에서 줄바꿈한 높이(hold 가 잼), 아니면 QLabel 의 값에서 마지막 줄 아래 간격을 뺀 높이."""
+        """px 줄 높이를 준 글은 지금 폭에서 줄바꿈한 높이(hold 가 측정함), 아니면 QLabel 의 값에서 마지막 줄 아래 간격을 뺀 높이."""
         size = super().minimumSizeHint()
         if self.line and self.held:
             return QSize(size.width(), self.held)

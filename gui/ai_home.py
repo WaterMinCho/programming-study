@@ -54,7 +54,7 @@ TAIL_BAR = 120  # 차시 줄·단원 카드 머리의 읽은 단원 막대 폭
 
 
 class TailRow(kit.Row):
-    """꺾쇠 왼쪽에 tail 위젯(막대와 숫자, 꼬리표 묶음)을 더 둔 목록 줄. 줄바꿈 높이를 잴 때 앞 위젯과 tail 폭도 뺌.
+    """꺾쇠 왼쪽에 tail 위젯(막대와 숫자, 꼬리표 묶음)을 더 둔 목록 줄. 줄바꿈 높이를 측정할 때 앞 위젯과 tail 폭도 뺌.
     줄이 처음 보이기 전에는 새로 넣은 위젯이 아직 숨김 상태라 isHidden 을 보지 않고 늘 폭을 뺌."""
     tail = None
 
@@ -80,7 +80,7 @@ class TailRow(kit.Row):
         self.setFixedHeight(max(self.height(), text_height + 2 * pad))
 
     def event(self, event):
-        # 글자 크기를 바꾸면 refont 가 줄을 자식보다 먼저 다시 재므로, 자식 크기가 바뀐 뒤 오는 배치 요청 때 한 번 더 잼
+        # 글자 크기를 바꾸면 refont 가 줄을 자식보다 먼저 다시 측정하므로, 자식 크기가 바뀐 뒤 오는 배치 요청 때 한 번 더 측정함
         result = super().event(event)
         if event.type() == QEvent.Type.LayoutRequest:
             self.fit_height()

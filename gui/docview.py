@@ -58,7 +58,7 @@ def cell_text(cell):
 
 
 def word_width(cell):
-    """칸 글에서 띄어쓰기 없이 이어진 가장 긴 덩어리의 폭. 글 조각마다 그 조각의 글꼴(머리 칸의 굵은 글, 코드 글꼴)로 잼."""
+    """칸 글에서 띄어쓰기 없이 이어진 가장 긴 덩어리의 폭. 글 조각마다 그 조각의 글꼴(머리 칸의 굵은 글, 코드 글꼴)로 측정함."""
     widest, block = 0.0, cell.firstCursorPosition().block()
     last, base = cell.lastCursorPosition().block().blockNumber(), block.document().defaultFont()
     while block.isValid() and block.blockNumber() <= last:
@@ -211,7 +211,7 @@ class TextPiece(QTextBrowser):
     def hang_code(self, frame):
         """코드 상자의 코드 줄마다 왼쪽 여백을 그 줄 들여쓰기에 HANG 칸을 더한 폭으로 두고, 그 코드 줄이 화면에서 차지하는 첫 줄만
         같은 폭만큼 당겨 원래 자리에서 시작하게 함. 그래서 접히지 않은 줄은 이 함수를 부르기 전과 같은 자리에서 시작하고, 접힌 뒷부분만
-        들여쓴 자리에서 시작함. 칸 폭은 그 코드 줄 글꼴의 공백 폭으로 잼."""
+        들여쓴 자리에서 시작함. 칸 폭은 그 코드 줄 글꼴의 공백 폭으로 측정함."""
         cell = frame.cellAt(0, 0)
         block, end = cell.firstCursorPosition().block(), cell.lastCursorPosition().block()
         while block.isValid():
@@ -968,7 +968,7 @@ class FigureView(QWidget):
         self.controls_heading.setFixedHeight(height)
         self.counter.setFixedHeight(height)
         self.play_btn.ensurePolished()
-        kit.repolish(self.play_btn)  # 페이지에 붙인 뒤의 스타일로 아이콘 단추 크기를 다시 잼
+        kit.repolish(self.play_btn)  # 페이지에 붙인 뒤의 스타일로 아이콘 단추 크기를 다시 측정함
         self.play_btn.setFixedWidth(height)
         self.play_btn.setIconSize(QSize(theme.TYPE["learn_caption"][0] + 2, theme.TYPE["learn_caption"][0] + 2))
         self._playback()
@@ -1113,7 +1113,7 @@ class FigureDialog(QDialog):
         title_width = QFontMetricsF(theme.font("headline")).horizontalAdvance(title) if title else 0
         bar_width = 0
         if self.view.movie:
-            self.view.refont()  # 창 스타일이 재생 단추의 고정 폭을 풀어 놓으므로 고정 폭을 다시 정한 뒤 폭을 잼
+            self.view.refont()  # 창 스타일이 재생 단추의 고정 폭을 풀어 놓으므로 고정 폭을 다시 정한 뒤 폭을 측정함
             frame = self.view.controls.contentsMargins()
             bar_width = self.view.controls.layout().line_width() + frame.left() + frame.right()
         least = max(bar_width, min(title_width, kit.DOC_MIN))
@@ -1127,7 +1127,7 @@ class FigureDialog(QDialog):
                 self.view.scale = self.view.source.width() / drawn
                 self.view.setMinimumWidth(drawn)
             width, height = self._measure(box, scroll, drawn, least, room)
-            # 창이 작업 영역 높이를 넘으면 넘친 만큼 그림을 같은 비율로 줄이고 다시 잼. 좁아진 창에서 제목이 더 꺾이면 한 번 더 줄임
+            # 창이 작업 영역 높이를 넘으면 넘친 만큼 그림을 같은 비율로 줄이고 다시 측정함. 좁아진 창에서 제목이 더 꺾이면 한 번 더 줄임
             fit = max(1, math.floor(drawn - max(0, height - limit) / ratio))
             if fit >= drawn:
                 break
@@ -1136,7 +1136,7 @@ class FigureDialog(QDialog):
     def _measure(self, box, scroll, drawn, least, room):
         """확대 그림 폭이 drawn 일 때의 창 폭과 높이. least 는 조작부 한 줄과 제목을 담는 데 필요한 폭임."""
         width = min(math.ceil(max(drawn, least)) + 48, room.width() - 40)
-        # 보이기 전에는 폭을 바꿔도 다시 그리지 않아 그림과 조작부 높이가 기본 폭 640 기준으로 남음. 창 폭으로 다시 그린 뒤 높이를 잼
+        # 보이기 전에는 폭을 바꿔도 다시 그리지 않아 그림과 조작부 높이가 기본 폭 640 기준으로 남음. 창 폭으로 다시 그린 뒤 높이를 측정함
         self.view.resize(max(drawn, width - 48), self.view.height())
         self.view.draw()
         height = box.totalHeightForWidth(width) if box.hasHeightForWidth() else box.sizeHint().height()

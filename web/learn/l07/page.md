@@ -114,7 +114,7 @@ const visible = useMemo(
 );
 ```
 
-React 문서는 `console.time`으로 계산 시간을 재 보고 1ms 정도를 넘으면 감쌀 만하다고 하며, `useMemo`가 첫 렌더링을 빠르게 하지는 못한다고 적어 둡니다. 상품 몇십 개를 거르는 정도라면 `useMemo` 없이 계산합니다.
+React 문서는 `console.time`으로 계산 시간을 측정해 보고 1ms 정도를 넘으면 감쌀 만하다고 하며, `useMemo`가 첫 렌더링을 빠르게 하지는 못한다고 적어 둡니다. 상품 몇십 개를 거르는 정도라면 `useMemo` 없이 계산합니다.
 
 ### 세 질문으로 state가 필요한지 판단하기
 

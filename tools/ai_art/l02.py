@@ -196,8 +196,8 @@ def list_vs_array():
     return c.image()
 
 
-VEC_LIST_MS = (10.7, 84.0)    # 원소 10만 개, 100만 개에서 리스트 방식으로 잰 시간
-VEC_ARR_MS = (0.047, 1.1)     # 같은 개수에서 배열 방식으로 잰 시간
+VEC_LIST_MS = (10.7, 84.0)    # 원소 10만 개, 100만 개에서 리스트 방식으로 측정한 시간
+VEC_ARR_MS = (0.047, 1.1)     # 같은 개수에서 배열 방식으로 측정한 시간
 
 
 @figure("l02-2", "gif")
@@ -241,7 +241,7 @@ def vectorize():
     frames.append(c.image()); ms.append(2400)
     c = Canvas(500)
     c.title("원소가 10배로 늘면 두 방식 모두 시간이 늘어남")
-    c.text(28, 80, "한 컴퓨터에서 잰 값이며 컴퓨터마다 다름", size=18, color=MUTED)
+    c.text(28, 80, "한 컴퓨터에서 측정한 값이며 컴퓨터마다 다름", size=18, color=MUTED)
     c.text(300, 140, "원소 10만 개", size=20, ha="center", bold=True)
     c.text(640, 140, "원소 100만 개", size=20, ha="center", bold=True)
     c.text(40, 210, "리스트 방식", size=21, color=PURPLE, bold=True)
