@@ -656,7 +656,7 @@ class MockPageTest(AiTest):
         self.split_items()
         page = self.open_mock((1280, 800), start=False)
 
-        def lengthen(table):  # 두 열 기준은 가장 긴 차시 이름으로 재므로 이름을 14자로 늘려 760 에서 한 열이 되게 함
+        def lengthen(table):  # 두 열 기준은 가장 긴 차시 이름으로 측정하므로 이름을 14자로 늘려 760 에서 한 열이 되게 함
             table.fill([(row[0], '가' * 14) + tuple(row[2:]) for row in table.data])
 
         def check(table, columns):

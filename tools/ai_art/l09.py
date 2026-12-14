@@ -174,7 +174,7 @@ def memo(specs, foot):
 
 
 def seq(ax, fig, x, y, parts, size=22, family=None):
-    """글 조각 [(글, 색, 바탕)] 을 왼쪽부터 이어 씀. 조각마다 (왼쪽, 오른쪽) x 를 돌려줌(그린 크기로 잼)."""
+    """글 조각 [(글, 색, 바탕)] 을 왼쪽부터 이어 씀. 조각마다 (왼쪽, 오른쪽) x 를 돌려줌(그린 크기로 측정함)."""
     renderer = fig.canvas.get_renderer()
     inv = ax.transData.inverted()
     out = []

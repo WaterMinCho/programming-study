@@ -872,7 +872,7 @@ class BankTest(GuiTest):
         self.win.show()
         pump()
         listw = self.win.round_page.listw
-        plain = QListWidget()  # 기본 그리기로 잰 같은 줄
+        plain = QListWidget()  # 기본 그리기로 측정한 같은 줄
         plain.setFont(listw.font())
         plain.setIconSize(listw.iconSize())
         plain.addItem(listw.item(1).text())

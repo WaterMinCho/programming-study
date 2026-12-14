@@ -1141,8 +1141,8 @@ def record_5g():
     ax.text(300, after + 0.55, num(after, 4), ha="center", fontsize=15, color=RED)
     ax.annotate("", xy=(300, 6.2), xytext=(250, 6.2), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.6))
     ax.text(275, 6.5, "50번 더 갱신", ha="center", fontsize=15)
-    fig.text(0.015, 0.95, "history[" + M + "1] 은 epoch가 250일 때 갱신하기 전에 잰 손실", fontsize=20, weight="bold", va="center")
-    fig.text(0.55, 0.80, "검은 점: 기록한 손실\n빈 원: 300번 갱신한 뒤 다시 잰 손실", linespacing=1.5, fontsize=16, color=MUTED, va="center")
+    fig.text(0.015, 0.95, "history[" + M + "1] 은 epoch가 250일 때 갱신하기 전에 측정한 손실", fontsize=20, weight="bold", va="center")
+    fig.text(0.55, 0.80, "검은 점: 기록한 손실\n빈 원: 300번 갱신한 뒤 다시 측정한 손실", linespacing=1.5, fontsize=16, color=MUTED, va="center")
     return image(fig)
 
 

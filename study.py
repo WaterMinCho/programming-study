@@ -746,7 +746,7 @@ def cmd_start(args):
         print("  · %s  %s · %s (%d점): problems/%s/%s/problem.md" % (
             p["id"], TYPE_LABEL[p["type"]], p["title"], p["points"], s["id"], p["id"]))
     if limit:
-        print("  제한 시간은 %d분이고 지금부터 잽니다." % limit)
+        print("  제한 시간은 %d분이고 지금부터 측정합니다." % limit)
     print("  채점: python study.py grade %s" % s["id"])
 
 

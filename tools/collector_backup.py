@@ -36,7 +36,7 @@ TITLE = "수집 서버 백업"
 MESSAGES = {
     "stale": "마지막 백업 사본이 만들어진 지 12시간이 넘었습니다.",
     "console_unavailable": ("전용 콘솔이 꺼져 있어 파일을 직접 받아 백업했습니다. "
-                            "서버 용량을 재고 이전 자동 사본을 정리하려면 콘솔을 다시 열어 주세요."),
+                            "서버 용량을 측정하고 이전 자동 사본을 정리하려면 콘솔을 다시 열어 주세요."),
     "capacity": "서버 용량 경고가 있습니다.",
 }
 START_FAILED = "수집 서버 백업을 시작하지 못했습니다. 정기 실행 로그의 마지막 줄을 확인해 주세요."
@@ -229,7 +229,7 @@ def remove_folder(path):
 def direct_copy(config, api, root, identity, *, tries=3, pause=time.sleep, capacity=None):
     """서버 사본을 더 만들지 않고 운영 DB 파일을 받아 맥에서 다시 복사함.
 
-    저널이 없을 때 DB 를 두 번 받아 해시가 같고 키가 앞뒤로 같을 때만 씀. 서버 용량은 재지 않음.
+    저널이 없을 때 DB 를 두 번 받아 해시가 같고 키가 앞뒤로 같을 때만 씀. 서버 용량은 측정하지 않음.
     """
     db = config["db"]
     last = "direct_unstable"

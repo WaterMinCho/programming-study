@@ -202,7 +202,7 @@ class AiFigure(FigureView):
         self.frames = list(frames or [])
         self.start_last = last
         self.autoplay_pending = not last
-        self.held = None  # 설명 칸 높이를 잰 폭·실제 글꼴·줄 높이
+        self.held = None  # 설명 칸 높이를 측정한 폭·실제 글꼴·줄 높이
         self.frame_text = rich("", "body", "secondary")
         self.frame_text.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         self.layout().insertWidget(self.layout().indexOf(self.caption), self.frame_text)
@@ -247,7 +247,7 @@ class AiFigure(FigureView):
         return loaded
 
     def hold_frames(self):
-        """설명 칸의 최소 높이를 지금 폭에서 가장 긴 장 설명의 높이로 둠. 폭이나 글자 크기가 바뀔 때만 다시 잼(장을 넘길 때마다 draw 가 불림)."""
+        """설명 칸의 최소 높이를 지금 폭에서 가장 긴 장 설명의 높이로 둠. 폭이나 글자 크기가 바뀔 때만 다시 측정함(장을 넘길 때마다 draw 가 불림)."""
         width = self.width()
         self.frame_text.ensurePolished()
         key = (width, self.frame_text.font().toString(), self.frame_text.line)
@@ -306,7 +306,7 @@ class AiFigure(FigureView):
         self.update()
 
     def paintEvent(self, event):
-        """초점 테두리는 그림 둘레에만 그림. 그림 칸은 폭을 다 쓰고 그림은 가운데라 칸이 아니라 그림 크기로 잼."""
+        """초점 테두리는 그림 둘레에만 그림. 그림 칸은 폭을 다 쓰고 그림은 가운데라 칸이 아니라 그림 크기로 측정함."""
         super().paintEvent(event)
         if self.autoplay_pending and self.movie and self.count > 1 and self.visibleRegion().intersects(self.picture.geometry()):
             self.autoplay_pending = False
@@ -770,7 +770,7 @@ class RecallBlock(QFrame):
         self.check_btn.setStyleSheet("QPushButton { min-height: %dpx; max-height: %dpx; }" % (height, height))
 
     def refont(self):
-        kit.set_font(self.field, theme.font("learn_body"))  # kit.refont 는 이 상자를 칸보다 먼저 부르므로 칸 글꼴을 먼저 바꿔 높이를 잼
+        kit.set_font(self.field, theme.font("learn_body"))  # kit.refont 는 이 상자를 칸보다 먼저 부르므로 칸 글꼴을 먼저 바꿔 높이를 측정함
         self.fit_check()
 
     def showEvent(self, event):

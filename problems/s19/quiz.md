@@ -543,7 +543,7 @@ df['target'] = iris.target
 print(df.head())
 ```
 
-1. `iris.data` 에는 꽃받침과 꽃잎의 길이와 너비를 잰 값이 들어 있다.
+1. `iris.data` 에는 꽃받침과 꽃잎의 길이와 너비를 측정한 값이 들어 있다.
 2. `iris.feature_names` 는 `sepal length (cm)` 같은 이름 4개이고 `df` 의 열 이름이 된다.
 3. `df['target'] = iris.target` 은 `df` 에 `target` 열을 추가한다.
 4. `iris.target` 에는 품종이 `'setosa'` 같은 문자열로 들어 있어서 출력의 `target` 열에 품종 이름이 나온다.

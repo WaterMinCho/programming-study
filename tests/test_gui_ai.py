@@ -769,7 +769,7 @@ class LessonAndLearnTest(AiTest):
         self.assertLess(figure.frame_text.geometry().bottom(), figure.caption.y())
 
     def test_figure_buttons_stay_put_when_frame_lines_differ(self):
-        """장 설명 줄 수가 장마다 달라도 설명 칸이 가장 긴 설명의 높이를 지켜 넘김 줄과 캡션이 움직이지 않음. 폭이 바뀌면 다시 잼."""
+        """장 설명 줄 수가 장마다 달라도 설명 칸이 가장 긴 설명의 높이를 지켜 넘김 줄과 캡션이 움직이지 않음. 폭이 바뀌면 다시 측정함."""
         self.addCleanup(theme.set_text, theme.state["text"])
         theme.set_text("large")
         long = "길게 쓴 장 설명입니다. " * 12
@@ -797,7 +797,7 @@ class LessonAndLearnTest(AiTest):
         self.assertGreater(held, theme.TYPE["body"][1] * 2)  # 짧은 장에서도 긴 설명의 높이
         holder.resize(1100, 700)
         guikit.pump(100)
-        self.assertLess(figure.frame_text.minimumHeight(), held)  # 넓어지면 줄 수가 줄어 다시 잼
+        self.assertLess(figure.frame_text.minimumHeight(), held)  # 넓어지면 줄 수가 줄어 다시 측정함
 
     def test_full_note_marks_the_guess_answer_and_keeps_units_above_steps(self):
         """전체 노트는 정답을 편 읽기 전용이라 먼저 풀어 보기에 고를 칸 대신 "정답" 꼬리표를 닮. 단원 이름은 단계 제목보다 큼."""

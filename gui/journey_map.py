@@ -777,7 +777,7 @@ class JourneyMapPage(QWidget):
 
     def even_leads(self):
         """줄 앞 칩을 가장 넓은 칩("보스")의 폭으로 맞춰 제목이 같은 세로선에서 시작하게 함. 칩마다의 폭은 kit.NumberChip.refont 와 같은 셈에
-        글 폭을 더해 잼. 글자 단계가 바뀌면 줄의 LayoutRequest 에서 다시 부름."""
+        글 폭을 더해 측정함. 글자 단계가 바뀌면 줄의 LayoutRequest 에서 다시 부름."""
         leads = [line.lead for line in self.rows.rows]
         least = max(theme.TYPE["caption"][1] + 2, math.ceil(QFontMetricsF(theme.font("caption", True)).horizontalAdvance("00")) + 16)
         widest = max([least] + [lead.sizeHint().width() for lead in leads])

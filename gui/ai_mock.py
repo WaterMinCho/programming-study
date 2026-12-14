@@ -102,7 +102,7 @@ class LessonTable(QFrame):
 
     def need(self):
         """한 열에 필요한 폭. 줄 좌우 여백, 가장 긴 앞 칸, 가장 긴 이름, 막대, 가장 긴 끝 글과 그 사이 간격.
-        두 열에서 이름이 줄임표로 줄지 않게 가장 긴 이름을 재고, 줄 배치가 칸마다 정수 폭을 주므로 칸마다 올림함."""
+        두 열에서 이름이 줄임표로 줄지 않게 가장 긴 이름을 측정하고, 줄 배치가 칸마다 정수 폭을 주므로 칸마다 올림함."""
         caption, label = QFontMetricsF(theme.font('caption')), QFontMetricsF(theme.font('label'))
         lead = max((math.ceil(caption.horizontalAdvance(row[0])) for row in self.data), default=0)
         name = max((math.ceil(label.horizontalAdvance(row[1])) for row in self.data), default=0)
@@ -636,7 +636,7 @@ class MockPage(QWidget):
         self.fit_console()
 
     def fit_console(self):
-        """실행 결과 상자 높이를 내용에 맞춤. 상자의 Resize 를 받을 때는 viewport 크기가 아직 옛 값이라 지금 크기로 잰 contentsRect 를 씀.
+        """실행 결과 상자 높이를 내용에 맞춤. 상자의 Resize 를 받을 때는 viewport 크기가 아직 옛 값이라 지금 크기로 측정한 contentsRect 를 씀.
         테두리 둥근 모서리 때문에 좌우와 위아래 안쪽 여백이 달라 frameWidth 를 쓰지 않음."""
         if self.console is None:
             return
@@ -796,7 +796,7 @@ class MockPage(QWidget):
         self.summary.setMinimumHeight(SUMMARY_LEAST if done else 0)
 
     def size_chips(self):
-        """번호 칸을 모두 같은 폭으로 둠. 가장 큰 번호에 상태 기호를 하나씩 붙인 글을 고른 칸과 고르지 않은 칸 양쪽으로 재서
+        """번호 칸을 모두 같은 폭으로 둠. 가장 큰 번호에 상태 기호를 하나씩 붙인 글을 고른 칸과 고르지 않은 칸 양쪽으로 측정해서
         그중 가장 넓은 폭을 씀. 고른 칸은 굵은 글자라 보통 그쪽이 가장 넓음.
         그래서 답하거나 표시를 달거나 제출해도 칸 폭과 줄 수가 바뀌지 않음."""
         if not self.nav:
@@ -958,7 +958,7 @@ class MockPage(QWidget):
             self.submit(auto=True)
 
     def set_clock_role(self, role):
-        """시계 숫자 글자. 시험 중에는 display, 제출한 뒤 '제출 완료' 는 label 굵게. 최소 폭은 그 글꼴의 '88:88' 폭으로 다시 잼."""
+        """시계 숫자 글자. 시험 중에는 display, 제출한 뒤 '제출 완료' 는 label 굵게. 최소 폭은 그 글꼴의 '88:88' 폭으로 다시 측정함."""
         if self.time.property('role') == role:
             return
         kit.typed(self.time, role, True if role == 'label' else None)

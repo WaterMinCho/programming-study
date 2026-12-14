@@ -1048,7 +1048,7 @@ def summary_6f():
     return memo([[(0.3, 10.6, "상황별 손실 줄", ["회귀 nn.MSELoss()   이진 분류 nn.BCEWithLogitsLoss()",
                                                 "다중 분류 nn.CrossEntropyLoss()"], INK, INK, (0, 1))],
                  [(0.3, 5.15, "reduction", ["mean(기본값) 10, sum 30", "none [4, 1, 25]"], ORANGE, ORANGE, ()),
-                  (5.75, 5.15, "손실 곡면", ["파라미터를 바꿔 가며 잰", "손실의 모양"], BLUE, BLUE, ())]],
+                  (5.75, 5.15, "손실 곡면", ["파라미터를 바꿔 가며 측정한", "손실의 모양"], BLUE, BLUE, ())]],
                 "정답 꼴: 회귀와 이진 분류는 실수 [N, 1], 다중 분류는 클래스 번호 [N]")
 
 

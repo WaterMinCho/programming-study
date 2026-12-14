@@ -103,7 +103,7 @@ def typed(widget, role, bold=None):
 
 def refont(root):
     """글자 크기 단계가 바뀐 뒤 root 아래 모든 부품의 글꼴을 지금 TYPE 으로 다시 줌. 역할을 적어 둔 위젯은 글꼴(Para 는 줄 높이도)을,
-    refont 메서드가 있는 부품(줄임표 글, 목록 줄, 체크 상자)은 제 크기를 다시 잡음. 시계 숫자처럼 measure 속성이 있는 글은 그 글자의 폭을 다시 잼."""
+    refont 메서드가 있는 부품(줄임표 글, 목록 줄, 체크 상자)은 제 크기를 다시 잡음. 시계 숫자처럼 measure 속성이 있는 글은 그 글자의 폭을 다시 측정함."""
     for widget in [root] + root.findChildren(QWidget):
         widget.ensurePolished()
         role = widget.property("role")
@@ -187,7 +187,7 @@ def badge(text="", tone=""):
 
 class NumberChip(QLabel):
     """번호 칩. 꼬리표와 같은 높이(caption 줄 높이 + 2)이고 모서리 4. 폭은 두 자리 숫자 폭 + 16 이상이라 한 자리 번호도
-    같은 폭으로 줄이 맞음. 글자 크기 단계가 바뀌면 refont 가 폭을 다시 잼."""
+    같은 폭으로 줄이 맞음. 글자 크기 단계가 바뀌면 refont 가 폭을 다시 측정함."""
 
     def refont(self):
         metrics = QFontMetricsF(self.font())
@@ -529,7 +529,7 @@ def clock(caption_text="남은 시간"):
     row = box(out, spacing=12, horizontal=True)
     cap = label(caption_text, "caption", "tertiary")
     num = label("", "display")
-    num.setProperty("measure", "88:88")  # 자릿수가 바뀌어도 폭이 흔들리지 않게 이 글자의 폭을 최소 폭으로 둠. refont 도 같은 글자로 다시 잼
+    num.setProperty("measure", "88:88")  # 자릿수가 바뀌어도 폭이 흔들리지 않게 이 글자의 폭을 최소 폭으로 둠. refont 도 같은 글자로 다시 측정함
     num.setMinimumWidth(math.ceil(QFontMetricsF(num.font()).horizontalAdvance("88:88")))
     row.addWidget(cap, 0, Qt.AlignmentFlag.AlignBottom)
     row.addWidget(num, 0, Qt.AlignmentFlag.AlignBottom)
@@ -992,7 +992,7 @@ class Stepper(QWidget):
         self.update()
 
     def _label_width(self, metrics, title, state):
-        """단계 이름이 차지하는 폭. 넘어간 단계는 이름 대신 '넘어감'을 쓰므로 그 폭으로 잼."""
+        """단계 이름이 차지하는 폭. 넘어간 단계는 이름 대신 '넘어감'을 쓰므로 그 폭으로 측정함."""
         if state == "lock" or not title:
             return 0
         return min(self.LABEL_MAX, math.ceil(metrics.horizontalAdvance("넘어감" if state == "skip" else title)))

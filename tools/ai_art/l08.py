@@ -997,7 +997,7 @@ def pos_weight_effect():
 
 @figure("8e-4", 560, 260)
 def train_eval_loop():
-    """반복 한 번: 학습 모드에서 갱신하고 평가 모드에서 테스트 데이터를 잼."""
+    """반복 한 번: 학습 모드에서 갱신하고 평가 모드에서 테스트 데이터를 측정함."""
     plt, fig, ax = board(520)
     rows = [(3.9, "학습", SLATE, SLATE_L, ["model.train()", "zero_grad()", "손실", "backward()", "step()"]),
             (1.6, "평가", PURPLE, PURPLE_L, ["model.eval()", "no_grad() 안", "z_test", "z_test >= 0.0", "정확도"])]
@@ -1293,7 +1293,7 @@ def tensor_to_sklearn():
 
 @figure("8g-4", 560, 280)
 def record_timing():
-    """한 반복 안에서 학습 손실은 갱신 전, 검증 손실은 갱신 뒤에 잼."""
+    """한 반복 안에서 학습 손실은 갱신 전, 검증 손실은 갱신 뒤에 측정함."""
     assert fx(HIST[0, 0], 5) == "4.41009" and fx(HIST[0, 4], 5) == "5.43341"
     plt, fig, ax = board(560)
     ax.text(0.3, 5.1, "첫 반복", fontsize=19, weight="bold")
@@ -1308,7 +1308,7 @@ def record_timing():
     ax.text(8.45, 2.2, "검증 손실 5.33157", ha="center", va="center", fontsize=16, color=PURPLE, zorder=4)
     arrow(ax, 3.35, 3.25, 3.35, 2.7, color=SLATE)
     arrow(ax, 8.45, 3.25, 8.45, 2.7, color=PURPLE)
-    note(ax, 5.6, 0.7, "처음 값 w = [1, 1], b = 1 로 잰 검증 손실은 5.43341", size=16, ha="center")
+    note(ax, 5.6, 0.7, "처음 값 w = [1, 1], b = 1 로 측정한 검증 손실은 5.43341", size=16, ha="center")
     return image(fig)
 
 

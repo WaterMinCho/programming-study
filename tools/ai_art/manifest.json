@@ -1972,7 +1972,7 @@
    "fn": "a18d_summary"
   },
   "learn/l01/assets/1a-1.png": {
-   "sha256": "eeab4fe61fdabc999edc282a30b0f1c24824e179526053db8be1c5fd500b97f3",
+   "sha256": "3348675cf2b43e7110c56cec04e3f2d78091a4810d768d453521c05561cf8a16",
    "script": "tools/ai_art/l01.py",
    "fn": "1a-1"
   },
@@ -2047,7 +2047,7 @@
    "fn": "training_steps"
   },
   "learn/l01/assets/1b-8.gif": {
-   "sha256": "04b57b9e7bae7d2455954732280523a8f9b8d55aa981a55200a8cb93ecd33641",
+   "sha256": "7b3a3ffb765f6b0cbff51f1f98e08347f66893c2381bfafb3bbc4241678a401c",
    "script": "tools/ai_art/l01_training_qt.py",
    "fn": "development_flow"
   },
@@ -2307,7 +2307,7 @@
    "fn": "l02-19"
   },
   "learn/l02/assets/l02-2.gif": {
-   "sha256": "71b7ec50b1d390f88c1eb41b2e9b20c8a0cb3d86bc91ea557ae576ab75be1381",
+   "sha256": "2db880fc3573a89d551f30cc60f0ce4a865686fe6872f6ad41da702fed08b270",
    "script": "tools/ai_art/l02.py",
    "fn": "l02-2"
   },
@@ -3072,7 +3072,7 @@
    "fn": "5g-3"
   },
   "learn/l05/assets/5g-4.png": {
-   "sha256": "cacd510f2333b399fab5706d81326e91102248a51a140d490010231ecfacaafb",
+   "sha256": "421ba5b75ae066dc361ba9a5dff4a8dd5b2b74817be09c041de2e5bd6bf2957f",
    "script": "tools/ai_art/l05.py",
    "fn": "record_5g"
   },
@@ -3267,9 +3267,9 @@
    "fn": "6f-3"
   },
   "learn/l06/assets/6f-4.png": {
-   "sha256": "333d310821fe00f42aac2890dce5f3f20c13a72744cc2a6e8f76b7ac00d8ea76",
+   "sha256": "bff11a86d40cb2e89b575ccb7f6f750aba02850dfbb99fa30bc4f146a2ca8962",
    "script": "tools/ai_art/l06.py",
-   "fn": "6f-4"
+   "fn": "summary_6f"
   },
   "learn/l07/assets/7a-1.png": {
    "sha256": "e47e2cdb36d0c32ec305d8e3cef062cf95e50ac9dbe47a94110e3a9af367e4d0",
@@ -3707,9 +3707,9 @@
    "fn": "8g-3"
   },
   "learn/l08/assets/8g-4.png": {
-   "sha256": "2f558ec01582a204786e7b6f90e360c1b16a608539d8f52ee43566325d76c490",
+   "sha256": "ab561b2dd2e37ca679d703e750e530bd33be23bea15dbda2686966e32128f3c7",
    "script": "tools/ai_art/l08.py",
-   "fn": "8g-4"
+   "fn": "record_timing"
   },
   "learn/l08/assets/8g-5.png": {
    "sha256": "da01bf814efed51822f2238fb754a14f5e019780679f08295f46394d7d0fd232",

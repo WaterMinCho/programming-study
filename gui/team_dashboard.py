@@ -48,7 +48,7 @@ class MetricInfo(QPushButton):
 
     def text_ink(self):
         """anchor 글자를 같은 글꼴·정렬로 그려 본 화소의 세로 가운데(anchor 위에서부터, 논리 px). 글리프 상자로 어림하면 글꼴
-        힌팅 때문에 실제 화소와 1px 넘게 어긋나는 글자가 있어 그려서 잼. 그릴 수 없으면 None."""
+        힌팅 때문에 실제 화소와 1px 넘게 어긋나는 글자가 있어 그려서 측정함. 그릴 수 없으면 None."""
         anchor = self.anchor
         if anchor.width() < 1 or anchor.height() < 1 or not anchor.text():
             return None

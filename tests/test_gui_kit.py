@@ -775,7 +775,7 @@ class PartsTest(unittest.TestCase):
             image = guikit.shot(view)
             center = view.nodes()[0][1].center().toPoint()
             filled = [x for x in range(center.x() - 30, center.x() + 30) if guikit.near(image.pixelColor(x, center.y()), "ok")]
-            self.assertTrue(38 <= filled[-1] - filled[0] + 1 <= 40, (step, filled))  # 가운데 번호 글자는 빼고 양 끝 사이를 잼
+            self.assertTrue(38 <= filled[-1] - filled[0] + 1 <= 40, (step, filled))  # 가운데 번호 글자는 빼고 양 끝 사이를 측정함
             self.assertTrue(guikit.near(image.pixelColor(center.x() + 24, center.y()), "ink"), (step, image.pixelColor(center.x() + 24, center.y()).name()))
             labels = view.labels()
             self.assertEqual({round(pill.height()) for _, pill, _, _ in labels}, {theme.TYPE["caption"][1]}, step)

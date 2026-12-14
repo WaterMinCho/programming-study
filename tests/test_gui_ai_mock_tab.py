@@ -368,7 +368,7 @@ class MockTabTest(AiTest):
 
     def test_mock_list_end_gap_follows_the_shared_list_rule(self):
         """목록 끝 빈 자리는 제출 알림 자리(Workspace.position_reminder)와 본문 아래 여백으로 생기고 개론 탭의 [문제집] 목록과 같음."""
-        patch = listing_legacy("m1", "m2", "m3", "m4", "m5", "m6")  # 목록이 창보다 길어야 끝 빈 자리를 잴 수 있어 legacy 표시만 이 검사 안에서 뺌
+        patch = listing_legacy("m1", "m2", "m3", "m4", "m5", "m6")  # 목록이 창보다 길어야 끝 빈 자리를 측정할 수 있어 legacy 표시만 이 검사 안에서 뺌
         patch.start()
         self.addCleanup(patch.stop)
         win = self.boot((1280, 800))
