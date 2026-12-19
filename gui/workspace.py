@@ -2,7 +2,7 @@
 """과목 이동, 과목별 현황 카드와 제출 작업 영역을 공통으로 배치함."""
 from PyQt6.QtCore import QEvent, QPoint, QSignalBlocker, QSize, Qt, QTimer
 from PyQt6.QtGui import QFontMetricsF
-from PyQt6.QtWidgets import QApplication, QBoxLayout, QFrame, QGridLayout, QLayout, QScrollArea, QSizePolicy, QWidget
+from PyQt6.QtWidgets import QApplication, QBoxLayout, QFrame, QGridLayout, QLayout, QScrollArea, QSizePolicy, QSpacerItem, QWidget
 
 import study
 from gui import kit, theme
@@ -279,7 +279,13 @@ class Workspace(QWidget):
         self.rail.setObjectName("navigation")
         self.rail.setProperty("ui", "2")
         self.rail.setFixedWidth(232)
-        nav = kit.box(self.rail, (16, 24, 16, 24), 8)
+        nav = kit.box(self.rail, (16, 8, 16, 8), 8)
+
+        def gap(height):
+            # 낮은 창에서는 단추 높이와 기본 간격을 지키고 묶음 사이의 여백부터 줄임.
+            nav.addSpacerItem(QSpacerItem(0, height, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred))
+
+        gap(16)
         self.brand = brand = QWidget()
         brand_row = kit.box(brand, horizontal=True)
         mark = QWidget()
@@ -290,14 +296,14 @@ class Workspace(QWidget):
         brand_row.addSpacing(12)
         brand_row.addWidget(kit.para("프로그래밍\n스터디", "label", bold=True), 1)
         nav.addWidget(brand)
-        nav.addSpacing(24)
+        gap(24)
         self.buttons = {}
         self.career_toggle = NavigationButton("career", "커리어")
         self.career_toggle.clicked.connect(self.toggle_career)
         self.career_expanded = False
         for tid, title, action in self.subjects:
             if tid == "career_roadmap":
-                nav.addSpacing(16)
+                gap(16)
                 nav.addWidget(self.career_toggle)
             button = NavigationButton(tid, title, depth=int(tid.startswith("career_")))
             if button.depth:
