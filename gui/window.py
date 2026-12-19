@@ -1113,7 +1113,8 @@ class MainWindow(QMainWindow):
         """글자 크기나 테마가 바뀌면 화면마다 본문과 색을 다시 넣음."""
         for page in (self.hub, self.home, self.round_page, self.result_page, self.wrong_page, self.journey_map, self.journey_page,
                      self.web_home, self.web_mission, self.web_drill, self.web_learn,
-                     self.ai_home, self.ai_lesson, self.ai_learn, self.ai_note, self.ai_revisit, self.ai_quiz, self.ai_mock):
+                     self.ai_home, self.ai_lesson, self.ai_learn, self.ai_note, self.ai_revisit, self.ai_quiz, self.ai_mock,
+                     self.ros2_page):
             page.restyle()
 
     def closeEvent(self, event):

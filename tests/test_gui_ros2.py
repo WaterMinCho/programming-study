@@ -4,8 +4,10 @@ from unittest import mock
 from tests import guikit
 from tests.test_gui_hub import HubTest
 from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QPushButton
+from PyQt6.QtWidgets import QLabel, QPushButton
 
+from gui import theme
+from gui.ai_learn import RichPara
 from gui.ros2_page import QUESTIONS
 from ros2prep import LESSONS
 
@@ -98,6 +100,8 @@ class Ros2Test(HubTest):
             self.assertEqual(page.tabs.group.checkedId(), 0)
 
     def test_small_window_keeps_actions_and_distinguishes_group_from_all(self):
+        self.addCleanup(theme.set_mode, theme.state["mode"])
+        self.addCleanup(theme.set_text, theme.state["text"])
         win = self.boot()
         win.resize(900, 650)
         win.set_theme("dark")
@@ -126,6 +130,29 @@ class Ros2Test(HubTest):
         self.assertIn("전체 오답 1개", page.review.text())
         guikit.click(page.review)
         self.assertEqual(page.questions, (q,))
+
+    def test_theme_repaints_code_without_resetting_selection_or_feedback(self):
+        self.addCleanup(theme.set_mode, theme.state["mode"])
+        win = self.boot()
+        win.set_theme("light")
+        win.go_ros2()
+        page = win.ros2_page
+        page.start("복습", (LESSONS[0].questions[3],))
+        guikit.click(page.choices.rows[1])
+        order = page.order[:]
+        codes = [p for p in page.choices.findChildren(RichPara) if "`" in p.text()]
+        self.assertEqual(len(codes), 4)
+        for mode in ("dark", "light"):
+            win.set_theme(mode)
+            guikit.pump()
+            self.assertEqual(page.order, order)
+            self.assertEqual(page.choices.picked(), [1])
+            for label in codes:
+                self.assertIn(theme.color("code_bg"), QLabel.text(label))
+            if mode == "dark":
+                guikit.click(page.action)
+        self.assertTrue(page.feedback.isVisible())
+        self.assertEqual(page.action.text(), "결과 보기")
 
     def test_write_failure_does_not_hide_feedback(self):
         win = self.boot()

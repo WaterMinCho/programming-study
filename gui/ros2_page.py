@@ -5,7 +5,7 @@ from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtWidgets import QWidget
 
 from gui import kit
-from gui.ai_learn import ChoiceList, rich
+from gui.ai_learn import ChoiceList, RichPara, rich
 from learning_data.collection import CollectionError
 from ros2prep import LESSONS
 
@@ -59,6 +59,10 @@ class Ros2Page(QWidget):
 
     def set_busy(self, busy, text=""):
         self.setEnabled(not busy)
+
+    def restyle(self):
+        for label in self.content.findChildren(RichPara):
+            label.restyle()
 
     def back(self):
         if self.in_lesson:
