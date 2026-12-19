@@ -29,7 +29,7 @@ SUBMISSIONS_DIR = os.path.join(ROOT, "submissions")
 USER_FILE = os.path.join(ROOT, ".study_user")
 
 ENTRY_TRACKS = (
-    "python", "journey", "ai",
+    "python", "journey", "ai", "ros2",
     # "web",  # 진입을 다시 열 때 복원하고 기본 숨김 상태 검사도 함께 갱신함.
 )
 

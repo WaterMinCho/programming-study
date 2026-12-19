@@ -250,7 +250,8 @@ class HubScreenTest(HubTest):
         # 과목 개수 꼬리표는 숨긴 웹 칸을 세지 않음
         self.assertEqual(win.hub.track_count.text(), str(len(win.hub.tracks.rows)))
         self.assertEqual(win.hub.track_count.text(), str(sum(row.isVisible() for row in win.hub.tracks.rows)))
-        self.assertEqual(win.hub.track_count.text(), "3")
+        self.assertEqual(win.hub.track_count.text(), "4")
+        self.assertIn(win.hub.ros2_row, win.hub.tracks.rows)
 
     def test_web_entry_is_counted_in_the_subject_badge(self):
         entries = mock.patch.object(study, "ENTRY_TRACKS", study.ENTRY_TRACKS + ("web",))
@@ -258,7 +259,7 @@ class HubScreenTest(HubTest):
         self.addCleanup(entries.stop)
         win = self.boot()
         self.assertIn(win.hub.web_row, win.hub.tracks.rows)
-        self.assertEqual(win.hub.track_count.text(), "4")
+        self.assertEqual(win.hub.track_count.text(), "5")
         self.assertEqual(win.hub.track_count.text(), str(sum(row.isVisible() for row in win.hub.tracks.rows)))
 
     def test_top_bar_card_and_tile_parts(self):
@@ -346,14 +347,14 @@ class HubScreenTest(HubTest):
         guikit.wait_until(lambda: not win.isVisible())
         self.assertIsNone(win.pending_job)
 
-    def test_first_open_places_all_four_subjects_in_the_grid(self):
+    def test_first_open_places_all_subjects_in_the_grid_with_web(self):
         entries = mock.patch.object(study, "ENTRY_TRACKS", study.ENTRY_TRACKS + ("web",))
         entries.start()
         self.addCleanup(entries.stop)
         win = self.boot()
         grid = win.hub.tracks.grid
-        self.assertEqual(grid.count(), 4)
-        for row, expected in zip(win.hub.tracks.rows, ((0, 0), (0, 1), (1, 0), (1, 1))):
+        self.assertEqual(grid.count(), 5)
+        for row, expected in zip(win.hub.tracks.rows, ((0, 0), (0, 1), (1, 0), (1, 1), (2, 0))):
             self.assertEqual(grid.getItemPosition(grid.indexOf(row))[:2], expected)
             self.assertTrue(row.isVisible())
             self.assertGreater(row.geometry().width(), 100)
@@ -582,16 +583,17 @@ class HubScreenTest(HubTest):
         self.assertEqual(len({row.metric.mapTo(wide, QPoint()).y() for row in tiles}), 1)
         wide.hide()
 
-        # 화면의 넓은 창에서는 두 열이고 마지막 줄에 혼자 남은 AI 칸이 두 열을 다 씀.
+        # 두 열에서는 AI와 ROS 2가 둘째 줄을 나눠 씀.
         win.resize(1600, 1000)
         guikit.pump()
         grid = win.hub.tracks
         self.assertEqual(grid.columns, 2)
         positions = [grid.grid.getItemPosition(grid.grid.indexOf(row)) for row in grid.rows]
-        self.assertEqual(positions, [(0, 0, 1, 1), (0, 1, 1, 1), (1, 0, 1, 2)])
-        first, second, ai = grid.rows
+        self.assertEqual(positions, [(0, 0, 1, 1), (0, 1, 1, 1), (1, 0, 1, 1), (1, 1, 1, 1)])
+        first, second, ai, ros2 = grid.rows
         self.assertEqual(first.height(), second.height())
-        self.assertEqual((ai.geometry().left(), ai.geometry().right()), (first.geometry().left(), second.geometry().right()))
+        self.assertEqual(ai.height(), ros2.height())
+        self.assertEqual((ai.geometry().left(), ros2.geometry().right()), (first.geometry().left(), second.geometry().right()))
         for index, row in enumerate(grid.rows):
             self.assertTrue(grid.rect().contains(row.geometry()))
             for other in grid.rows[:index]:

@@ -385,6 +385,7 @@ class HubPage(QWidget):
             self.web_row.setParent(self.tracks)
             self.web_row.hide()
         self.ai_row = self.tracks.add(SubjectTile(ai_text.TRACK, "series_ai"))
+        self.ros2_row = self.tracks.add(SubjectTile("ROS 2", "series_ros2"))
         self.track_count.setText(str(len(self.tracks.rows)))
         self.journey_error = kit.banner("", "danger")  # 여행 기록을 읽지 못한 이유. 그동안 여행 줄은 눌리지 않음
         self.web_error = kit.banner("", "danger")
@@ -481,6 +482,7 @@ class HubPage(QWidget):
         if "web" in study.ENTRY_TRACKS:
             self.web_row.clicked.connect(lambda: win.go_web())
         self.ai_row.clicked.connect(lambda: win.go_ai())
+        self.ros2_row.clicked.connect(win.go_ros2)
 
     def refresh(self):
         win = self.win
@@ -493,6 +495,9 @@ class HubPage(QWidget):
         journey = self.show_journey()
         web = self.show_web()
         ai = self.show_ai()
+        correct, total, wrong = win.ros2_page.counts()
+        self.ros2_row.set_second("기초·입문 문제집" + (" · 오답 %d개" % wrong if wrong else " · 주차별 복습"))
+        self.ros2_row.set_metric(correct, total, "맞힌 문제")
         for track, row in self.note_rows:
             detail = count_line(track.groups())
             if track.tid == "ai" and ai:
@@ -753,6 +758,7 @@ class HubPage(QWidget):
         kit.set_inert(self.journey_row, busy or self.win.journey is None)
         kit.set_inert(self.web_row, busy or self.web_error.isVisibleTo(self))
         kit.set_inert(self.ai_row, busy or self.ai_error.isVisibleTo(self))
+        kit.set_inert(self.ros2_row, busy)
         for _, row in self.note_rows:
             kit.set_inert(row, busy)
         for button in (self.git_btn, self.sync_btn):

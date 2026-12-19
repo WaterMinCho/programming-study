@@ -1,0 +1,104 @@
+"""ROS 2 과목 이동, 선택지 순서, 채점·복습과 사용자별 기록을 확인함."""
+from unittest import mock
+
+from tests import guikit
+from tests.test_gui_hub import HubTest
+from PyQt6.QtCore import QSettings
+from PyQt6.QtWidgets import QPushButton
+
+from gui.ros2_page import QUESTIONS
+from ros2prep import LESSONS
+
+
+class Ros2Test(HubTest):
+    def test_bank(self):
+        self.assertEqual([len(item.questions) for item in LESSONS], [4] * 12 + [4, 7, 6])
+        self.assertEqual(len({q.key for q in QUESTIONS}), len(QUESTIONS))
+        self.assertEqual(len({q.prompt for q in QUESTIONS}), len(QUESTIONS))
+        for lesson in LESSONS:
+            for q in lesson.questions:
+                with self.subTest(key=q.key):
+                    self.assertEqual(len(q.choices), 4)
+                    self.assertEqual(len(set(q.choices)), 4)
+                    self.assertIn(q.answer, range(4))
+                    self.assertTrue(q.explanation)
+                    self.assertTrue(q.source.startswith(lesson.title))
+                    self.assertRegex(q.source, r"과제 \d+번|교안 .*쪽")
+
+    def test_grade_and_review(self):
+        win = self.boot()
+        guikit.click(win.hub.ros2_row)
+        page = win.ros2_page
+        self.assertIs(self.page(), page)
+        self.assertEqual(len(page.lessons), len(LESSONS))
+        self.assertTrue(page.review.inert)
+        with mock.patch("gui.ros2_page.random.shuffle", side_effect=lambda items: items.reverse()), \
+                mock.patch.object(win.privacy, "activity_mark") as mark:
+            guikit.click(page.lessons[0])
+            self.assertFalse(page.action.isEnabled())
+            mark.assert_not_called()
+            for i, q in enumerate(LESSONS[0].questions):
+                picked = page.order.index(q.answer if i else (q.answer + 1) % 4)
+                guikit.click(page.choices.rows[picked])
+                guikit.click(page.action)
+                self.assertTrue(page.feedback.isVisible())
+                self.assertFalse(page.choices.rows[picked].box.isEnabled())
+                self.assertEqual(page.choices.rows[page.order.index(q.answer)].tag.text(), "정답")
+                guikit.click(page.action)
+            self.assertEqual(mark.call_count, 4)
+            self.assertEqual(page.counts(), (3, len(QUESTIONS), 1))
+            self.assertEqual(page.score, 3)
+            retry = next(b for b in page.content.findChildren(QPushButton) if b.text() == "틀린 1문제 다시 풀기")
+            guikit.click(retry)
+            self.assertEqual(page.questions, (QUESTIONS[0],))
+            guikit.click(page.top.back)
+            guikit.click(page.review)
+            guikit.click(page.choices.rows[page.order.index(QUESTIONS[0].answer)])
+            mark.side_effect = OSError()
+            guikit.click(page.action)
+            self.assertEqual(page.counts(), (4, len(QUESTIONS), 0))
+            guikit.click(page.top.back)
+            self.assertTrue(page.review.inert)
+            guikit.click(page.top.back)
+            self.assertEqual(win.area, "hub")
+            self.assertEqual(win.hub.ros2_row.meter.value(), 4)
+
+    def test_weekly_settings_are_local_to_user(self):
+        win = self.boot()
+        win.go_ros2()
+        page = win.ros2_page
+        page.lessons[-1].clicked.emit()
+        q = LESSONS[-1].questions[0]
+        self.assertEqual(page.questions[0], q)
+        self.assertFalse(page.feedback.isVisible())
+        self.assertFalse(win.workspace.submissions.isVisible())
+        page.choices.rows[page.order.index(q.answer)].box.setChecked(True)
+        win.go_home()
+        win.go_ros2()
+        self.assertEqual(page.choices.picked(), [page.order.index(q.answer)])
+        win._stay_here()
+        self.assertIs(self.page(), page)
+        page.advance()
+        win.settings.sync()
+        copy = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
+        self.assertEqual(copy.value(page.key(q)), "correct")
+        with mock.patch.object(win, "user", "second"):
+            self.assertEqual(page.counts(), (0, len(QUESTIONS), 0))
+        win.go_hub()
+        win.go_ros2()
+        self.assertEqual(page.counts(), (1, len(QUESTIONS), 0))
+        with mock.patch.object(win, "user", "second"):
+            win.go_ros2()
+            self.assertFalse(page.in_lesson)
+            self.assertTrue(page.review.inert)
+
+    def test_write_failure_does_not_hide_feedback(self):
+        win = self.boot()
+        win.go_ros2()
+        page = win.ros2_page
+        page.start("복습", QUESTIONS[:1])
+        page.choices.rows[0].box.setChecked(True)
+        with mock.patch.object(win.settings, "status", return_value=QSettings.Status.AccessError):
+            page.advance()
+        self.assertIn("저장하지 못했습니다", page.feedback_box.itemAt(0).widget().text())
+        self.assertIn(QUESTIONS[0].source, page.feedback_box.itemAt(3).widget().text())

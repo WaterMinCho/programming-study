@@ -129,6 +129,11 @@ class NavigationButton(QPushButton):
             painter.drawLine(QPointF(3.5, 10), QPointF(16.5, 10))
             painter.drawLine(QPointF(3.5, 10), QPointF(3.5, 14))
             painter.drawLine(QPointF(16.5, 10), QPointF(16.5, 14))
+        elif self.key == "ros2":
+            painter.drawRoundedRect(QRectF(1, 5, 18, 12), 3, 3)
+            painter.drawLine(QPointF(10, 1), QPointF(10, 5))
+            for x in (6, 14):
+                painter.drawLine(QPointF(x, 10), QPointF(x, 12))
         elif self.key == "career":
             painter.drawRoundedRect(QRectF(1, 6, 18, 13), 2, 2)
             painter.drawRoundedRect(QRectF(6, 1, 8, 5), 1, 1)

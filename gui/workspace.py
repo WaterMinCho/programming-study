@@ -13,7 +13,8 @@ from gui.settings_menu import SettingsMenu
 
 SUBJECTS = (("hub", "학습 현황", "go_hub"), ("python", "파이썬", "go_home"),
             ("journey", "알고리즘", "go_journey"), ("web", "웹 면접", "go_web"), ("ai", "AI", "go_ai"),
-            ("career_roadmap", "개발자 로드맵", "go_career"), ("career_magazine", "매거진", "go_magazine"))
+            ("ros2", "ROS 2", "go_ros2"), ("career_roadmap", "개발자 로드맵", "go_career"),
+            ("career_magazine", "매거진", "go_magazine"))
 TILE_MIN = 116  # 과목 칸의 보통 글자 최소 높이. 큰 글자 단계에서는 text_px 의 4배만큼 늘고, 글이 길면 글 높이를 따름
 
 
@@ -268,8 +269,9 @@ class Workspace(QWidget):
         self.win, self.pages = win, pages
         self.subjects = tuple(row for row in SUBJECTS if row[0] == "hub" or row[0].startswith("career_") or row[0] in study.ENTRY_TRACKS)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.overview_pages = (win.hub, win.home, win.journey_map, win.web_home, win.ai_home, win.ai_lesson)
-        self.submission_pages = (*self.overview_pages, win.result_page)
+        study_pages = (win.hub, win.home, win.journey_map, win.web_home, win.ai_home, win.ai_lesson)
+        self.overview_pages = (*study_pages, win.ros2_page)
+        self.submission_pages = (*study_pages, win.result_page)
         self.setObjectName("page")
         outer = kit.box(self, horizontal=True)
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
