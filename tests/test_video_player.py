@@ -306,8 +306,22 @@ class InstallerTest(unittest.TestCase):
             with self.subTest(core=core, binding=binding, runtime=runtime), self.assertRaises(ValueError):
                 video_setup.checked_plan(report(("PyQt6-WebEngine", binding), ("PyQt6-WebEngine-Qt6", runtime)), core)
 
+    def test_qt_6121_uses_matching_engine_patch_without_changing_core(self):
+        self.core.update({"PyQt6": "6.12.1", "PyQt6-Qt6": "6.12.1"})
+        before = dict(self.core)
+        self.plan = report(("PyQt6-WebEngine", "6.140.1"), ("PyQt6-WebEngine-Qt6", "6.140.1"))
+        self.assertTrue(self.install()["ok"])
+        probe, apply = self.calls
+        self.assertEqual(["PyQt6-WebEngine==6.140.1", "PyQt6-WebEngine-Qt6==6.140.1"], probe[0][-2:])
+        self.assertEqual(["pyqt6-webengine==6.140.1", "pyqt6-webengine-qt6==6.140.1"], apply[0][-2:])
+        self.assertEqual(before, self.core)
+        self.import_probe.assert_called_once_with()
+        for binding, runtime in (("6.140.0", "6.140.0"), ("6.140.0", "6.140.1"), ("6.140.1", "6.140.0")):
+            with self.subTest(binding=binding, runtime=runtime), self.assertRaises(ValueError):
+                video_setup.checked_plan(report(("PyQt6-WebEngine", binding), ("PyQt6-WebEngine-Qt6", runtime)), self.core)
+
     def test_unconfirmed_new_core_patches_and_releases_fall_back_before_pip(self):
-        for version in ("6.12.1", "6.13.0"):
+        for version in ("6.12.2", "6.13.0"):
             self.core.update({"PyQt6": version, "PyQt6-Qt6": version})
             self.assertFalse(self.install()["ok"])
         self.assertEqual([], self.calls)
