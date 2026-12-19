@@ -30,18 +30,20 @@ class Ros2Test(HubTest):
         guikit.click(win.hub.ros2_row)
         page = win.ros2_page
         self.assertIs(self.page(), page)
-        self.assertEqual(len(page.lessons), len(LESSONS))
-        self.assertTrue(page.review.inert)
+        self.assertEqual(len(page.lessons), 5)
+        self.assertFalse(page.review.isEnabled())
         with mock.patch("gui.ros2_page.random.shuffle", side_effect=lambda items: items.reverse()), \
                 mock.patch.object(win.privacy, "activity_mark") as mark:
             guikit.click(page.lessons[0])
             self.assertFalse(page.action.isEnabled())
             mark.assert_not_called()
             for i, q in enumerate(LESSONS[0].questions):
+                self.assertEqual(page.source.text(), "")
                 picked = page.order.index(q.answer if i else (q.answer + 1) % 4)
                 guikit.click(page.choices.rows[picked])
                 guikit.click(page.action)
                 self.assertTrue(page.feedback.isVisible())
+                self.assertEqual(page.source.text(), q.source)
                 self.assertFalse(page.choices.rows[picked].box.isEnabled())
                 self.assertEqual(page.choices.rows[page.order.index(q.answer)].tag.text(), "정답")
                 guikit.click(page.action)
@@ -58,7 +60,7 @@ class Ros2Test(HubTest):
             guikit.click(page.action)
             self.assertEqual(page.counts(), (4, len(QUESTIONS), 0))
             guikit.click(page.top.back)
-            self.assertTrue(page.review.inert)
+            self.assertFalse(page.review.isEnabled())
             guikit.click(page.top.back)
             self.assertEqual(win.area, "hub")
             self.assertEqual(win.hub.ros2_row.meter.value(), 4)
@@ -67,7 +69,9 @@ class Ros2Test(HubTest):
         win = self.boot()
         win.go_ros2()
         page = win.ros2_page
-        page.lessons[-1].clicked.emit()
+        guikit.click(page.tabs.buttons[2])
+        self.assertEqual(len(page.lessons), 3)
+        guikit.click(page.lessons[-1])
         q = LESSONS[-1].questions[0]
         self.assertEqual(page.questions[0], q)
         self.assertFalse(page.feedback.isVisible())
@@ -90,7 +94,38 @@ class Ros2Test(HubTest):
         with mock.patch.object(win, "user", "second"):
             win.go_ros2()
             self.assertFalse(page.in_lesson)
-            self.assertTrue(page.review.inert)
+            self.assertFalse(page.review.isEnabled())
+            self.assertEqual(page.tabs.group.checkedId(), 0)
+
+    def test_small_window_keeps_actions_and_distinguishes_group_from_all(self):
+        win = self.boot()
+        win.resize(900, 650)
+        win.set_theme("dark")
+        win.set_text("larger")
+        win.go_ros2()
+        page = win.ros2_page
+        guikit.click(page.tabs.buttons[1])
+        self.assertEqual(len(page.lessons), 7)
+        self.assertIn("입문 28문제", page.summary.text())
+        guikit.click(page.lessons[0])
+        q = LESSONS[5].questions[0]
+        page.choices.rows[page.order.index((q.answer + 1) % 4)].box.setChecked(True)
+        guikit.click(page.action)
+        self.assertIn("1 / 4", page.top.title.text())
+        self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
+        self.assertTrue(page.source.isVisible())
+        self.assertTrue(page.action.isVisible())
+        self.assertLess(page.scroll.geometry().bottom(), page.footer.geometry().top())
+        self.assertLess(page.footer.geometry().bottom(), page.height())
+        guikit.click(page.top.back)
+        self.assertEqual(page.tabs.group.checkedId(), 1)
+        self.assertIn("오답 1개", page.summary.text())
+        guikit.click(page.tabs.buttons[2])
+        self.assertIn("주차별 복습 17문제", page.summary.text())
+        self.assertIn("오답 0개", page.summary.text())
+        self.assertIn("전체 오답 1개", page.review.text())
+        guikit.click(page.review)
+        self.assertEqual(page.questions, (q,))
 
     def test_write_failure_does_not_hide_feedback(self):
         win = self.boot()
@@ -101,4 +136,4 @@ class Ros2Test(HubTest):
         with mock.patch.object(win.settings, "status", return_value=QSettings.Status.AccessError):
             page.advance()
         self.assertIn("저장하지 못했습니다", page.feedback_box.itemAt(0).widget().text())
-        self.assertIn(QUESTIONS[0].source, page.feedback_box.itemAt(3).widget().text())
+        self.assertEqual(QUESTIONS[0].source, page.source.text())
