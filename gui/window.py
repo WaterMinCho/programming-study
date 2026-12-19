@@ -31,6 +31,7 @@ from gui.journey_map import JourneyMapPage
 from gui.journey_page import JourneyPage, saved_lang, with_node
 from gui.onboarding import HubTour, TOUR_KEY
 from gui.result_page import ResultPage
+from gui.ros2_page import Ros2Page
 from gui.round_page import RoundPage
 from gui.web_drill import WebDrillPage
 from gui.web_home import WebHomePage
@@ -159,9 +160,11 @@ class MainWindow(QMainWindow):
         self.ai_home, self.ai_lesson, self.ai_learn = AiHomePage(self), AiLessonPage(self), AiLearnPage(self)
         self.ai_note, self.ai_revisit, self.ai_quiz = AiNotePage(self), RevisitPage(self), PracticePage(self)
         self.ai_mock = MockPage(self)
+        self.ros2_page = Ros2Page(self)
         for page in (self.start, self.hub, self.home, self.round_page, self.result_page, self.wrong_page,
                      self.journey_map, self.journey_page, self.web_home, self.web_mission, self.web_drill, self.web_learn,
-                     self.ai_home, self.ai_lesson, self.ai_learn, self.ai_note, self.ai_revisit, self.ai_quiz, self.ai_mock):
+                     self.ai_home, self.ai_lesson, self.ai_learn, self.ai_note, self.ai_revisit, self.ai_quiz, self.ai_mock,
+                     self.ros2_page):
             self.pages.addWidget(page)
         self.workspace = Workspace(self, self.pages)
         from gui.career_controller import CareerController
@@ -445,6 +448,8 @@ class MainWindow(QMainWindow):
             self.go_web()
         elif self.area == "ai" and self.ai is not None:
             self.go_ai()  # 학습·연습 화면은 새 은행으로 다시 열지 않고 홈으로 감. 연습 중이던 묶음의 남은 문항은 버림
+        elif self.area == "ros2":
+            self.go_ros2()
         else:
             self.go_hub()
 
@@ -499,6 +504,13 @@ class MainWindow(QMainWindow):
         self.ai_home.refresh()
         self.area = "ai"
         motion.switch(self.pages, self.ai_home)
+
+    def go_ros2(self):
+        if not self.leave_pages(self.go_ros2, "저장하지 않고 나가기"):
+            return
+        self.ros2_page.resume()
+        self.area = "ros2"
+        motion.switch(self.pages, self.ros2_page)
 
     def go_career(self):
         self.career.show_roadmap()
@@ -1101,7 +1113,8 @@ class MainWindow(QMainWindow):
         """글자 크기나 테마가 바뀌면 화면마다 본문과 색을 다시 넣음."""
         for page in (self.hub, self.home, self.round_page, self.result_page, self.wrong_page, self.journey_map, self.journey_page,
                      self.web_home, self.web_mission, self.web_drill, self.web_learn,
-                     self.ai_home, self.ai_lesson, self.ai_learn, self.ai_note, self.ai_revisit, self.ai_quiz, self.ai_mock):
+                     self.ai_home, self.ai_lesson, self.ai_learn, self.ai_note, self.ai_revisit, self.ai_quiz, self.ai_mock,
+                     self.ros2_page):
             page.restyle()
 
     def closeEvent(self, event):

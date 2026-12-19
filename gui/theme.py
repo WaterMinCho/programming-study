@@ -51,6 +51,7 @@ LIGHT = {
     "ok": "#007840", "wrong": "#c2272d", "blank": "#616a76", "up": "#1d63ed", "retry": "#a1540f",
     "ok_weak": "#dcfce7", "wrong_weak": "#fee2e2", "retry_weak": "#fef3c7", "info": "#42566f", "info_weak": "#edf3f9",
     "series_python": "#0d9488", "series_algorithm": "#9476ff", "series_web": "#99007a", "series_ai": "#b35c00",
+    "series_ros2": "#2467b8",
     "unit_mastered": "#059669", "unit_mastered_ink": "#06120a", "unit_level2": "#2563eb", "unit_level2_ink": "#ffffff",
     "unit_level1": "#38bdf8", "unit_level1_ink": "#0b1220", "unit_retry": "#ea580c", "unit_retry_ink": "#0b1220",
     "unit_none": "#cbd5e1", "unit_none_ink": "#334155", "unit_none_edge": "#818a95",
@@ -71,6 +72,7 @@ DARK = {
     "ok": "#5ccb89", "wrong": "#f87e77", "blank": "#9ea3ac", "up": "#7aa8ff", "retry": "#eeb154",
     "ok_weak": "#182f20", "wrong_weak": "#3e1e1c", "retry_weak": "#382810", "info": "#b7c6dc", "info_weak": "#1c273b",
     "series_python": "#2dd4bf", "series_algorithm": "#8a7cfd", "series_web": "#c231ac", "series_ai": "#e8833a",
+    "series_ros2": "#71b4ff",
     "unit_mastered": "#2ea043", "unit_mastered_ink": "#06120a", "unit_level2": "#58a6ff", "unit_level2_ink": "#0b1220",
     "unit_level1": "#d9b44a", "unit_level1_ink": "#0b1220", "unit_retry": "#e2673a", "unit_retry_ink": "#0b1220",
     "unit_none": "#2b323c", "unit_none_ink": "#b7c1cc", "unit_none_edge": "#7b8189",
@@ -445,7 +447,8 @@ QComboBox#subject_picker { background: %(surface)s; color: %(ink)s; border: 0; b
 QComboBox#subject_picker QAbstractItemView { background: %(surface)s; color: %(ink)s;
     selection-background-color: %(selection)s; selection-color: %(selection_ink)s; }
 """
-STYLE_V2 += "".join('QWidget[ui="2"] QProgressBar[series="%s"]::chunk { background: %%(%s)s; }\n' % (name, name) for name in SERIES)
+STYLE_V2 += "".join('QWidget[ui="2"] QProgressBar[series="%s"]::chunk { background: %%(%s)s; }\n' % (name, name)
+                    for name in (*SERIES, "series_ros2"))
 
 # 촘촘한 묶음(kit.dense 로 density="dense" 를 준 위젯 아래)의 모서리와 단추. 선택자가 위 규칙보다 길어 같은 부품의 모서리를 덮음.
 # 편집기(QPlainTextEdit#code)와 목록 글(#plain)은 objectName 규칙이 더 우선이라 그대로임.

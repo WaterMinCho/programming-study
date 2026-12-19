@@ -16,7 +16,7 @@ import time
 CORE_PACKAGES = ("PyQt6", "PyQt6-Qt6", "PyQt6-sip")
 ENGINE_PACKAGES = {"pyqt6-webengine", "pyqt6-webengine-qt6"}
 # 별도 버전 체계는 확인한 코어와 두 엔진 패키지의 조합만 연결함.
-CONFIRMED_ENGINE_VERSIONS = {"6.12.0": "6.140.0"}
+CONFIRMED_ENGINE_VERSIONS = {"6.12.0": "6.140.0", "6.12.1": "6.140.1"}
 
 
 def core_versions():

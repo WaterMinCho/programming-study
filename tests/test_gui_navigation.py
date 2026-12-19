@@ -30,7 +30,7 @@ class NavigationTest(HubTest):
             self.assertEqual(1, len({button.text_rect().left() for button in children}))
             self.assertGreater(children[0].text_rect().left(), parents[0].text_rect().left())
             self.assertEqual(1, len({button.height() for button in buttons.values()}))
-            for tid in ("python", "ai", "journey", "hub"):
+            for tid in ("python", "ai", "ros2", "journey", "hub"):
                 button = buttons[tid]
                 button.setFocus()
                 QTest.keyClick(button, Qt.Key.Key_Space)
@@ -45,6 +45,11 @@ class NavigationTest(HubTest):
                 self.assertLessEqual(metrics.height(), button.text_rect().height())
                 self.assertEqual(button.accessibleName(), button.text())
                 self.assertLessEqual(button.minimumHeight(), button.maximumHeight())
+            guikit.click(win.workspace.career_toggle)
+            for button in (*buttons.values(), win.workspace.career_toggle):
+                self.assertTrue(button.isVisible())
+                self.assertTrue(win.workspace.rail.rect().contains(button.geometry()))
+            guikit.click(win.workspace.career_toggle)
         self.assertEqual(before, win.session.prof)
         win.set_text("normal")
         win.resize(760, 480)

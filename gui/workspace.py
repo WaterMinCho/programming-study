@@ -2,7 +2,7 @@
 """과목 이동, 과목별 현황 카드와 제출 작업 영역을 공통으로 배치함."""
 from PyQt6.QtCore import QEvent, QPoint, QSignalBlocker, QSize, Qt, QTimer
 from PyQt6.QtGui import QFontMetricsF
-from PyQt6.QtWidgets import QApplication, QBoxLayout, QFrame, QGridLayout, QLayout, QScrollArea, QSizePolicy, QWidget
+from PyQt6.QtWidgets import QApplication, QBoxLayout, QFrame, QGridLayout, QLayout, QScrollArea, QSizePolicy, QSpacerItem, QWidget
 
 import study
 from gui import kit, theme
@@ -13,7 +13,8 @@ from gui.settings_menu import SettingsMenu
 
 SUBJECTS = (("hub", "학습 현황", "go_hub"), ("python", "파이썬", "go_home"),
             ("journey", "알고리즘", "go_journey"), ("web", "웹 면접", "go_web"), ("ai", "AI", "go_ai"),
-            ("career_roadmap", "개발자 로드맵", "go_career"), ("career_magazine", "매거진", "go_magazine"))
+            ("ros2", "ROS 2", "go_ros2"), ("career_roadmap", "개발자 로드맵", "go_career"),
+            ("career_magazine", "매거진", "go_magazine"))
 TILE_MIN = 116  # 과목 칸의 보통 글자 최소 높이. 큰 글자 단계에서는 text_px 의 4배만큼 늘고, 글이 길면 글 높이를 따름
 
 
@@ -268,8 +269,9 @@ class Workspace(QWidget):
         self.win, self.pages = win, pages
         self.subjects = tuple(row for row in SUBJECTS if row[0] == "hub" or row[0].startswith("career_") or row[0] in study.ENTRY_TRACKS)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.overview_pages = (win.hub, win.home, win.journey_map, win.web_home, win.ai_home, win.ai_lesson)
-        self.submission_pages = (*self.overview_pages, win.result_page)
+        study_pages = (win.hub, win.home, win.journey_map, win.web_home, win.ai_home, win.ai_lesson)
+        self.overview_pages = (*study_pages, win.ros2_page)
+        self.submission_pages = (*study_pages, win.result_page)
         self.setObjectName("page")
         outer = kit.box(self, horizontal=True)
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
@@ -277,7 +279,13 @@ class Workspace(QWidget):
         self.rail.setObjectName("navigation")
         self.rail.setProperty("ui", "2")
         self.rail.setFixedWidth(232)
-        nav = kit.box(self.rail, (16, 24, 16, 24), 8)
+        nav = kit.box(self.rail, (16, 8, 16, 8), 8)
+
+        def gap(height):
+            # 낮은 창에서는 단추 높이와 기본 간격을 지키고 묶음 사이의 여백부터 줄임.
+            nav.addSpacerItem(QSpacerItem(0, height, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred))
+
+        gap(16)
         self.brand = brand = QWidget()
         brand_row = kit.box(brand, horizontal=True)
         mark = QWidget()
@@ -288,14 +296,14 @@ class Workspace(QWidget):
         brand_row.addSpacing(12)
         brand_row.addWidget(kit.para("프로그래밍\n스터디", "label", bold=True), 1)
         nav.addWidget(brand)
-        nav.addSpacing(24)
+        gap(24)
         self.buttons = {}
         self.career_toggle = NavigationButton("career", "커리어")
         self.career_toggle.clicked.connect(self.toggle_career)
         self.career_expanded = False
         for tid, title, action in self.subjects:
             if tid == "career_roadmap":
-                nav.addSpacing(16)
+                gap(16)
                 nav.addWidget(self.career_toggle)
             button = NavigationButton(tid, title, depth=int(tid.startswith("career_")))
             if button.depth:
