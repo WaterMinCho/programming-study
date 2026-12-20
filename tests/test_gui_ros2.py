@@ -15,11 +15,14 @@ from ros2prep import EXAMS, LESSONS
 
 class Ros2Test(HubTest):
     def test_bank(self):
-        self.assertEqual([len(item.questions) for item in LESSONS], [6] * 12 + [4, 5, 7, 6])
+        self.assertEqual([len(item.questions) for item in LESSONS], [8] * 12 + [4, 5, 7, 6])
         self.assertEqual([item.title for item in LESSONS[12:]], ["기초 1주차", "기초 2주차", "입문 1주차", "입문 2주차"])
-        self.assertEqual([item.title for item in EXAMS], ["기초 모의고사", "입문 모의고사", "종합 모의고사"])
-        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24])
-        self.assertEqual(len(QUESTIONS), 142)
+        self.assertEqual([item.title for item in EXAMS], [
+            "기초 모의고사", "입문 모의고사", "종합 모의고사",
+            "기초 모의고사 2회", "입문 모의고사 2회", "종합 모의고사 2회",
+        ])
+        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24] * 2)
+        self.assertEqual(len(QUESTIONS), 214)
         self.assertEqual(len({q.key for q in QUESTIONS}), len(QUESTIONS))
         self.assertEqual(len({q.prompt for q in QUESTIONS}), len(QUESTIONS))
         for lesson in LESSONS + EXAMS:
@@ -36,7 +39,7 @@ class Ros2Test(HubTest):
     def test_exam_coverage_and_question_independence(self):
         lessons = [lesson.title for lesson in LESSONS[:12]]
         practice = {tuple(sorted(q.choices)) + (q.prompt,) for lesson in LESSONS for q in lesson.questions}
-        for exam, expected in zip(EXAMS, (lessons[:5], lessons[5:], lessons)):
+        for exam, expected in zip(EXAMS, (lessons[:5], lessons[5:], lessons) * 2):
             with self.subTest(exam=exam.title):
                 sources = Counter(q.source.split(" 교안 ")[0] for q in exam.questions)
                 self.assertEqual(sources, Counter({title: 2 for title in expected}))
@@ -60,9 +63,9 @@ class Ros2Test(HubTest):
         for key in keys:
             self.settings.setValue("ros2/%s/%s" % (USER, key), "correct")
         win = self.boot()
-        self.assertEqual(win.ros2_page.counts(), (65, 142, 0))
+        self.assertEqual(win.ros2_page.counts(), (65, len(QUESTIONS), 0))
         self.assertEqual(win.hub.ros2_row.meter.value(), 65)
-        self.assertEqual(win.hub.ros2_row.meter.maximum(), 142)
+        self.assertEqual(win.hub.ros2_row.meter.maximum(), len(QUESTIONS))
 
     def test_grade_and_review(self):
         win = self.boot()
@@ -86,9 +89,9 @@ class Ros2Test(HubTest):
                 self.assertFalse(page.choices.rows[picked].box.isEnabled())
                 self.assertEqual(page.choices.rows[page.order.index(q.answer)].tag.text(), "정답")
                 guikit.click(page.action)
-            self.assertEqual(mark.call_count, 6)
-            self.assertEqual(page.counts(), (5, len(QUESTIONS), 1))
-            self.assertEqual(page.score, 5)
+            self.assertEqual(mark.call_count, 8)
+            self.assertEqual(page.counts(), (7, len(QUESTIONS), 1))
+            self.assertEqual(page.score, 7)
             retry = next(b for b in page.content.findChildren(QPushButton) if b.text() == "틀린 1문제 다시 풀기")
             guikit.click(retry)
             self.assertEqual(page.questions, (QUESTIONS[0],))
@@ -97,12 +100,12 @@ class Ros2Test(HubTest):
             guikit.click(page.choices.rows[page.order.index(QUESTIONS[0].answer)])
             mark.side_effect = OSError()
             guikit.click(page.action)
-            self.assertEqual(page.counts(), (6, len(QUESTIONS), 0))
+            self.assertEqual(page.counts(), (8, len(QUESTIONS), 0))
             guikit.click(page.top.back)
             self.assertFalse(page.review.isEnabled())
             guikit.click(page.top.back)
             self.assertEqual(win.area, "hub")
-            self.assertEqual(win.hub.ros2_row.meter.value(), 6)
+            self.assertEqual(win.hub.ros2_row.meter.value(), 8)
 
     def test_weekly_settings_are_local_to_user(self):
         win = self.boot()
@@ -147,12 +150,12 @@ class Ros2Test(HubTest):
         page = win.ros2_page
         guikit.click(page.tabs.buttons[1])
         self.assertEqual(len(page.lessons), 7)
-        self.assertIn("입문 42문제", page.summary.text())
+        self.assertIn("입문 56문제", page.summary.text())
         guikit.click(page.lessons[0])
         q = LESSONS[5].questions[0]
         page.choices.rows[page.order.index((q.answer + 1) % 4)].box.setChecked(True)
         guikit.click(page.action)
-        self.assertIn("1 / 6", page.top.title.text())
+        self.assertIn("1 / 8", page.top.title.text())
         self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
         self.assertTrue(page.source.isVisible())
         self.assertTrue(page.action.isVisible())
@@ -211,6 +214,37 @@ class Ros2Test(HubTest):
                          [(exam.title, exam.topic) for exam in EXAMS])
         return page
 
+    def test_second_exam_preserves_old_wrong_answers_and_scores(self):
+        prefix = "ros2/%s/" % USER
+        old = {"b3-scan": "wrong", "i7-limit-edge": "wrong", "m3-async": "wrong",
+               "m1-mode": "correct", "exams/기초 모의고사": 7, "exams/입문 모의고사": 0,
+               "exams/종합 모의고사": 18}
+        for key, value in old.items():
+            self.settings.setValue(prefix + key, value)
+        self.settings.sync()
+        win = self.boot()
+        page = self.open_exams()
+        self.assertEqual([row.end.text() for row in page.lessons],
+                         ["최근 제출 7/10", "최근 제출 0/14", "최근 제출 18/24"] + ["미응시"] * 3)
+        self.assertEqual({q.key for q in page.wrong}, {"b3-scan", "i7-limit-edge", "m3-async"})
+        guikit.click(page.lessons[3])
+        new = page.questions[0]
+        with mock.patch.object(win.privacy, "activity_mark"):
+            for i, q in enumerate(page.questions):
+                answer = (q.answer + 1) % 4 if i == 0 else q.answer
+                page.choices.rows[page.order.index(answer)].box.setChecked(True)
+                page.advance()
+            guikit.click(page.top.back)
+            self.assertEqual({q.key for q in page.wrong}, {"b3-scan", "i7-limit-edge", "m3-async", new.key})
+            second_exam = next(b for b in page.lessons if b.title.text() == "기초 모의고사 2회")
+            self.assertEqual(second_exam.end.text(), "최근 제출 9/10")
+            guikit.click(page.review)
+            self.assertCountEqual([q.key for q in page.questions], ["b3-scan", "i7-limit-edge", "m3-async", new.key])
+        saved = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
+        self.assertEqual(saved.value(prefix + "exams/기초 모의고사 2회", type=int), 9)
+        for key, value in old.items():
+            self.assertEqual(saved.value(prefix + key, type=type(value)), value)
+
     def test_exam_leaving_and_returning_does_not_grade(self):
         win = self.boot()
         self.settings.setValue(win.ros2_page.score_key(EXAMS[1].title), 0)
@@ -236,7 +270,7 @@ class Ros2Test(HubTest):
             self.assertFalse(page.in_lesson)
             self.assertEqual(page.tabs.group.checkedId(), 3)
             self.assertEqual(page.lessons[1].end.text(), "최근 제출 0/14")
-            self.assertEqual(page.counts(), (0, 142, 0))
+            self.assertEqual(page.counts(), (0, len(QUESTIONS), 0))
             guikit.click(page.lessons[1])
             self.assertEqual(page.choices.picked(), [])
             self.assertEqual(page.index, 0)
@@ -275,13 +309,13 @@ class Ros2Test(HubTest):
                     self.assertEqual(page.action.text(), "다음 문제")
                     guikit.click(page.action)
             mark.assert_not_called()
-            self.assertEqual(page.counts(), (0, 142, 0))
+            self.assertEqual(page.counts(), (0, len(QUESTIONS), 0))
             self.assertFalse(any(key.startswith("ros2/") for key in self.settings.allKeys()))
             self.assertEqual(page.action.text(), "제출하고 채점")
             guikit.click(page.action)
             mark.assert_called_once_with()
             self.assertEqual(page.score, 9)
-            self.assertEqual(page.counts(), (9, 142, 1))
+            self.assertEqual(page.counts(), (9, len(QUESTIONS), 1))
             self.assertFalse(page.footer.isVisible())
             for i, q in enumerate(exam.questions, 1):
                 card = page.body.itemAt(i).widget()
@@ -303,16 +337,16 @@ class Ros2Test(HubTest):
             guikit.click(page.action)
             guikit.click(page.top.back)
             self.assertFalse(page.review.isEnabled())
-            self.assertEqual(page.counts(), (10, 142, 0))
+            self.assertEqual(page.counts(), (10, len(QUESTIONS), 0))
             self.assertEqual(mark.call_count, 2)
         copy = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
         self.assertEqual(copy.value(page.score_key(exam.title), type=int), 9)
         self.assertEqual(copy.value(page.key(second)), "correct")
-        self.assertEqual([row.end.text() for row in page.lessons], ["최근 제출 9/10", "미응시", "미응시"])
+        self.assertEqual([row.end.text() for row in page.lessons], ["최근 제출 9/10"] + ["미응시"] * 5)
         with mock.patch.object(win, "user", "second"):
             self.open_exams()
             self.assertTrue(all(row.end.text() == "미응시" for row in page.lessons))
-            self.assertEqual(page.counts(), (0, 142, 0))
+            self.assertEqual(page.counts(), (0, len(QUESTIONS), 0))
 
     def test_exam_small_window_and_failed_save_keep_results_readable(self):
         self.addCleanup(theme.set_mode, theme.state["mode"])
