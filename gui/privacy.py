@@ -129,7 +129,9 @@ class ConsentDialog(QDialog):
             elif state:
                 text = "수집에 동의하지 않았습니다. 학습과 로컬 채점은 사용할 수 있습니다."
             self.status_text.setText(text)
-            self.message.setText(self.controller.message)
+            ros = self.controller.consent.collections.get("ros2")
+            error = ros.error if active and ros is not None else ""
+            self.message.setText("\n".join(filter(None, (self.controller.message, error))))
             self.daily_area.setVisible(self.controller.daily() is not None)
             self.automatic.setVisible(active and not pending)
             scope = state.get("receipt", {}).get("automatic_submission", {})

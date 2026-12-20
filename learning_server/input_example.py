@@ -206,7 +206,7 @@ def hide_questions(rows, vocabulary, rate=HIDE_RATE, seed=0, by="question"):
 def main():
     parser = argparse.ArgumentParser(description="공통 입력의 모양과 예를 확인합니다.")
     parser.add_argument("--dataset", required=True)
-    parser.add_argument("--track", choices=("ai", "python"), required=True)
+    parser.add_argument("--track", choices=("ai", "python", "ros2"), required=True)
     parser.add_argument("--split", choices=("train", "validation", "test"), default="train")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--length", type=int, default=32)

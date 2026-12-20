@@ -100,6 +100,8 @@ class Client:
         if tracks is None:
             tracks = {}
             for name, store in self.collections.items():
+                if name == "ros2":  # ROS 2는 연구 동의 확인 경로로만 등록함.
+                    continue
                 state = store.status()
                 if state.get("participant") and not Sharing(store).settings():
                     tracks[name] = state["participant"]
@@ -288,7 +290,7 @@ class PrivateClient(Client):
                 self.sync_consent(consent, state, canceled=canceled)
                 return {"status": "paused", "message": "답안 파일 자동 제출을 사용하지 않습니다."}
             validate_receipt(receipt, automatic=True)
-            if not all(store.status()["enabled"] for store in self.collections.values()):
+            if not all(store.status()["enabled"] for name, store in self.collections.items() if name != "ros2"):
                 return {"status": "paused", "message": "수집을 중단한 과목이 있어 파일 자동 제출을 멈췄습니다."}
         if not self.pending()["pending"]:
             if automatic:
@@ -390,7 +392,7 @@ class PrivateClient(Client):
             if part is not saved and len(packed(payload).encode("utf-8")) > MAX_REQUEST_BYTES:
                 raise CollectionError("줄바꿈·기호를 포함한 전송 크기가 6MiB를 넘습니다. 풀이 파일을 줄인 뒤 다시 제출해 주세요. 로컬 풀이는 유지됩니다.", status=413)
             if automatic:
-                if not all(store.status()["enabled"] for store in self.collections.values()):
+                if not all(store.status()["enabled"] for name, store in self.collections.items() if name != "ros2"):
                     return {"status": "paused", "message": "수집을 중단해 파일 자동 제출을 멈췄습니다."}
             self.save_active(consent, choice, part, self.pending_path)
             try:

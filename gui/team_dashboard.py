@@ -721,7 +721,7 @@ class TeamCard(QWidget):
             period_text = "미확인" if raw_period is None else f"{raw_period:,}건"
             self.raw.setText(f"{result['total']:,}건")
             self.raw_period.setText(f"{PERIODS[days]} 수집 {period_text}")
-            raw_tip = "열린 문제·입력한 답·채점처럼 서버에 저장된 기록을 모두 더한 수입니다. 한 문항에서도 기록이 여러 개 생길 수 있습니다."
+            raw_tip = "파이썬과 AI에서 문제를 열고 답을 입력하고 채점한 기록 등을 더한 수입니다. 한 문항에서도 기록이 여러 개 생길 수 있습니다."
             if raw_period is None:
                 raw_tip += " 이 서버는 기간별 수집 기록 수를 아직 제공하지 않습니다."
             if result.get("undated"):
@@ -750,7 +750,7 @@ class TeamCard(QWidget):
                 return
             self.total.setText("%s건" % format(graded["total"], ","))
             self.graded_period.setText(f"{PERIODS[days]} 채점 {graded['period_total']:,}건")
-            total_tip = "답을 쓰거나 고른 뒤 채점한 문항의 누적 건수입니다. 다시 풀고 채점하면 한 건 더 셉니다."
+            total_tip = "파이썬과 AI에서 답을 쓰거나 고른 뒤 채점한 문항의 누적 건수입니다. 다시 풀고 채점하면 한 건 더 셉니다."
             if graded["undated"]:
                 total_tip += " 채점 시각을 알 수 없는 %s건은 누적에 넣고 기간별 합계에서는 뺍니다." % format(graded["undated"], ",")
             if graded["unknown"]:
@@ -764,6 +764,10 @@ class TeamCard(QWidget):
                 dates += " – %d.%d.%d" % (last.year, last.month, last.day)
             self.range.setText(dates + "  ·  한국 시간 · " + ("시간별 합계" if days == 1 else "일별 합계"))
             note = "" if result.get("activity") else "이 서버는 열어 본 문항·열린 문제·입력한 답 통계를 아직 제공하지 않습니다."
+            ros = result.get("ros2_graded")
+            if ros is not None:
+                note = (note + "  " if note else "") + (
+                    f"ROS 2 채점은 별도로 집계합니다. {PERIODS[days]} {ros['period_total']:,}건 · 누적 {ros['total']:,}건")
             self.note.setText(note)
             self.note.setVisible(bool(note))
             self.show()

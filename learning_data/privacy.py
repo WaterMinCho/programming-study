@@ -389,7 +389,8 @@ class Consent:
             try:
                 if canceled() or self.settings().get("choice") != value.get("choice"):
                     break
-                if not store.status()["enabled"]:
+                status = store.status()
+                if not status["enabled"] or (track == "ros2" and not status["events"]):
                     continue
                 share = Sharing(store)
                 share.connect_open(self.server, value["receipt"], after=value["start"].get(track, 0), research=research)

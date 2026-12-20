@@ -4,12 +4,13 @@
 
 [전체 프로젝트 구조](../docs/ARCHITECTURE.md) · [모델 개발 시작](../docs/STUDY_START.md)
 
-파이썬과 AI 개론·응용이 함께 쓰는 학습 데이터 코드를 모았습니다. 기록을 수집하고 동의 상태를 확인한 뒤 비공개 서버로 보냅니다.
+파이썬, AI 개론·응용, ROS 2가 함께 쓰는 학습 데이터 코드를 모았습니다. 기록을 수집하고 동의 상태를 확인한 뒤 비공개 서버로 보냅니다.
 
 | 고칠 기능 | 구현 파일 | 연결되는 곳 |
 |---|---|---|
 | 추가 학습 기록·문항 버전·내보내기 | [collection.py](collection.py) | 파이썬·AI 서비스 |
 | 파이썬 입력 변경·채점 기록 | [python.py](python.py) | `session.py` |
+| ROS 2 채점 | [ros2.py](ros2.py) | 과목별 연구 기록을 따로 저장합니다. 오답 노트와 점수는 기기 설정에서만 읽습니다. |
 | 수집 동의·철회 | [privacy.py](privacy.py) | `gui/privacy.py`, 서버의 동의 검증 |
 | GitHub 기기 본인 확인·팀 통계 조회 | [identity.py](identity.py) | `gui/identity.py`, `learning_server/team.py` |
 | 과목별 연구 기록 전송·인증 | [sharing.py](sharing.py) | 수집 서버 API |

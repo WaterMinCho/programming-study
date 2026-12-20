@@ -317,7 +317,7 @@ class Database:
         if data.get("participant") != participant or data.get("notice") != NOTICE or data.get("format") != FORMAT:
             raise ApiError(400, "참가자·전송 동의·파일 형식을 확인해 주세요.")
         track, events = data.get("track"), data.get("events")
-        if track not in ("ai", "python") or not isinstance(events, list) or not 1 <= len(events) <= MAX_EVENTS:
+        if track not in ("ai", "python", "ros2") or not isinstance(events, list) or not 1 <= len(events) <= MAX_EVENTS:
             raise ApiError(400, "과목과 전송 건수를 확인해 주세요.")
         cleaned = []
         previous = 0
@@ -357,6 +357,19 @@ class Database:
                     "SELECT 1 FROM open_enrollments WHERE participant=? AND purpose='research' AND receipt IS NOT NULL AND withdrawn IS NULL",
                     (participant,)).fetchone():
                 raise ApiError(403, "현재 수집 동의를 확인한 뒤 전송해 주세요.")
+            if track == "ros2":
+                from learning_data.privacy import current_policy, validate_receipt
+                saved = db.execute("SELECT receipt FROM open_enrollments WHERE participant=? "
+                                   "AND purpose='research' AND withdrawn IS NULL", (participant,)).fetchone()
+                try:
+                    consent = validate_receipt(json.loads(saved[0])) if saved and saved[0] else None
+                except (ValueError, TypeError, AttributeError):
+                    consent = None
+                if not current_policy(consent):
+                    raise ApiError(403, "ROS 2를 포함한 학습 데이터 제공 동의를 확인해 주세요.")
+                from learning_server.ros2 import validate
+                for row in events:
+                    validate(row, consent)
             fresh = []
             for values in cleaned:
                 old = db.execute("SELECT payload FROM events WHERE participant=? AND track=? AND event_id=?", values[:3]).fetchone()
@@ -471,7 +484,7 @@ def application(database, *, legacy_contract=False):
                 raise ApiError(410, "공개 풀이 제출을 종료했습니다. 프로그램을 업데이트해 비공개로 제출해 주세요.")
             if method == "GET" and path == "/health":
                 database.health()
-                result = {"status": "ok", "format": FORMAT}
+                result = {"status": "ok", "format": FORMAT, "tracks": ["python", "ai", "ros2"]}
             elif method == "GET" and path == "/v1/identity/config":
                 result = identity.public_config()
             elif method == "GET" and path == "/v1/identity/status":

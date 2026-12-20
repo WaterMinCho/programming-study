@@ -24,6 +24,114 @@ from submission_api import Client
 
 
 class PrivacyTest(unittest.TestCase):
+    def test_ros2_does_not_replay_after_consent_changes_in_an_old_client(self):
+        from learning_data.ros2 import Ros2Collection
+        from ros2prep import LESSONS
+        self.consent.choose(True)
+        ros = Ros2Collection(self.collections["python"])
+        ctx = dict(ros.begin(self.consent), elapsed_ms=1000)
+        ros.record(str(uuid.uuid4()), "lesson", [(1, LESSONS[0].questions[0], True, ctx)])
+        self.consent.choose(False)
+        self.consent.choose(True)
+        self.assertFalse(ros.status()["enabled"])
+        self.collections["ros2"] = ros
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        self.assertFalse(Path(sharing.Sharing(ros).path).exists())
+
+    def test_ros2_requires_both_choices_and_current_receipt(self):
+        from learning_data.ros2 import Ros2Collection
+        from learning_data.privacy import save, SUPPORTED_POLICIES
+        ros = Ros2Collection(self.collections["python"])
+        self.assertIsNone(ros.begin(self.consent))
+        self.consent.choose(False)
+        self.assertIsNone(ros.begin(self.consent))
+        good = self.consent.choose(True)
+        v3 = "2026-11-13-v3"
+        for changed in ({"overseas": False}, {"accepted": False}, {"policy_hash": "invalid"},
+                        {"policy": v3, "policy_hash": SUPPORTED_POLICIES[v3]}):
+            save(self.consent.path, dict(good, receipt=dict(good["receipt"], **changed)))
+            self.assertIsNone(ros.begin(self.consent))
+            self.assertFalse(Path(ros.path).exists())
+        save(self.consent.path, good)
+        self.assertTrue(ros.begin(self.consent))
+        self.collections["ros2"] = ros
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        self.assertFalse(Path(sharing.Sharing(ros).path).exists())
+        self.assertNotIn("ros2", good["start"])
+
+    def test_ros2_rejects_older_server_consent_and_extra_fields(self):
+        from learning_data.ros2 import Ros2Collection
+        from learning_data.privacy import SUPPORTED_POLICIES
+        from ros2prep import LESSONS
+        ros = self.collections["ros2"] = Ros2Collection(self.collections["python"])
+        good = self.consent.choose(True)
+        ctx = dict(ros.begin(self.consent), elapsed_ms=12)
+        ros.record(str(uuid.uuid4()), "lesson", [(1, LESSONS[0].questions[0], False, ctx)])
+        row = ros.snapshot()[-1]
+        packet = {"format": 1, "participant": row["participant"], "notice": NOTICE, "track": "ros2", "events": [row]}
+        v3 = "2026-11-13-v3"
+        old = dict(good["receipt"], policy=v3, policy_hash=SUPPORTED_POLICIES[v3])
+        reg = self.db.enroll_open({"participant": row["participant"], "notice": NOTICE,
+                                   "registration_secret": secrets.token_hex(32), "consent": old})
+        self.assertEqual(self.call("/v1/events", packet, reg["token"])[0], 403)
+        self.db.record_consent(row["participant"], {"consent": good["receipt"]})
+        for bad in (dict(row, response=1), dict(row, data=dict(row["data"], response=1)),
+                    dict(row, item=dict(row["item"], options=["a"])),
+                    dict(row, data=dict(row["data"], prediction_at="2020-05-03T00:00:00+00:00"))):
+            self.assertEqual(self.call("/v1/events", dict(packet, events=[bad]), reg["token"])[0], 400)
+        with self.db.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone()[0], 0)
+        self.assertEqual(self.call("/v1/events", packet, reg["token"])[0], 200)
+
+    def test_ros2_existing_consent_offline_retry_dataset_and_withdrawal(self):
+        from learning_data.ros2 import Ros2Collection
+        from learning_server.dataset import prepare
+        from ros2prep import LESSONS, EXAMS
+
+        self.consent.choose(True)
+        ros = Ros2Collection(self.collections["python"])
+        self.collections["ros2"] = ros
+        item = LESSONS[0].questions[0]
+        ctx = dict(ros.begin(self.consent), elapsed_ms=3500)
+        run = str(uuid.uuid4())
+        ros.record(run, "lesson", [(1, item, True, ctx)])
+        ros.record(run, "lesson", [(1, item, True, ctx)])
+        mock_run = str(uuid.uuid4())
+        ros.record(mock_run, "mock", [(i+1, q, i == 0, dict(ros.begin(self.consent), elapsed_ms=1500))
+                                      for i, q in enumerate(EXAMS[0].questions)])
+        with mock.patch.object(sharing, "request", side_effect=CollectionError("오프라인")):
+            self.assertTrue(self.consent.synchronize()["errors"])
+        self.assertEqual(ros.status()["events"], 11)
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        self.assertEqual(self.consent.synchronize()["sent"], 0)
+        with self.db.connect() as db:
+            rows = [json.loads(r[0]) for r in db.execute(
+                "SELECT payload FROM events WHERE track='ros2' ORDER BY sequence")]
+            self.assertEqual(db.execute("SELECT count(DISTINCT participant) FROM events").fetchone()[0], 3)
+        self.assertEqual(len(rows), 12)
+        self.assertNotIn("response", packed(rows))
+        self.assertNotIn(item.prompt, packed(rows))
+        self.assertEqual([r["data"]["position"] for r in rows[2:]], list(range(1, 11)))
+        # 기존 클라이언트의 두 과목 합계와 분리하고, 수집 건수가 아닌 채점한 문항 수만 셈.
+        from learning_server.team import Access
+        access = Access(self.db)
+        with mock.patch.object(access, "authenticate"):
+            total = access.summary("test", 1)
+        self.assertEqual(total["ros2_graded"], {"total": 11, "period_total": 11})
+        self.assertEqual(total["graded"]["period_total"], 0)
+        examples = prepare(rows, synthetic=False)
+        self.assertEqual([e["target"] for e in examples], [1, 1] + [0]*9)
+        self.assertTrue(all(len(e["features"]["sequence_history"]) == 1 for e in examples[1:]))
+        self.consent.withdraw()
+        self.assertFalse(Path(ros.path).exists())
+        self.assertFalse(ros.begin(self.consent))
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        with self.db.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone()[0], 0)
+        self.consent.choose(True)
+        ros.record(run, "lesson", [(1, item, True, ctx)])
+        self.assertEqual(ros.status()["events"], 0)
+
     def test_operator_name_update_keeps_existing_v3_receipt_valid(self):
         from learning_data import privacy
 

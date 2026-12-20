@@ -682,7 +682,7 @@ class Row(QFrame):
         column_box.addWidget(self.title)
         column_box.addWidget(self.second)
         row.addWidget(text, 1, Qt.AlignmentFlag.AlignVCenter)
-        self.end = label(end, "caption", "tertiary")
+        self.end = end if isinstance(end, QLabel) else label(end, "caption", "tertiary")
         row.addWidget(self.end, 0, Qt.AlignmentFlag.AlignVCenter)
         self.chevron = Chevron()
         row.addWidget(self.chevron, 0, Qt.AlignmentFlag.AlignVCenter)

@@ -13,6 +13,21 @@ from learning_server import dataset
 
 
 class DatasetTest(unittest.TestCase):
+    def test_ros2_first_day_does_not_block_existing_subjects(self):
+        events = dataset.synthetic_events()
+        first = dict(copy.deepcopy(events[0]), track="ros2")
+        review = copy.deepcopy(first)
+        review["data"].update(mode="review", again=1, first_in_set=False)
+        self.assertFalse(dataset.prepare([review], synthetic=True))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset.write_dataset(events, root / "old", synthetic=True)
+            dataset.write_dataset(events + [first], root / "new", synthetic=True)
+            for path in (root / "old").glob("*.jsonl"):
+                self.assertEqual(path.read_bytes(), (root / "new" / path.name).read_bytes())
+            summary = json.loads((root / "new" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["excluded_rows"]["ros2_pending_history"], 1)
+
     def shown_answer(self, mock=False):
         answer = copy.deepcopy(dataset.synthetic_events()[0])
         answer["sequence"] = 2
