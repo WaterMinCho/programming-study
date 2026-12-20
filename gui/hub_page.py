@@ -496,7 +496,7 @@ class HubPage(QWidget):
         web = self.show_web()
         ai = self.show_ai()
         correct, total, wrong = win.ros2_page.counts()
-        self.ros2_row.set_second("기초·입문 문제집" + (" · 오답 %d개" % wrong if wrong else " · 주차별 복습"))
+        self.ros2_row.set_second("문제집·모의고사" + (" · 오답 %d개" % wrong if wrong else " · 주차별 복습"))
         self.ros2_row.set_metric(correct, total, "맞힌 문제")
         for track, row in self.note_rows:
             detail = count_line(track.groups())

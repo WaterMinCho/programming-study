@@ -1,31 +1,68 @@
 """ROS 2 과목 이동, 선택지 순서, 채점·복습과 사용자별 기록을 확인함."""
+from collections import Counter
 from unittest import mock
 
 from tests import guikit
-from tests.test_gui_hub import HubTest
+from tests.test_gui_hub import HubTest, USER
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QLabel, QPushButton
 
 from gui import theme
 from gui.ai_learn import RichPara
 from gui.ros2_page import QUESTIONS
-from ros2prep import LESSONS
+from ros2prep import EXAMS, LESSONS
 
 
 class Ros2Test(HubTest):
     def test_bank(self):
-        self.assertEqual([len(item.questions) for item in LESSONS], [4] * 12 + [4, 7, 6])
+        self.assertEqual([len(item.questions) for item in LESSONS], [6] * 12 + [4, 5, 7, 6])
+        self.assertEqual([item.title for item in LESSONS[12:]], ["기초 1주차", "기초 2주차", "입문 1주차", "입문 2주차"])
+        self.assertEqual([item.title for item in EXAMS], ["기초 모의고사", "입문 모의고사", "종합 모의고사"])
+        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24])
+        self.assertEqual(len(QUESTIONS), 142)
         self.assertEqual(len({q.key for q in QUESTIONS}), len(QUESTIONS))
         self.assertEqual(len({q.prompt for q in QUESTIONS}), len(QUESTIONS))
-        for lesson in LESSONS:
+        for lesson in LESSONS + EXAMS:
             for q in lesson.questions:
                 with self.subTest(key=q.key):
                     self.assertEqual(len(q.choices), 4)
                     self.assertEqual(len(set(q.choices)), 4)
                     self.assertIn(q.answer, range(4))
                     self.assertTrue(q.explanation)
-                    self.assertTrue(q.source.startswith(lesson.title))
-                    self.assertRegex(q.source, r"과제 \d+번|교안 .*쪽")
+                    if lesson in LESSONS:
+                        self.assertTrue(q.source.startswith(lesson.title))
+                    self.assertRegex(q.source, r"과제 \d+번|교안 .*쪽|강의 \d+:\d+")
+
+    def test_exam_coverage_and_question_independence(self):
+        lessons = [lesson.title for lesson in LESSONS[:12]]
+        practice = {tuple(sorted(q.choices)) + (q.prompt,) for lesson in LESSONS for q in lesson.questions}
+        for exam, expected in zip(EXAMS, (lessons[:5], lessons[5:], lessons)):
+            with self.subTest(exam=exam.title):
+                sources = Counter(q.source.split(" 교안 ")[0] for q in exam.questions)
+                self.assertEqual(sources, Counter({title: 2 for title in expected}))
+                self.assertEqual({q.source.split(" 교안 ")[0] for q in exam.questions if "강의 " in q.source},
+                                 set(expected))
+                for q in exam.questions:
+                    self.assertNotIn(tuple(sorted(q.choices)) + (q.prompt,), practice)
+                    self.assertNotRegex(q.prompt, r"(?:앞|이전|직전) 문제|위 (?:코드|그림)|\d+번 문제")
+
+    def test_existing_progress_uses_the_same_keys(self):
+        keys = """
+            b1-pid b1-path b1-copy b1-install b2-top b2-permission b2-port b2-timeout
+            b3-sensor b3-axis b3-shell b3-domain b4-run b4-direction b4-type b4-pose
+            b5-namespace b5-feedback b5-inspect b5-build i1-overlay i1-module i1-entry i1-metadata
+            i2-inspect i2-service i2-register i2-kind i3-period i3-typo i3-wait i3-stop
+            i4-spin i4-delay i4-groups i4-launch i5-accept i5-cancel i5-double i5-error
+            i6-sum i6-snapshot i6-cached i6-avg i7-left i7-new i7-progress i7-limit
+            w1-thread w1-sudo w1-shortcut w1-request w2-stream w2-goal w2-lookup w2-discover
+            w2-rclpy w2-layer w2-executor w3-play w3-future w3-choose w3-parameter w3-guess w3-cancel
+        """.split()
+        for key in keys:
+            self.settings.setValue("ros2/%s/%s" % (USER, key), "correct")
+        win = self.boot()
+        self.assertEqual(win.ros2_page.counts(), (65, 142, 0))
+        self.assertEqual(win.hub.ros2_row.meter.value(), 65)
+        self.assertEqual(win.hub.ros2_row.meter.maximum(), 142)
 
     def test_grade_and_review(self):
         win = self.boot()
@@ -49,9 +86,9 @@ class Ros2Test(HubTest):
                 self.assertFalse(page.choices.rows[picked].box.isEnabled())
                 self.assertEqual(page.choices.rows[page.order.index(q.answer)].tag.text(), "정답")
                 guikit.click(page.action)
-            self.assertEqual(mark.call_count, 4)
-            self.assertEqual(page.counts(), (3, len(QUESTIONS), 1))
-            self.assertEqual(page.score, 3)
+            self.assertEqual(mark.call_count, 6)
+            self.assertEqual(page.counts(), (5, len(QUESTIONS), 1))
+            self.assertEqual(page.score, 5)
             retry = next(b for b in page.content.findChildren(QPushButton) if b.text() == "틀린 1문제 다시 풀기")
             guikit.click(retry)
             self.assertEqual(page.questions, (QUESTIONS[0],))
@@ -60,19 +97,19 @@ class Ros2Test(HubTest):
             guikit.click(page.choices.rows[page.order.index(QUESTIONS[0].answer)])
             mark.side_effect = OSError()
             guikit.click(page.action)
-            self.assertEqual(page.counts(), (4, len(QUESTIONS), 0))
+            self.assertEqual(page.counts(), (6, len(QUESTIONS), 0))
             guikit.click(page.top.back)
             self.assertFalse(page.review.isEnabled())
             guikit.click(page.top.back)
             self.assertEqual(win.area, "hub")
-            self.assertEqual(win.hub.ros2_row.meter.value(), 4)
+            self.assertEqual(win.hub.ros2_row.meter.value(), 6)
 
     def test_weekly_settings_are_local_to_user(self):
         win = self.boot()
         win.go_ros2()
         page = win.ros2_page
         guikit.click(page.tabs.buttons[2])
-        self.assertEqual(len(page.lessons), 3)
+        self.assertEqual(len(page.lessons), 4)
         guikit.click(page.lessons[-1])
         q = LESSONS[-1].questions[0]
         self.assertEqual(page.questions[0], q)
@@ -110,12 +147,12 @@ class Ros2Test(HubTest):
         page = win.ros2_page
         guikit.click(page.tabs.buttons[1])
         self.assertEqual(len(page.lessons), 7)
-        self.assertIn("입문 28문제", page.summary.text())
+        self.assertIn("입문 42문제", page.summary.text())
         guikit.click(page.lessons[0])
         q = LESSONS[5].questions[0]
         page.choices.rows[page.order.index((q.answer + 1) % 4)].box.setChecked(True)
         guikit.click(page.action)
-        self.assertIn("1 / 4", page.top.title.text())
+        self.assertIn("1 / 6", page.top.title.text())
         self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
         self.assertTrue(page.source.isVisible())
         self.assertTrue(page.action.isVisible())
@@ -125,7 +162,7 @@ class Ros2Test(HubTest):
         self.assertEqual(page.tabs.group.checkedId(), 1)
         self.assertIn("오답 1개", page.summary.text())
         guikit.click(page.tabs.buttons[2])
-        self.assertIn("주차별 복습 17문제", page.summary.text())
+        self.assertIn("주차별 복습 22문제", page.summary.text())
         self.assertIn("오답 0개", page.summary.text())
         self.assertIn("전체 오답 1개", page.review.text())
         guikit.click(page.review)
@@ -164,3 +201,160 @@ class Ros2Test(HubTest):
             page.advance()
         self.assertIn("저장하지 못했습니다", page.feedback_box.itemAt(0).widget().text())
         self.assertEqual(QUESTIONS[0].source, page.source.text())
+
+    def open_exams(self):
+        self.win.go_ros2()
+        page = self.win.ros2_page
+        self.assertEqual([b.text() for b in page.tabs.buttons], ["기초", "입문", "주차별 복습", "모의고사"])
+        guikit.click(page.tabs.buttons[3])
+        self.assertEqual([(row.title.text(), row.second.text()) for row in page.lessons],
+                         [(exam.title, exam.topic) for exam in EXAMS])
+        return page
+
+    def test_exam_leaving_and_returning_does_not_grade(self):
+        win = self.boot()
+        self.settings.setValue(win.ros2_page.score_key(EXAMS[1].title), 0)
+        page = self.open_exams()
+        with mock.patch.object(win.privacy, "activity_mark") as mark:
+            guikit.click(page.lessons[1])
+            self.assertEqual(page.questions, EXAMS[1].questions)
+            self.assertFalse(page.previous.isEnabled())
+            self.assertFalse(page.action.isEnabled())
+            guikit.click(page.choices.rows[1])
+            guikit.click(page.action)
+            guikit.click(page.choices.rows[2])
+            order = page.order[:]
+            win.go_home()
+            win.go_ros2()
+            guikit.click(page.top.back)
+            self.choose("stay")
+            self.assertEqual(page.index, 1)
+            self.assertEqual(page.order, order)
+            self.assertEqual(page.choices.picked(), [2])
+            guikit.click(page.top.back)
+            self.choose("leave")
+            self.assertFalse(page.in_lesson)
+            self.assertEqual(page.tabs.group.checkedId(), 3)
+            self.assertEqual(page.lessons[1].end.text(), "최근 제출 0/14")
+            self.assertEqual(page.counts(), (0, 142, 0))
+            guikit.click(page.lessons[1])
+            self.assertEqual(page.choices.picked(), [])
+            self.assertEqual(page.index, 0)
+            mark.assert_not_called()
+
+    def test_exam_revise_submit_review_and_read_back(self):
+        win = self.boot()
+        page = self.open_exams()
+        exam = EXAMS[0]
+        first, second = exam.questions[:2]
+        with mock.patch.object(win.privacy, "activity_mark") as mark:
+            guikit.click(page.lessons[0])
+            first_order = page.order[:]
+            old = first_order.index((first.answer + 1) % 4)
+            guikit.click(page.choices.rows[old])
+            guikit.click(page.action)
+            second_order = page.order[:]
+            wrong = second_order.index((second.answer + 1) % 4)
+            guikit.click(page.choices.rows[wrong])
+            guikit.click(page.previous)
+            self.assertEqual(page.order, first_order)
+            self.assertEqual(page.choices.picked(), [old])
+            guikit.click(page.choices.rows[page.order.index(first.answer)])
+            guikit.click(page.action)
+            self.assertEqual(page.order, second_order)
+            self.assertEqual(page.choices.picked(), [wrong])
+            for i, q in enumerate(exam.questions[1:], 1):
+                if i > 1:
+                    self.assertFalse(page.action.isEnabled())
+                    guikit.click(page.choices.rows[page.order.index(q.answer)])
+                self.assertFalse(page.feedback.isVisible())
+                self.assertFalse(page.source.text())
+                self.assertFalse(any(row.tag.text() for row in page.choices.rows))
+                self.assertNotIn(q.explanation, [label.text() for label in page.content.findChildren(QLabel)])
+                if i < len(exam.questions) - 1:
+                    self.assertEqual(page.action.text(), "다음 문제")
+                    guikit.click(page.action)
+            mark.assert_not_called()
+            self.assertEqual(page.counts(), (0, 142, 0))
+            self.assertFalse(any(key.startswith("ros2/") for key in self.settings.allKeys()))
+            self.assertEqual(page.action.text(), "제출하고 채점")
+            guikit.click(page.action)
+            mark.assert_called_once_with()
+            self.assertEqual(page.score, 9)
+            self.assertEqual(page.counts(), (9, 142, 1))
+            self.assertFalse(page.footer.isVisible())
+            for i, q in enumerate(exam.questions, 1):
+                card = page.body.itemAt(i).widget()
+                labels = [label.text() for label in card.findChildren(QLabel) if label.isVisible()]
+                answer = (q.answer + 1) % 4 if q is second else q.answer
+                for text in (q.prompt, "내 답  ·  " + q.choices[answer], "정답  ·  " + q.choices[q.answer],
+                             q.explanation, "출처  ·  " + q.source):
+                    self.assertIn(text, labels)
+            retry = next(b for b in page.content.findChildren(QPushButton) if b.text() == "틀린 1문제 다시 풀기")
+            guikit.click(retry)
+            self.assertEqual(page.questions, (second,))
+            self.assertFalse(page.previous.isVisible())
+            self.assertEqual(page.action.text(), "정답 확인")
+            guikit.click(page.top.back)
+            self.assertEqual(page.wrong, (second,))
+            guikit.click(page.review)
+            self.assertEqual(page.questions, (second,))
+            guikit.click(page.choices.rows[page.order.index(second.answer)])
+            guikit.click(page.action)
+            guikit.click(page.top.back)
+            self.assertFalse(page.review.isEnabled())
+            self.assertEqual(page.counts(), (10, 142, 0))
+            self.assertEqual(mark.call_count, 2)
+        copy = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
+        self.assertEqual(copy.value(page.score_key(exam.title), type=int), 9)
+        self.assertEqual(copy.value(page.key(second)), "correct")
+        self.assertEqual([row.end.text() for row in page.lessons], ["최근 제출 9/10", "미응시", "미응시"])
+        with mock.patch.object(win, "user", "second"):
+            self.open_exams()
+            self.assertTrue(all(row.end.text() == "미응시" for row in page.lessons))
+            self.assertEqual(page.counts(), (0, 142, 0))
+
+    def test_exam_small_window_and_failed_save_keep_results_readable(self):
+        self.addCleanup(theme.set_mode, theme.state["mode"])
+        self.addCleanup(theme.set_text, theme.state["text"])
+        win = self.boot()
+        win.resize(900, 650)
+        win.set_text("larger")
+        win.set_theme("light")
+        page = self.open_exams()
+        self.assertEqual((win.width(), win.height()), (900, 650))
+        for tab in page.tabs.buttons:
+            self.assertGreaterEqual(tab.width(), tab.sizeHint().width())
+        guikit.click(page.lessons[2])
+        previous_left = page.previous.x()
+        for i, q in enumerate(EXAMS[2].questions):
+            page.choices.rows[page.order.index((q.answer + 1) % 4)].box.setChecked(True)
+            if i < 23:
+                page.action.click()
+                guikit.pump(1)
+        for mode in ("dark", "light"):
+            win.set_theme(mode)
+            guikit.pump()
+            self.assertEqual(page.action.text(), "제출하고 채점")
+            self.assertEqual(page.previous.x(), previous_left)
+            self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
+            self.assertLess(page.scroll.geometry().bottom(), page.footer.geometry().top())
+            self.assertLess(page.footer.geometry().bottom(), page.height())
+            for button in (page.previous, page.action):
+                self.assertTrue(button.isVisible())
+                self.assertGreaterEqual(button.width(), button.sizeHint().width())
+                self.assertTrue(page.footer.rect().contains(button.geometry()))
+        with mock.patch.object(win.settings, "status", return_value=QSettings.Status.AccessError), \
+                mock.patch.object(win.privacy, "activity_mark", side_effect=OSError):
+            guikit.click(page.action)
+        self.assertEqual(page.score, 0)
+        self.assertTrue(any("저장하지 못했습니다" in label.text() for label in page.content.findChildren(QLabel)))
+        for mode in ("dark", "light"):
+            win.set_theme(mode)
+            guikit.pump()
+            self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
+            self.assertGreater(page.scroll.verticalScrollBar().maximum(), 0)
+            labels = [label for label in page.content.findChildren(QLabel) if label.isVisible()]
+            self.assertIn(EXAMS[2].questions[-1].explanation, [label.text() for label in labels])
+            for label in labels:
+                self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()), label.text())

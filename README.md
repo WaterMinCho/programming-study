@@ -16,6 +16,8 @@ Git을 준비해 프로그램을 받은 뒤 Windows에서는 `start.bat`, macOS�
 
 [**설치하고 첫 문제 풀기**](docs/LEARNER_START.md) · [이미 설치했다면 바로 실행하기](gui/README.md#프로그램-실행과-학습-이어가기)
 
+[ROS 2 문제집과 모의고사](gui/README.md#ros2-practice)에서 기초 5차시와 입문 7차시를 연습하고, 기초·입문·종합 모의고사를 풀 수 있습니다.
+
 ---
 
 <a id="스터디원이에요--모델-개발-시작"></a>
