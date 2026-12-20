@@ -5,7 +5,6 @@ from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtWidgets import QWidget
 
 from gui import kit, theme
-from gui.action_layout import ActionLayout
 from gui.ai_home import CourseTabs
 from gui.ai_learn import CARD_PAD, ChoiceList, RichPara, reading_column, reading_width, rich
 from gui.ai_mock import LessonTable
@@ -53,17 +52,26 @@ class Ros2Page(QWidget):
                                    "오늘 학습한 계정 수는 별도로 집계합니다.", "caption", "secondary"))
         self.browser.add_section("list", "문제집", "", panel, listed=False)
         self.browser.body.addStretch()
-        self.content = kit.dense(QWidget())
-        self.body = kit.box(self.content, spacing=theme.GAP["group"])
-        self.scroll, _ = reading_column(self.content)
-        root.addWidget(self.scroll, 1)
+        self.content = QWidget()
+        root.addWidget(self.content, 1)
+        column = kit.box(self.content)
+        self.reading = kit.dense(QWidget())
+        self.body = kit.box(self.reading, spacing=theme.GAP["group"])
+        self.scroll, _ = reading_column(self.reading)
+        column.addWidget(self.scroll, 1)
         self.footer = kit.BottomBar(dense=True)
         self.source = self.footer.add_tool(kit.para("", "caption", "secondary"))
         self.previous = self.footer.add_action(kit.button("이전 문제", "secondary", "m"))
         self.previous.clicked.connect(self.go_previous)
         self.action = self.footer.add_action(kit.button("정답 확인", "primary", "m"))
         self.action.clicked.connect(self.advance)
-        root.addWidget(self.footer)
+        column.addWidget(self.footer)
+        self.result_bar = kit.BottomBar(dense=True)
+        self.done = self.result_bar.add_action(kit.button("문제 목록으로"))
+        self.done.clicked.connect(self.show_lessons)
+        self.retry = self.result_bar.add_action(kit.button("", "primary"))
+        self.retry.clicked.connect(lambda: self.start("오답 복습", self.missed))
+        column.addWidget(self.result_bar)
         self.attempt = None
         self.in_lesson = False
         self.exam = False
@@ -102,7 +110,7 @@ class Ros2Page(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.content.setMaximumWidth(reading_width(self.width()) + 2 * CARD_PAD)
+        self.reading.setMaximumWidth(reading_width(self.width()) + 2 * CARD_PAD)
 
     def restyle(self):
         self.tabs.refont()
@@ -125,7 +133,9 @@ class Ros2Page(QWidget):
     def clear(self, in_lesson):
         self.in_lesson = in_lesson
         self.browser.setVisible(not in_lesson)
-        self.scroll.setVisible(in_lesson)
+        self.content.setVisible(in_lesson)
+        self.result_bar.hide()
+        self.missed = ()
         self.footer.hide()
         self.top.back.setText("← 문제 목록" if in_lesson else "← 처음 화면")
         self.top.setProperty("plain", not in_lesson)
@@ -323,20 +333,15 @@ class Ros2Page(QWidget):
         progress.setRange(0, len(self.questions))
         progress.setValue(self.score)
         box.addWidget(progress)
-        missed = tuple(q for q, answer in zip(self.questions, self.answers) if answer != q.answer)
+        self.missed = tuple(q for q, answer in zip(self.questions, self.answers) if answer != q.answer)
         if self.exam:
             self.exam = False
             self.exam_details(box)
-        buttons = QWidget()
-        actions = ActionLayout(buttons, margins=(0, 0, 0, 0), spacing=theme.GAP["detail"])
-        done = kit.button("문제 목록으로", "secondary" if missed else "primary")
-        done.clicked.connect(self.show_lessons)
-        actions.addWidget(done)
-        if missed:
-            retry = kit.button("틀린 %d문제 다시 풀기" % len(missed), "primary")
-            retry.clicked.connect(lambda: self.start("오답 복습", missed))
-            actions.addWidget(retry)
-        box.addWidget(buttons)
+        self.retry.setText("틀린 %d문제 다시 풀기" % len(self.missed))
+        self.retry.setVisible(bool(self.missed))
+        self.done.setObjectName("" if self.missed else "primary")
+        kit.repolish(self.done)
+        self.result_bar.show()
         self.body.addStretch()
 
     def exam_details(self, summary):

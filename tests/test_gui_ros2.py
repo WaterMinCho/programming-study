@@ -532,6 +532,16 @@ class Ros2Test(HubTest):
             guikit.pump()
             self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
             self.assertGreater(page.scroll.verticalScrollBar().maximum(), 0)
+            from PyQt6.QtCore import QPoint
+            retry = next(b for b in page.content.findChildren(QPushButton) if "다시 풀기" in b.text())
+            for value in (0, page.scroll.verticalScrollBar().maximum()):
+                page.scroll.verticalScrollBar().setValue(value)
+                guikit.pump()
+                top = retry.mapTo(page, QPoint()).y()
+                self.assertGreaterEqual(top, page.scroll.mapTo(page, QPoint()).y() + page.scroll.height())
+                self.assertLessEqual(top + retry.height(), page.height())
+                self.assertTrue(retry.isVisible())
+                self.assertGreaterEqual(retry.width(), retry.sizeHint().width())
             labels = [label for label in page.content.findChildren(QLabel) if label.isVisible()]
             self.assertIn(EXAMS[2].questions[-1].explanation, [label.text() for label in labels])
             for label in labels:
