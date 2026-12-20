@@ -344,9 +344,11 @@ class MainWindow(QMainWindow):
         collections = {"python": self.session.collection,
                        "ai": self.ai.collection if self.ai is not None else
                        Collection(os.path.join(ai_service.home_dir(), self.user), study.ROOT)}
+        from gui.privacy import SyncController
+        from learning_data.ros2 import Ros2Collection
+        collections["ros2"] = Ros2Collection(self.session.collection)
         if hasattr(self.gitflow, "set_collections"):
             self.gitflow.set_collections(collections)
-        from gui.privacy import SyncController
         new_privacy_path = str(collections["python"].path)
         self.privacy_controllers = getattr(self, "privacy_controllers", {})
         if new_privacy_path not in self.privacy_controllers:

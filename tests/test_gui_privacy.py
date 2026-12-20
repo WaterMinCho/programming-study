@@ -68,7 +68,10 @@ class PrivacyGuiTest(HubTest):
 
     def test_first_decline_can_close_when_consent_settings_cannot_be_saved(self):
         win, dialog = self.open_first()
-        for store in win.privacy.consent.collections.values():
+        # 옛 기기는 파이썬·AI만 설치돼 있었음. 동의 파일이 없으면 ROS 2도 새로 수집하지 않음.
+        self.assertIsNone(win.privacy.consent.collections["ros2"].begin(win.privacy.consent))
+        for track in ("python", "ai"):
+            store = win.privacy.consent.collections[track]
             with store._connect() as db:
                 db.execute("DELETE FROM meta WHERE key='privacy_state_path'")
             store.set_enabled(True)

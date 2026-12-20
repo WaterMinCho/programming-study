@@ -11,7 +11,7 @@ from learning_data.collection import packed
 from learning_server import dataset, input_example
 
 PARTS = ("train", "validation", "test")
-TRACKS = ("python", "ai")
+TRACKS = ("python", "ai", "ros2")
 
 
 def private_path(path):

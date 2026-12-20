@@ -93,7 +93,7 @@ class LearningDataDialog(QDialog):
 
         self.transfer_section = DataSection("전송 상태와 수집 항목", self)
         transfer = self.transfer_section.content
-        transfer.addWidget(kit.para("파이썬·AI에서 동의한 과목의 연구용 기록을 함께 보냅니다. 여기서는 답안 파일을 보내지 않습니다.", "body", "secondary"))
+        transfer.addWidget(kit.para("동의한 뒤 수집한 파이썬·AI·ROS 2 연구 기록을 함께 보냅니다. 여기서는 답안 파일을 보내지 않습니다.", "body", "secondary"))
         self.sync_status = kit.para()
         transfer.addWidget(self.sync_status)
         self.send_button = kit.button("모든 과목 기록 보내기")

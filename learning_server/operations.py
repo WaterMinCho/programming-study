@@ -57,7 +57,7 @@ def status(path):
             (datetime.datetime.now(datetime.timezone.utc).isoformat(),)
         ).fetchone()[0]
     return {"status": "ok", "active_accounts": active, "revoked_accounts": revoked,
-            "events": {track: tracks.get(track, 0) for track in ("ai", "python")},
+            "events": {track: tracks.get(track, 0) for track in ("ai", "python", "ros2") if track != "ros2" or track in tracks},
             "available_invites": available, "database_bytes": path.stat().st_size}
 
 

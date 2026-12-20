@@ -80,7 +80,7 @@ def question(item, **metadata):
 
 class Collection:
     def __init__(self, home, repository, track="ai", *, activity_mark=None):
-        if track not in ("ai", "python"):
+        if track not in ("ai", "python", "ros2"):
             raise ValueError("수집 과목을 확인해 주세요.")
         self.track = track
         self.path = os.path.join(home, FILENAME)
@@ -226,6 +226,10 @@ class Collection:
                 conn.execute("INSERT OR REPLACE INTO meta VALUES ('consent_policy', ?)", (POLICY_VERSION,))
                 if privacy_state is not None:
                     conn.execute("INSERT OR REPLACE INTO meta VALUES ('privacy_state_path', ?)", (str(privacy_state),))
+                    if self.track == "ros2":
+                        with open(privacy_state, encoding="utf-8") as source:
+                            since = json.load(source)["receipt"]["at"]
+                        conn.execute("INSERT OR REPLACE INTO meta VALUES ('ros2_since', ?)", (since,))
             conn.execute("INSERT INTO events(event_id, at, kind, payload) VALUES (?, ?, ?, ?)",
                          (str(uuid.uuid4()), stamp(), "consent" if enabled else "withdraw", packed({"notice": NOTICE, "goal": goal,
                           "policy": POLICY_VERSION, "policy_hash": POLICY_HASH})))

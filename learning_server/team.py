@@ -427,6 +427,13 @@ class Access:
             db.commit()
             db.execute("BEGIN")
             joined = " FROM team_events LEFT JOIN team_attempts USING (participant, track, event_id) WHERE synthetic=0"
+            # 기존 앱이 두 과목의 합계를 검산하므로 ROS 2는 별도 집계함.
+            joined += " AND track IN ('ai','python')"
+            ros2 = db.execute("""
+                SELECT count(*), count(CASE WHEN t.at>=? AND t.at<? THEN 1 END)
+                FROM team_events t JOIN team_activity a USING(participant, track, event_id)
+                WHERE t.track='ros2' AND t.synthetic=0 AND a.kind IN ('answer','mock_answer')""",
+                (begin, end)).fetchone()
             total, undated, graded, graded_undated, unknown = db.execute("""
                 SELECT count(*), count(CASE WHEN at IS NULL OR at>? THEN 1 END),
                        count(CASE WHEN confirmed=1 THEN 1 END),
@@ -449,7 +456,8 @@ class Access:
             if 0 <= slot < size and track in ("python", "ai"):
                 series[slot][track] = count
                 graded_series[slot][track] = attempts
-        return {"today": today, "activity": activity, "total": total, "period_total": sum(row["python"] + row["ai"] for row in series),
+        return {"ros2_graded": {"total": ros2[0], "period_total": ros2[1]},
+                "today": today, "activity": activity, "total": total, "period_total": sum(row["python"] + row["ai"] for row in series),
                 "graded": {"total": graded, "undated": graded_undated, "unknown": unknown, "series": graded_series,
                            "period_total": sum(row["python"] + row["ai"] for row in graded_series)},
                 "undated": undated, "days": days, "series": series, "as_of": now.isoformat(), "time_basis": "recorded_at",

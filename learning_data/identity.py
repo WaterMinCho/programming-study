@@ -202,6 +202,11 @@ class Identity:
             for key in ("installations", "period_installations", "accounts", "period_accounts"):
                 if type(result[key]) is not int or result[key] < 0:
                     raise ValueError()
+            if "ros2_graded" in result:
+                ros = result["ros2_graded"]
+                if (not isinstance(ros, dict) or type(ros["total"]) is not int
+                        or type(ros["period_total"]) is not int or not 0 <= ros["period_total"] <= ros["total"]):
+                    raise ValueError()
             summaries = [result]
             if "graded" in result:
                 graded = result["graded"]

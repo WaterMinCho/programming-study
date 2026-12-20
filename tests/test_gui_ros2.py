@@ -14,6 +14,134 @@ from ros2prep import EXAMS, LESSONS
 
 
 class Ros2Test(HubTest):
+    def test_ai_and_ros2_share_navigation_cards_and_grading_controls(self):
+        from PyQt6.QtCore import QPoint
+        from gui import kit
+        from gui.section_browser import SectionBrowser
+
+        self.addCleanup(theme.set_mode, theme.state["mode"])
+        self.addCleanup(theme.set_text, theme.state["text"])
+        win = self.boot()
+        ai, ros = win.ai_home, win.ros2_page
+
+        def bounds(widget):
+            return widget.mapTo(win, QPoint()).x(), widget.width()
+
+        for width, height, scheme, size in ((1280, 800, "light", "normal"), (900, 650, "dark", "larger")):
+            win.resize(width, height)
+            win.set_theme(scheme)
+            win.set_text(size)
+            win.go_ai()
+            ai.browser.select("books")
+            guikit.pump()
+            tabs = bounds(ai.course_tabs), ai.course_tabs.mapTo(win, QPoint()).y(), ai.course_tabs.height()
+            book = ai.books.rows[0]
+            reference = bounds(book), book.least, book.pad, book.text_box.spacing()
+            win.go_ros2()
+            guikit.pump()
+            self.assertIsInstance(ros.tabs, type(ai.course_tabs))
+            self.assertIsInstance(ros.browser, SectionBrowser)
+            self.assertEqual((bounds(ros.tabs), ros.tabs.mapTo(win, QPoint()).y(), ros.tabs.height()), tabs)
+            row = ros.lessons[0]
+            self.assertEqual((bounds(row), row.least, row.pad, row.text_box.spacing()), reference)
+            self.assertTrue(row.property("separate"))
+            self.assertIsInstance(row.mark, kit.Dot)
+            self.assertTrue(row.second.isVisible())
+            self.assertEqual(ros.browser.scroll.horizontalScrollBar().maximum(), 0)
+            guikit.click(ros.tabs.buttons[3])
+            self.assertEqual(ros.lessons[0].end.objectName(), "badge")
+            guikit.click(ros.tabs.buttons[0])
+            guikit.click(ros.lessons[0])
+            self.assertIsInstance(ros.footer, kit.BottomBar)
+            guikit.click(ros.top.back)
+
+    def test_existing_consent_only_collects_new_grades(self):
+        win = self.boot()
+        win.go_ros2()
+        page = win.ros2_page
+        old = LESSONS[0].questions[0]
+        self.settings.setValue(page.key(old), "wrong")
+        self.settings.setValue(page.score_key(EXAMS[0].title), 7)
+        store = win.privacy.consent.collections["ros2"]
+        self.assertEqual(store.status()["events"], 0)
+        guikit.click(page.lessons[1])
+        q = page.questions[0]
+        guikit.click(page.choices.rows[page.order.index(q.answer)])
+        self.assertEqual(store.status()["events"], 0)
+        guikit.click(page.action)
+        rows = [r for r in store.snapshot(include_answers=True) if r["kind"] == "answer"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["track"], "ros2")
+        data = rows[0]["data"]
+        self.assertEqual((data["card"], data["result"], data["mode"]), (q.key, "pass", "lesson"))
+        self.assertGreaterEqual(data["elapsed_ms"], 0)
+        self.assertNotIn("response", data)
+        self.assertNotIn(q.prompt, str(rows))
+        self.assertEqual(page.status(old), "wrong")
+        self.assertEqual(page.status(q), "correct")
+        self.assertEqual(self.settings.value(page.score_key(EXAMS[0].title), type=int), 7)
+
+    def test_decline_reconsent_and_withdraw_keep_local_results(self):
+        win = self.boot()
+        consent = win.privacy.consent
+        store = consent.collections["ros2"]
+        win.go_ros2()
+        page = win.ros2_page
+        exam = EXAMS[0]
+        self.settings.setValue(page.score_key(exam.title), 7)
+        consent.choose(False)
+        guikit.click(page.tabs.buttons[2])
+        guikit.click(page.lessons[0])
+        first, second, third = page.questions[:3]
+
+        def submit(q, wrong=False):
+            page.choices.rows[page.order.index((q.answer + wrong) % 4)].box.setChecked(True)
+            page.action.click()
+
+        submit(first, True)
+        self.assertEqual(page.status(first), "wrong")
+        self.assertEqual(store.status()["events"], 0)
+        page.action.click()
+        consent.choose(True)  # 이미 열었던 두 번째 문항에는 소급하지 않음.
+        submit(second)
+        self.assertEqual(store.status()["events"], 0)
+        page.action.click()
+        submit(third)
+        self.assertEqual(store.status()["events"], 1)
+        self.assertEqual(store.snapshot()[-1]["data"]["mode"], "weekly")
+        consent.withdraw()
+        self.assertEqual(store.status()["events"], 0)
+        self.assertEqual(page.status(first), "wrong")
+        self.assertEqual(page.status(second), "correct")
+        self.assertEqual(self.settings.value(page.score_key(exam.title), type=int), 7)
+
+    def test_time_away_from_the_question_is_not_counted(self):
+        from learning_data.ros2 import Attempt
+        attempt = Attempt("lesson")
+        attempt.contexts[0] = {"elapsed_ms": 0}
+        with mock.patch("learning_data.ros2.time.monotonic", side_effect=[10, 12, 220, 223]):
+            attempt.resume()
+            attempt.leave(0)
+            attempt.leave(0)
+            attempt.resume()
+            attempt.leave(0)
+        self.assertEqual(attempt.contexts[0]["elapsed_ms"], 5000)
+
+    def test_research_failure_does_not_change_exam_or_review(self):
+        win = self.boot()
+        page = self.open_exams()
+        store = win.privacy.consent.collections["ros2"]
+        guikit.click(page.lessons[0])
+        with mock.patch.object(store, "record", side_effect=OSError("쓰기 실패")):
+            for q in EXAMS[0].questions:
+                page.choices.rows[page.order.index((q.answer + 1) % 4)].box.setChecked(True)
+                page.action.click()
+        guikit.click(page.top.back)
+        self.assertEqual(page.lessons[0].end.text(), "최근 제출 0/10")
+        self.assertEqual(page.wrong, EXAMS[0].questions)
+        self.assertEqual(store.status()["events"], 0)
+        self.assertEqual(store.missed, 10)
+
     def test_bank(self):
         self.assertEqual([len(item.questions) for item in LESSONS], [8] * 12 + [4, 5, 7, 6])
         self.assertEqual([item.title for item in LESSONS[12:]], ["기초 1주차", "기초 2주차", "입문 1주차", "입문 2주차"])
@@ -275,6 +403,7 @@ class Ros2Test(HubTest):
             self.assertEqual(page.choices.picked(), [])
             self.assertEqual(page.index, 0)
             mark.assert_not_called()
+            self.assertEqual(win.privacy.consent.collections["ros2"].status()["events"], 0)
 
     def test_exam_revise_submit_review_and_read_back(self):
         win = self.boot()
@@ -317,6 +446,11 @@ class Ros2Test(HubTest):
             self.assertEqual(page.score, 9)
             self.assertEqual(page.counts(), (9, len(QUESTIONS), 1))
             self.assertFalse(page.footer.isVisible())
+            from gui.ai_mock import LessonTable
+            table = page.body.itemAt(0).widget().findChild(LessonTable)
+            self.assertTrue(table.isVisible())
+            self.assertEqual(len(table.rows), 5)
+            self.assertEqual(sum(int(row.end.text().split()[0]) for row in table.rows), page.score)
             for i, q in enumerate(exam.questions, 1):
                 card = page.body.itemAt(i).widget()
                 labels = [label.text() for label in card.findChildren(QLabel) if label.isVisible()]
@@ -342,6 +476,16 @@ class Ros2Test(HubTest):
         copy = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
         self.assertEqual(copy.value(page.score_key(exam.title), type=int), 9)
         self.assertEqual(copy.value(page.key(second)), "correct")
+        stored = win.privacy.consent.collections["ros2"].snapshot(include_answers=True)
+        recorded = [r["data"] for r in stored if r["kind"] == "mock_answer"]
+        self.assertEqual(len(recorded), 10)
+        self.assertEqual(len({r["try"] for r in recorded}), 1)
+        self.assertEqual([r["result"] for r in recorded], ["pass", "stuck"] + ["pass"]*8)
+        self.assertEqual(stored[-1]["data"]["mode"], "review")
+        self.assertFalse(stored[-1]["data"]["first_in_set"])
+        self.assertEqual(stored[-1]["data"]["again"], 1)
+        self.assertEqual(stored[-1]["data"]["card"], second.key)
+        self.assertEqual(stored[-1]["data"]["result"], "pass")
         self.assertEqual([row.end.text() for row in page.lessons], ["최근 제출 9/10"] + ["미응시"] * 5)
         with mock.patch.object(win, "user", "second"):
             self.open_exams()

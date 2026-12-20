@@ -160,12 +160,15 @@ def prepare(events, synthetic=None, exclusions=None, exclude_linked=False):
                 shown[shown_key] = row if shown_key not in shown else None
         if row["track"] == "ai" and row["kind"] == "set" and isinstance(data.get("selection"), dict):
             selections[(row["participant"], row["track"], data.get("course"), data.get("set"))] = data["selection"]
-        if row["kind"] in ("mock_start", "mock_question_returned", "batch_start"):
+        # ROS 2는 제출 전에는 기록을 만들지 않음. 첫 채점 행에서 시험 전 이력을 고정함.
+        ros2_mock = row["track"] == "ros2" and row["kind"] == "mock_answer"
+        if row["kind"] in ("mock_start", "mock_question_returned", "batch_start") or ros2_mock:
             mock_before.setdefault(mock_key(row), {tag: dict(value) for tag, value in prior.items()})
             group_sequences.setdefault(mock_key(row), list(sequence))
             group_history_lengths.setdefault(mock_key(row), len(released))
             group_corrections.setdefault(mock_key(row), dict(correction_times.get(key, {})))
-            continue
+            if not ros2_mock:
+                continue
         if row["kind"] == "override":
             previous = observed.get(answer_key(row))
             if previous is None:
@@ -270,6 +273,10 @@ def prepare(events, synthetic=None, exclusions=None, exclude_linked=False):
                     current["last_at"] = update_at
     return output
 
+class InsufficientHistory(ValueError):
+    """날짜 또는 풀이 묶음이 부족해 세 구간으로 나눌 수 없음."""
+
+
 def split(records):
     """UTC 날짜 경계 가운데 그 앞까지의 행 수가 전체의 70%, 85% 에 가장 가까운 곳에서 학습·검증·평가 구간을 나눔.
     날짜 수의 70%, 85% 로 나누면 풀이가 몰린 날이 학습 구간에 들어가 검증·평가 구간이 작아져서 행 수로 고름."""
@@ -279,7 +286,7 @@ def split(records):
     counts = Counter(day(row) for row in records)
     days = sorted(counts)
     if len(days) < 3:
-        raise ValueError("시간순 평가에는 3일 이상의 관찰 기록이 필요합니다.")
+        raise InsufficientHistory("시간순 평가에는 3일 이상의 관찰 기록이 필요합니다.")
     before = [sum(counts[earlier] for earlier in days[:end]) for end in range(len(days))]
 
     def nearest(ratio, first, last):
@@ -308,7 +315,7 @@ def split(records):
                    if row.get("prediction_at") and datetime.datetime.fromisoformat(row["prediction_at"]) < cutoff}
         parts[name] = [row for row in parts[name] if (row["participant"], row["track"], row["session"]) not in invalid]
     if not all(parts.values()):
-        raise ValueError("풀이 묶음을 나누지 않고 평가할 관찰 기록이 더 필요합니다.")
+        raise InsufficientHistory("풀이 묶음을 나누지 않고 평가할 관찰 기록이 더 필요합니다.")
     return parts
 
 
@@ -345,7 +352,17 @@ def write_dataset(events, destination, synthetic=None, source_sha256=None, exclu
     if exclude_linked:
         exclusions["linked_variant"] = 0
     records = prepare(events, synthetic=synthetic, exclusions=exclusions, exclude_linked=exclude_linked)
-    parts = {track: split([row for row in records if row["track"] == track]) for track in sorted({row["track"] for row in records})}
+    parts = {}
+    tracks = {row["track"] for row in records}
+    for track in sorted(tracks):
+        rows = [row for row in records if row["track"] == track]
+        try:
+            parts[track] = split(rows)
+        except InsufficientHistory:
+            if track != "ros2" or len(tracks) == 1:
+                raise
+            exclusions["ros2_pending_history"] = len(rows)
+            records = [row for row in records if row["track"] != track]
     if not parts:
         raise ValueError("사용할 첫 시도 답안이 없습니다.")
     os.mkdir(destination, mode=0o700)
