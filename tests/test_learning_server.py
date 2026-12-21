@@ -23,6 +23,26 @@ class ServerTest(unittest.TestCase):
         self.invite = self.db.invites()[0]
         self.token = self.db.enroll({"participant": self.participant, "invite": self.invite, "notice": collection.NOTICE})["token"]
 
+    def test_ros2_practice_lesson_range_and_response_exclusion(self):
+        from learning_server.ros2 import validate
+        row = self.row(track="ros2")
+        receipt = {"at": row["at"]}
+        row.update(item_revision="sample", data={
+            "mode": "lesson", "position": 1, "card": "p1-topic", "result": "pass",
+            "answered": True, "prediction_at": row["at"], "elapsed_ms": 10,
+            "set": str(uuid.uuid4()), "again": 0, "first_in_set": True,
+        })
+        for unit in ("실습 0차시", "실습 9차시", "실습 1주차", "실습 01차시"):
+            row["item"] = {"lesson": unit, "card": "p1-topic", "tags": [unit]}
+            with self.assertRaises(app.ApiError):
+                validate(row, receipt)
+        for number in range(1, 9):
+            unit = f"실습 {number}차시"
+            row["item"] = {"lesson": unit, "card": "p1-topic", "tags": [unit]}
+            validate(row, receipt)
+            with self.assertRaises(app.ApiError):
+                validate(dict(row, data=dict(row["data"], response="example")), receipt)
+
     def call(self, path, data=None, token=None, method="POST", raw=None):
         body = raw if raw is not None else json.dumps(data).encode("utf-8")
         environ = {"PATH_INFO": path, "REQUEST_METHOD": method, "CONTENT_LENGTH": str(len(body)),
