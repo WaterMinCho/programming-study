@@ -1747,7 +1747,13 @@ def _fix_blanks(sess, state, chosen, pools, protected):
 
 
 def _statement_revision_card(card, items):
-    """보기의 판정이 같은 문장 수정에도 기존 답과 이어 풀기를 연결함."""
+    """보기의 판정이 같은 문장 수정에도 기존 답과 이어 풀기를 연결함. 빈칸·객관식 카드는 resume_wording.json 의 items 에
+    정답·채점 조건을 유지한 지문 수정을 등록했을 때 이전 문항으로 대조함."""
+    if card["kind"] in ("blank", "choice"):
+        saved = items.get(card["lesson"], {}).get("resume_wording", {}).get("items", {}).get(card["id"], {})
+        if isinstance(saved, dict) and saved.get("current") == card["item"] and isinstance(saved.get("previous"), dict):
+            return dict(card, item=saved["previous"])
+        return card
     if card["kind"] != "stmt":
         return card
     topic = card["topic"]

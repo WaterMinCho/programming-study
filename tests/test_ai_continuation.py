@@ -211,6 +211,49 @@ class ContinuationTest(Base):
         changed.save_practice(restored)
         self.assertEqual(restored.fingerprint(), changed._local()['practice']['fingerprint'])
 
+    def wording_corrected_session(self, cid, register=True, answer=None):
+        """빈칸 카드의 지문만 고친 은행. register 면 resume_wording 의 items 에 수정 전후 문항을 등록함."""
+        changed = self.session()
+        card = changed.cards[cid]
+        previous = copy.deepcopy(card['item'])
+        card['item']['stem'] = '조건을 더 적은 지문입니다. ' + card['item']['stem']
+        current = copy.deepcopy(card['item'])
+        if answer is not None:
+            card['item']['blanks'][0]['answer'] = answer
+        if register:
+            changed.items['i90']['resume_wording'] = {'items': {cid: {'previous': previous, 'current': current}}}
+        return changed
+
+    def test_registered_wording_correction_keeps_wrong_answer_schedule_and_draft(self):
+        sess = self.session()
+        sess.mark_read('i90', '90a')
+        practice = sess.start_set('unit', lesson='i90', unit='90a', seed=4)
+        cid = practice.current()['card']
+        self.assertEqual('blank', sess.cards[cid]['kind'])
+        practice.answer(['틀린 답'], 1, True)
+        practice.draft = {'values': ['작성 중']}
+        sess.save_practice(practice)
+        before_log = copy.deepcopy(sess.record.log)
+        before_events = copy.deepcopy(sess._state().events[cid])
+
+        changed = self.wording_corrected_session(cid)
+        self.assertEqual(sess._card_versions()[cid], changed._card_versions()[cid])
+        state = changed._state()
+        self.assertEqual(before_events, state.events[cid])
+        self.assertNotIn(cid, state.revised)
+        restored = changed.resume_set()
+        self.assertIsNotNone(restored)
+        self.assertEqual(practice.draft, restored.draft)
+        self.assertEqual(before_log, changed.record.log)
+
+        unregistered = self.wording_corrected_session(cid, register=False)
+        self.assertIn(cid, unregistered._state().revised)
+        self.assertNotIn(cid, unregistered._state().events)
+        self.assertIsNone(unregistered.resume_set())
+        answer_changed = self.wording_corrected_session(cid, answer=['다른 답'])
+        self.assertIn(cid, answer_changed._state().revised)
+        self.assertIsNone(answer_changed.resume_set())
+
     def test_source_correction_does_not_accept_changed_content_or_bad_fingerprint(self):
         sess = self.session()
         sess.start_set('note', card='i90-b01', seed=2)

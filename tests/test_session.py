@@ -793,6 +793,37 @@ class SessionTest(unittest.TestCase):
             self.sess.prof["attempts"].append({"round": "r91", "item": key, "try": 1, "ok": False, "at": adaptive.now()})
         self.assertEqual([n["key"] for u in self.sess.wrong_notes() for n in u["items"]], [keep])
 
+    def test_reworded_quiz_keeps_old_options_and_explanation_with_the_saved_answer(self):
+        key, name = "s11/Q1", "s11_Q1"
+        it = self.sess.cat[key]
+        previous = it["q"]["wording_history"][0]
+        self.make_round("r91", [key])
+        self.sess.set_answer("r91", name, [1])
+        rnd, created = self.sess.ensure_round()
+        self.assertFalse(created)
+        self.assertIn(previous["body"], (Path(self.sess.folder("r91")) / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.sess.open_round("r91")["items"][0]["body_md"], previous["body"])
+        with self.assertRaises(session.SessionError):
+            self.sess.explain("r91", name)
+        with mock.patch.object(adaptive, "build_round", return_value=None):
+            self.sess.grade("r91", finalize=True)
+        saved = self.sess.wrong_item("r91", name)
+        self.assertEqual((saved["answer"], saved["choices"], saved["body_md"]), (1, 4, previous["body"]))
+        self.assertEqual(self.sess.explain("r91", name)["explain"], previous["explain"])
+        with mock.patch.object(session, "saved_user", return_value="tester"), contextlib.redirect_stdout(io.StringIO()) as output:
+            study.cmd_explain(argparse.Namespace(set=name, item=None))
+        self.assertIn(previous["explain"], output.getvalue())
+        with mock.patch.object(adaptive, "units", return_value=[it["set"]]):
+            newer = adaptive.build_diagnostic(self.sess.prof, {key: it})
+        self.sess._start(newer)
+        current = self.sess.open_round(newer["id"])["items"][0]
+        self.assertIn("ModuleNotFoundError", current["body_md"])
+        self.assertNotEqual(current["options"], saved["options"])
+        self.assertEqual(self.sess.wrong_item("r91", name)["options"], saved["options"])
+        self.assertEqual(self.sess.wrong_notes()[0]["items"][0]["round"], "r91")
+        self.assertNotEqual(self.sess.collection._question(it, rnd)["revision"],
+                            self.sess.collection._question(it, newer)["revision"])
+
     def test_wrong_item_shows_the_answer_written_in_that_round(self):
         key = next(k for k in sorted(self.sess.cat, key=study.natural_key) if self.sess.cat[k]["type"] == "short")
         name = adaptive.fname_of(key)

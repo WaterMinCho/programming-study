@@ -345,6 +345,25 @@ def weighted_choice(rng, weights):
     return key
 
 
+def quiz_edits(items, cat):
+    """표현을 고친 퀴즈만 회차를 만들 때의 버전으로 고정함."""
+    return {key: len(cat[key]["q"]["wording_history"]) for key in items
+            if cat[key].get("q", {}).get("wording_history")}
+
+
+def round_quiz(rnd, s, q):
+    """지문·보기와 해설을 같은 시점에서 읽음. 이력이 없는 기존 회차에는 최초 문구를 보여 줌."""
+    if q.get("wording_history"):
+        q = q.copy()
+        history = q.pop("wording_history")
+        index = rnd.get("quiz_edits", {}).get(s["id"] + "/" + q["id"], 0)
+        if 0 <= index < len(history):
+            previous = history[index]
+            q["explain"] = previous["explain"]
+            return previous["body"], q
+    return quiz_section(s, q["id"]), q
+
+
 def build_diagnostic(prof, cat):
     """진단 회차를 만듦. 단원마다 레벨1 퀴즈 2문항을 내고, 레벨1 이 모자라면 그 단원 퀴즈 전체에서 뽑음."""
     rng = random.Random(prof["seed"])
@@ -357,6 +376,7 @@ def build_diagnostic(prof, cat):
         items += pool[:DIAG_PER_UNIT]
     rid = "d%d" % (1 + sum(1 for r in prof["rounds"] if r["id"].startswith("d")))
     return {"id": rid, "kind": "diag", "focus": [], "items": items, "shortages": [], "created": now(), "tries": 0,
+            "quiz_edits": quiz_edits(items, cat),
             "avg_level": round(sum(cat[k]["level"] for k in items) / len(items), 2) if items else 0}
 
 
@@ -431,6 +451,7 @@ def build_round(prof, cat):
     focus.sort(key=lambda f: -f["count"])
     rid = "r%02d" % (1 + sum(1 for r in prof["rounds"] if r["id"].startswith("r")))
     return {"id": rid, "kind": "round", "size_reason": reason, "focus": focus, "items": items,
+            "quiz_edits": quiz_edits(items, cat),
             "retest": [k for k in items if k in retest], "retest_progress_fallback": relaxed,
             "shortages": [{"unit": u, "level": L, "missing": n} for (u, L), n in sorted(shortages.items())],
             "created": now(), "tries": 0,
@@ -480,7 +501,7 @@ def write_round(user, rnd, cat):
         name = fname_of(key)
         if it["kind"] == "quiz":
             readme.append("## %s (%s · %s · %d점)\n\n%s\n" % (
-                name, it["unit_title"], study.QTYPE_LABEL[it["type"]], points[key], quiz_section(it["set"], it["q"]["id"])))
+                name, it["unit_title"], study.QTYPE_LABEL[it["type"]], points[key], round_quiz(rnd, it["set"], it["q"])[0]))
             quiz_lines.append("%s = None  # %s · %s · %d점" % (name, it["unit_title"], study.QTYPE_LABEL[it["type"]], points[key]))
         else:
             spec = it["spec"]

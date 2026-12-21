@@ -59,7 +59,7 @@ class Ros2Collection(Collection):
             for position, q, correct, ctx in entries:
                 section = " ".join(q.source.split()[:2])
                 item = {"card": q.key, "lesson": section, "tags": [section]}
-                revision = digest(q)
+                revision = digest(q[:6] if q.choices else q)  # 기존 객관식 문항의 버전 값을 유지함.
                 data = {"mode": mode, "position": position, "card": q.key, "result": "pass" if correct else "stuck",
                         "answered": True, "prediction_at": ctx["observed_at"], "elapsed_ms": ctx["elapsed_ms"]}
                 if mode == "mock":
@@ -104,7 +104,7 @@ class Attempt:
     def save(self, consent, questions, answers, index):
         store = consent.collections["ros2"]
         indices = range(len(questions)) if self.mode == "mock" else (index,)
-        entries = [(i+1, questions[i], answers[i] == questions[i].answer, self.contexts.get(i)) for i in indices]
+        entries = [(i+1, questions[i], questions[i].matches(answers[i]), self.contexts.get(i)) for i in indices]
         try:
             store.record(self.run, self.mode, entries)
             if entries and all(ctx for _, _, _, ctx in entries):

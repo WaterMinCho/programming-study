@@ -831,8 +831,8 @@ def cmd_board(args):
     print(render_board())
 
 
-def in_open_round(key):
-    """풀고 있는(제출 전) 회차에 든 문항인지 봄. 화면처럼 그런 문항의 해설은 열지 않음."""
+def rounds_with_item(key):
+    """해설을 요청한 문항이 들어 있는 회차를 순서대로 불러옴."""
     import adaptive
     import session
     try:
@@ -840,12 +840,16 @@ def in_open_round(key):
     except session.SessionError as error:
         die(str(error))
     if not user:
-        return False
+        return []
     try:
         rounds = adaptive.load_profile(user)["rounds"]
     except (ValueError, KeyError, TypeError, OSError):
-        return False
-    return any(not r.get("completed_at") and key in r["items"] for r in rounds)
+        return []
+    return [r for r in rounds if key in r["items"]]
+
+
+def in_open_round(key):
+    return any(not r.get("completed_at") for r in rounds_with_item(key))
 
 
 def cmd_explain(args):
@@ -861,6 +865,11 @@ def cmd_explain(args):
             die("풀고 있는 회차의 문항입니다. 해설은 회차를 끝낸(제출한) 뒤에 볼 수 있습니다.")
     for q in s["questions"]:
         if q["id"].lower() == item.lower():
+            if in_round and q.get("wording_history"):
+                import adaptive
+                rounds = rounds_with_item(s["id"] + "/" + q["id"])
+                if rounds:
+                    _, q = adaptive.round_quiz(rounds[-1], s, q)
             if q["type"] == "choice":
                 answer = ", ".join("%d번" % n for n in q["answer"])
             elif q["type"] == "output":
