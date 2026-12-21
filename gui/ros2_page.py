@@ -11,10 +11,10 @@ from gui.ai_mock import LessonTable
 from gui.section_browser import SectionBrowser
 from learning_data.collection import CollectionError
 from learning_data.ros2 import Attempt
-from ros2prep import EXAMS, LESSONS, RETIRED
+from ros2prep import EXAMS, LESSONS, PREVIOUS_EXAMS, RETIRED
 
 QUESTIONS = tuple(q for lesson in LESSONS + EXAMS for q in lesson.questions)
-GROUPS = ("기초", "입문", "실습", "주차별 복습", "모의고사")
+GROUPS = ("기초", "입문", "주차별 복습", "모의고사")
 
 
 class Ros2Page(QWidget):
@@ -30,10 +30,6 @@ class Ros2Page(QWidget):
         header = QWidget()
         row = kit.box(header, (0, theme.GAP["detail"], 0, 0), theme.GAP["detail"])
         self.tabs = CourseTabs(GROUPS)
-        # 탭이 다섯 개라 작은 창에서 가장 긴 이름에만 폭을 조금 더 배정함.
-        tabs = self.tabs.layout().itemAt(0).layout()
-        for i, group in enumerate(GROUPS):
-            tabs.setStretch(i, 6 if group == "주차별 복습" else 5)
         self.tabs.setAccessibleName("ROS 2 학습 과정과 모의고사")
         self.tabs.picked.connect(self.switch_group)
         row.addWidget(self.tabs)
@@ -197,7 +193,15 @@ class Ros2Page(QWidget):
             for item in EXAMS:
                 score = self.win.settings.value(self.score_key(item.title))
                 line = "미응시" if score is None else "최근 제출 %s/%d" % (score, len(item.questions))
-                row = kit.Row(item.title, item.topic, end=kit.badge(line), wrap=True)
+                topic = item.topic
+                if item.title in PREVIOUS_EXAMS:
+                    previous, total_before = PREVIOUS_EXAMS[item.title]
+                    old_score = self.win.settings.value(self.score_key(previous))
+                    if old_score is not None:
+                        topic += f" · 이전 시험 {old_score}/{total_before}"
+                        if score is None:
+                            line = "새 시험 미응시"
+                row = kit.Row(item.title, topic, end=kit.badge(line), wrap=True)
                 row.clicked.connect(lambda exam=item: self.start(exam.title, exam.questions, exam=True))
                 rows.add(row)
         else:

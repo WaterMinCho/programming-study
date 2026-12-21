@@ -371,19 +371,12 @@ print("안녕하세요,", ____)
 
 <a id="ros2-preview"></a>
 
-## ROS 2 실습 예습 문제의 근거를 확인하는 방법
+## ROS 2 문제를 내기 전에 수업 진도를 확인합니다
 
-11기 커리큘럼 4쪽에서 차시별 주제를 확인했습니다. 아래 자료를 참고해 만든 예습 문제에는 차시 제목과 출처에 모두 예습이라고 표시합니다. 교안과 과제가 공개되면 같은 주제라도 수업에서 사용한 코드와 설정을 먼저 대조합니다. 강의에서 강조한 내용은 해당 구간의 발언을 확인하고 교안이나 과제와 함께 기록합니다.
+기초 1~5차시와 입문 1~8차시까지 출제합니다. 다음 차시는 실제로 수업을 마쳤는지 먼저 확인합니다. 일정표나 미리 열린 교안만 보고 문제를 추가하지 않습니다. 녹화가 아직 없고 수강 여부도 확인하지 못했다면 문제집과 모의고사 모두 다음 차시를 보류합니다.
 
-앞 차시의 사례를 가져오면 출처에 원래 차시와 영상 시각을 적습니다. 예를 들어 실습 5차시의 레이저 방향 문제는 지문에 주어진 각도로 풉니다. 해설에서 낮은 턱을 놓칠 수 있다고 설명할 때만 입문 8차시의 예를 씁니다. 수강생이 제안한 방법은 실험 결과와 구분하고, 오류 원인을 확인하지 못했다면 어떤 조건을 점검했는지 적습니다.
+교안과 과제에서 문항의 조건과 풀이를 뒷받침하는 쪽수와 번호를 확인합니다. 공식 문서는 기술 내용을 대조할 때 씁니다. 강사가 강조한 조건이나 수강생 질문을 넣을 때는 해당 수업의 영상 시각과 앞뒤 발언을 확인합니다. 다른 차시의 설명을 가져오면 원래 차시를 밝힙니다.
 
-| 실습 | 확인할 내용과 출처 |
-|---|---|
-| 3차시 | [RQt 창 번호](https://github.com/ros-visualization/qt_gui_core/blob/rolling/qt_gui/src/qt_gui/plugin_context.py), [창별 설정과 종료 처리](https://github.com/ros-visualization/qt_gui_core/blob/rolling/qt_gui/src/qt_gui/plugin.py), [노드와 토픽의 연결](https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.rst), [필드 값 그래프](https://github.com/ros-visualization/rqt_plot/blob/rolling/src/rqt_plot/plot.py) |
-| 4차시 | [URDF 관절](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/Building-a-Movable-Robot-Model-with-URDF.html), [tf2 좌표 변환](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Tf2.html) |
-| 5차시 | [레이저 각도와 측정 범위](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/LaserScan.msg), [Gazebo 브리지 방향](https://gazebosim.org/docs/harmonic/ros2_integration/), [Nav2 지도 작성](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_slam/navigation2_with_slam/), [이동 결과 확인](https://docs.nav2.org/jazzy/configuration_and_development/simple_commander_api/simple_commander_api/) |
-| 6차시 | [ROS 이미지 변환](https://github.com/ros-perception/vision_opencv/blob/rolling/cv_bridge/python/cv_bridge/core.py), [OpenCV 색상 범위](https://docs.opencv.org/4.x/df/d9d/tutorial_py_colorspaces.html), [선분 검출](https://docs.opencv.org/4.x/d9/db0/tutorial_hough_lines.html) |
-| 7차시 | [점군의 좌표계와 시각](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/PointCloud2.msg), [점군 처리](https://www.open3d.org/docs/release/tutorial/geometry/pointcloud.html), [두산로봇 가상 실행](https://github.com/DoosanRobotics/doosan-robot2) |
-| 8차시 | [통신과 QoS](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html), [토픽 확인](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html), [기록과 재생](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html) |
+수업 범위 안에서 문제를 교체할 때는 이전 문항을 `ros2prep.RETIRED`에 옮기고 새 문항에는 새 키를 씁니다. 아직 배우지 않은 문제는 오답 복습에도 나오지 않도록 문제 목록에서 빼고, 기기에 남은 정오답 기록은 지우지 않습니다. 그 키를 다른 문제에 쓰지 않습니다.
 
-문항을 교체하면 이전 문항을 `ros2prep.RETIRED`에 옮기고 새 문항에는 새 키를 씁니다. 이전 회차의 제목, 문제 수, 문항 순서와 채점 조건은 유지합니다. 기존 사용자 기록을 불러오는 검사는 임시 계정에서 실행합니다.
+만점이 달라지면 기존 시험 제목을 새 점수의 저장 키로 재사용하지 않습니다. `ros2prep.PREVIOUS_EXAMS`에 이전 제목과 당시 만점을 기록합니다. 임시 계정에서 새 시험을 제출한 뒤 이전 점수와 만점, 현재 오답과 과목별 진도를 확인합니다.

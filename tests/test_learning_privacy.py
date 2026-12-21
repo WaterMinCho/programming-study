@@ -121,6 +121,27 @@ class PrivacyTest(unittest.TestCase):
             self.assertNotIn("answer", row["data"])
             self.assertNotIn(q.prompt, packed(row))
 
+    def test_ros2_pending_submission_from_previous_scope_still_syncs(self):
+        from learning_data.ros2 import Ros2Collection
+        from ros2prep import EXAMS
+
+        self.consent.choose(True)
+        ros = self.collections["ros2"] = Ros2Collection(self.collections["python"])
+        # 예전 기기가 한꺼번에 보낸 22건에 지금은 출제하지 않는 차시도 들어 있었음.
+        questions = list(EXAMS[6].questions)
+        questions.append(questions[0]._replace(key="m7-i9", source="입문 9차시"))
+        questions.extend(questions[0]._replace(key=f"m7-p{i}", source=f"실습 {i}차시") for i in range(1, 9))
+        run = str(uuid.uuid4())
+        ros.record(run, "mock", [(i, q, True, dict(ros.begin(self.consent), elapsed_ms=300))
+                                 for i, q in enumerate(questions, 1)])
+        self.assertEqual(ros.status()["events"], 22)
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        with self.db.connect() as db:
+            rows = db.execute("SELECT payload FROM events WHERE track='ros2' ORDER BY sequence")
+            cards = [item["data"]["card"] for (payload,) in rows
+                     if (item := json.loads(payload))["kind"] == "mock_answer"]
+        self.assertEqual(cards, [q.key for q in questions])
+
     def test_ros2_existing_consent_offline_retry_dataset_and_withdrawal(self):
         from learning_data.ros2 import Ros2Collection
         from learning_server.dataset import prepare
