@@ -83,6 +83,44 @@ class PrivacyTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone()[0], 0)
         self.assertEqual(self.call("/v1/events", packet, reg["token"])[0], 200)
 
+    def test_ros2_mixed_exam_sends_only_results_and_keeps_legacy_revisions(self):
+        from learning_data.collection import digest
+        from learning_data.ros2 import Attempt, Ros2Collection
+        from ros2prep import EXAMS, LESSONS, RETIRED
+
+        self.consent.choose(True)
+        ros = Ros2Collection(self.collections["python"])
+        self.collections["ros2"] = ros
+        old = LESSONS[0].questions[0]
+        for q in [old, *RETIRED]:
+            run = Attempt("review")
+            run.show(self.consent, 0)
+            run.leave(0)
+            run.save(self.consent, [q], [q.answer], 0)
+        for exam in EXAMS[6:]:
+            run = Attempt("mock")
+            answers = []
+            for index, q in enumerate(exam.questions):
+                run.show(self.consent, index)
+                run.leave(index)
+                answers.append(q.answer if q.choices else " private_input_721 ")
+            run.save(self.consent, exam.questions, answers, index)
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        with self.db.connect() as db:
+            rows = [json.loads(r[0]) for r in db.execute(
+                "SELECT payload FROM events WHERE track='ros2' ORDER BY sequence")]
+        self.assertNotIn("private_input_721", packed(rows))
+        records = [r for r in rows if r["kind"] != "consent"]
+        self.assertEqual([r["item_revision"] for r in records[:4]],
+                         [digest(tuple(q[:6])) for q in [old, *RETIRED]])
+        questions = [q for exam in EXAMS[6:] for q in exam.questions]
+        self.assertEqual(len(records), 4 + len(questions))
+        for row, q in zip(records[4:], questions):
+            self.assertEqual(row["item"]["lesson"], " ".join(q.source.split()[:2]))
+            self.assertEqual(row["data"]["result"], "pass" if q.choices else "stuck")
+            self.assertNotIn("answer", row["data"])
+            self.assertNotIn(q.prompt, packed(row))
+
     def test_ros2_existing_consent_offline_retry_dataset_and_withdrawal(self):
         from learning_data.ros2 import Ros2Collection
         from learning_server.dataset import prepare

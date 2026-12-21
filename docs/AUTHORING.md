@@ -362,3 +362,20 @@ print("안녕하세요,", ____)
 6. 차시 세트 하나의 분량은 퀴즈 20문항 안팎(객관식 10 · 출력 예측 7 · 단답 3), 코드 12문제 안팎(빈칸 4 · 반환값 4 · 출력 4)입니다. 실습이 적은 차시는 퀴즈 비중을 늘립니다. 회차는 단원과 레벨별로 안 푼 문항을 뽑고, 문항이 부족하면 회차에 단원·레벨과 부족 수를 기록합니다. 스터디장은 이 내용을 확인해 출제 요청 이슈에 적습니다.
 7. 문제 글은 한국어 존댓말(~하세요, ~입니다)로 쓰고 변수와 함수 이름은 영어로 씁니다.
 8. 코드 문제와 출력 예측은 파이썬 표준 라이브러리만으로 실행할 수 있게 냅니다. NumPy·pandas·openpyxl처럼 외부 패키지가 있어야 실행되는 예제는 객관식이나 단답으로 냅니다. 20차시의 좌표 계산처럼 표준 문법으로 옮길 수 있는 부분은 출력 예측으로 낼 수 있습니다. 검증 도구는 객관식과 단답의 정답을 실행해 보지 않으므로, 패키지를 설치한 환경에서 보기와 정답을 직접 실행해 확인합니다. 라이브러리 버전이나 운영체제에 따라 달라지는 표기(자료형 이름, 경로 구분자, 폴더 목록의 순서)는 정답으로 삼지 않습니다.
+
+<a id="ros2-preview"></a>
+
+## ROS 2 실습 예습 문제의 근거를 확인하는 방법
+
+11기 커리큘럼 4쪽에서 차시별 주제를 확인했습니다. 아래 자료를 참고해 만든 예습 문제에는 차시 제목과 출처에 모두 예습이라고 표시합니다. 교안과 과제가 공개되면 같은 주제라도 수업에서 사용한 코드와 설정을 먼저 대조합니다. 강의에서 강조한 내용은 해당 구간의 발언을 확인하고 교안이나 과제와 함께 기록합니다.
+
+| 실습 | 확인할 내용과 출처 |
+|---|---|
+| 3차시 | [RQt 창 번호](https://github.com/ros-visualization/qt_gui_core/blob/rolling/qt_gui/src/qt_gui/plugin_context.py), [창별 설정과 종료 처리](https://github.com/ros-visualization/qt_gui_core/blob/rolling/qt_gui/src/qt_gui/plugin.py), [토픽 그래프](https://github.com/ros-visualization/rqt_plot/blob/rolling/src/rqt_plot/plot.py) |
+| 4차시 | [URDF 관절](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/Building-a-Movable-Robot-Model-with-URDF.html), [tf2 좌표 변환](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Tf2.html) |
+| 5차시 | [Gazebo 브리지 방향](https://gazebosim.org/docs/harmonic/ros2_integration/), [Nav2 지도 작성](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_slam/navigation2_with_slam/), [이동 결과 확인](https://docs.nav2.org/jazzy/configuration_and_development/simple_commander_api/simple_commander_api/) |
+| 6차시 | [ROS 이미지 변환](https://github.com/ros-perception/vision_opencv/blob/rolling/cv_bridge/python/cv_bridge/core.py), [OpenCV 색상 범위](https://docs.opencv.org/4.x/df/d9d/tutorial_py_colorspaces.html), [선분 검출](https://docs.opencv.org/4.x/d9/db0/tutorial_hough_lines.html) |
+| 7차시 | [점군 처리](https://www.open3d.org/docs/release/tutorial/geometry/pointcloud.html), [두산로봇 가상 실행](https://github.com/DoosanRobotics/doosan-robot2) |
+| 8차시 | [통신과 QoS](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html), [토픽 확인](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html), [기록과 재생](https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html) |
+
+문항을 교체하면 이전 문항을 `ros2prep.RETIRED`에 옮기고 새 문항에는 새 키를 씁니다. 이전 회차의 제목, 문제 수, 문항 순서와 채점 조건은 유지합니다. 기존 사용자 기록을 불러오는 검사는 임시 계정에서 실행합니다.

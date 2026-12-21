@@ -2,7 +2,7 @@
 import random
 
 from PyQt6.QtCore import QSettings, QTimer
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QLineEdit, QWidget
 
 from gui import kit, theme
 from gui.ai_home import CourseTabs
@@ -11,10 +11,10 @@ from gui.ai_mock import LessonTable
 from gui.section_browser import SectionBrowser
 from learning_data.collection import CollectionError
 from learning_data.ros2 import Attempt
-from ros2prep import EXAMS, LESSONS
+from ros2prep import EXAMS, LESSONS, RETIRED
 
 QUESTIONS = tuple(q for lesson in LESSONS + EXAMS for q in lesson.questions)
-GROUPS = ("기초", "입문", "주차별 복습", "모의고사")
+GROUPS = ("기초", "입문", "실습", "주차별 복습", "모의고사")
 
 
 class Ros2Page(QWidget):
@@ -30,6 +30,10 @@ class Ros2Page(QWidget):
         header = QWidget()
         row = kit.box(header, (0, theme.GAP["detail"], 0, 0), theme.GAP["detail"])
         self.tabs = CourseTabs(GROUPS)
+        # 탭이 다섯 개라 작은 창에서 가장 긴 이름에만 폭을 조금 더 배정함.
+        tabs = self.tabs.layout().itemAt(0).layout()
+        for i, group in enumerate(GROUPS):
+            tabs.setStretch(i, 6 if group == "주차별 복습" else 5)
         self.tabs.setAccessibleName("ROS 2 학습 과정과 모의고사")
         self.tabs.picked.connect(self.switch_group)
         row.addWidget(self.tabs)
@@ -48,7 +52,7 @@ class Ros2Page(QWidget):
         listing.addWidget(self.books)
         listing.addWidget(self.exams)
         listing.addWidget(kit.para("오답 노트와 점수는 이 기기에 저장합니다. 연구 참여와 서버 보관에 모두 동의하면 "
-                                   "새로 채점한 문항의 번호, 정오답, 풀이 시간을 보냅니다. 선택한 보기는 보내지 않습니다. "
+                                   "새로 채점한 문항의 번호, 정오답, 풀이 시간을 보냅니다. 고른 보기와 직접 쓴 답은 보내지 않습니다. "
                                    "오늘 학습한 계정 수는 별도로 집계합니다.", "caption", "secondary"))
         self.browser.add_section("list", "문제집", "", panel, listed=False)
         self.browser.body.addStretch()
@@ -59,6 +63,12 @@ class Ros2Page(QWidget):
         self.body = kit.box(self.reading, spacing=theme.GAP["group"])
         self.scroll, _ = reading_column(self.reading)
         column.addWidget(self.scroll, 1)
+        # 긴 코드가 위아래로 스크롤돼도 답안 입력란은 버튼 바로 위에 남겨 둠.
+        self.answer_row = QWidget()
+        self.answer_box = kit.box(self.answer_row, (kit.DENSE_MARGIN, 0, kit.DENSE_MARGIN, 0))
+        self.answer_row.hide()
+        self.entry = None
+        column.addWidget(self.answer_row)
         self.footer = kit.BottomBar(dense=True)
         self.source = self.footer.add_tool(kit.para("", "caption", "secondary"))
         self.previous = self.footer.add_action(kit.button("이전 문제", "secondary", "m"))
@@ -90,8 +100,12 @@ class Ros2Page(QWidget):
     def status(self, question):
         return self.win.settings.value(self.key(question), "", type=str)
 
+    def recorded_bank(self):
+        # 교체 전 문제는 이 사용자가 실제로 풀었던 경우에만 집계·복습에 포함함.
+        return QUESTIONS + tuple(q for q in RETIRED if self.status(q) in ("wrong", "correct"))
+
     def counts(self):
-        states = [self.status(q) for q in QUESTIONS]
+        states = [self.status(q) for q in self.recorded_bank()]
         return states.count("correct"), len(states), states.count("wrong")
 
     def set_busy(self, busy, text=""):
@@ -122,7 +136,7 @@ class Ros2Page(QWidget):
 
     def back(self):
         if self.exam:
-            self.win.ask("모의고사를 그만 풀까요?", "문제 목록으로 나가면 이번에 고른 답은 저장되지 않습니다.",
+            self.win.ask("모의고사를 그만 풀까요?", "문제 목록으로 나가면 이번 답안은 저장되지 않습니다.",
                          (("계속 풀기", "stay"), ("나가기", "leave", "danger")),
                          lambda choice: self.show_lessons() if choice == "leave" else None)
         elif self.in_lesson:
@@ -140,6 +154,12 @@ class Ros2Page(QWidget):
         self.top.back.setText("← 문제 목록" if in_lesson else "← 처음 화면")
         self.top.setProperty("plain", not in_lesson)
         kit.repolish(self.top)
+        if self.entry is not None:
+            self.answer_row.hide()
+            self.answer_box.removeWidget(self.entry)
+            self.entry.hide()
+            self.entry.deleteLater()
+            self.entry = None
         while self.body.count():
             widget = self.body.takeAt(0).widget()
             if widget is not None:
@@ -155,7 +175,7 @@ class Ros2Page(QWidget):
         self.owner = self.win.user
         self.attempt = None
         self.top.title.setText("ROS 2")
-        self.wrong = tuple(q for q in QUESTIONS if self.status(q) == "wrong")
+        self.wrong = tuple(q for q in self.recorded_bank() if self.status(q) == "wrong")
         self.review.setText("전체 오답 %d개 다시 풀기" % len(self.wrong))
         self.review.setEnabled(bool(self.wrong))
         self.switch_group(self.tabs.group.checkedId())
@@ -167,7 +187,7 @@ class Ros2Page(QWidget):
         exam = group == "모의고사"
         self.books.setVisible(not exam)
         self.exams.setVisible(exam)
-        self.section_title.setText(group if index >= 2 else "문제집")
+        self.section_title.setText(group if group in ("주차별 복습", "모의고사") else "문제집")
         rows = self.exams if exam else self.books
         rows.clear()
         if exam:
@@ -228,13 +248,22 @@ class Ros2Page(QWidget):
         self.body.addStretch()
         self.top.title.setText("%s   ·   %d / %d" % (self.title, self.index + 1, len(self.questions)))
         chips = kit.box(None, spacing=theme.GAP["detail"], horizontal=True)
-        chips.addWidget(kit.badge("객관식", "accent"))
+        chips.addWidget(kit.badge(q.kind, "accent"))
         chips.addStretch()
         box.addLayout(chips)
         box.addWidget(rich(q.prompt, bold=True))
         self.order = self.orders[self.index]
-        self.choices = ChoiceList([q.choices[i] for i in self.order])
-        box.addWidget(self.choices)
+        self.choices = None
+        if q.choices:
+            self.choices = ChoiceList([q.choices[i] for i in self.order])
+            box.addWidget(self.choices)
+        else:
+            self.entry = kit.typed(QLineEdit(), "body")
+            self.entry.setMaxLength(128)
+            self.entry.setAccessibleName(q.kind + " 답안")
+            self.entry.setPlaceholderText("대소문자를 구분해 한 줄로 입력하세요.")
+            self.answer_box.addWidget(self.entry)
+            self.answer_row.show()
         self.feedback, self.feedback_box = kit.well(spacing=8)
         box.addWidget(self.feedback)
         self.feedback.hide()
@@ -246,12 +275,22 @@ class Ros2Page(QWidget):
         else:
             self.action.setText("정답 확인")
         self.action.setEnabled(False)
-        self.choices.changed.connect(self.remember_choice)
-        answer = self.answers[self.index]
-        if answer is not None:
-            self.choices.rows[self.order.index(answer)].box.setChecked(True)
-        self.footer.show()
         self.graded = False
+        answer = self.answers[self.index]
+        if q.choices:
+            self.choices.changed.connect(self.remember_choice)
+            if answer is not None:
+                self.choices.rows[self.order.index(answer)].box.setChecked(True)
+        else:
+            self.entry.textChanged.connect(self.remember_text)
+            self.entry.setText(answer or "")
+            self.entry.setFocus()
+        self.footer.show()
+
+    def remember_text(self, text):
+        if self.sender() is self.entry and not self.graded:
+            self.answers[self.index] = text if text.strip() else None
+            self.action.setEnabled(bool(text.strip()))
 
     def remember_choice(self):
         picked = self.choices.picked()
@@ -281,10 +320,14 @@ class Ros2Page(QWidget):
         q = self.questions[self.index]
         correct = self.grade(q, answer)
         self.save_results(self.feedback_box)
-        self.choices.set_enabled(False)
-        self.choices.rows[self.order.index(q.answer)].set_tag("정답", "success")
-        if not correct:
-            self.choices.rows[self.order.index(answer)].set_tag("내 답", "danger")
+        if q.choices:
+            self.choices.set_enabled(False)
+            self.choices.rows[self.order.index(q.answer)].set_tag("정답", "success")
+            if not correct:
+                self.choices.rows[self.order.index(answer)].set_tag("내 답", "danger")
+        else:
+            self.entry.setReadOnly(True)
+            self.feedback_box.addWidget(kit.para("정답  ·  " + q.answer, "body"))
         self.feedback_box.addWidget(kit.label("맞았습니다." if correct else "틀렸습니다.", "label",
                                               "success" if correct else "danger", True))
         self.feedback_box.addWidget(rich(q.explanation))
@@ -294,7 +337,7 @@ class Ros2Page(QWidget):
         QTimer.singleShot(0, self.reveal_feedback)
 
     def grade(self, q, answer):
-        correct = answer == q.answer
+        correct = q.matches(answer)
         self.score += int(correct)
         self.win.settings.setValue(self.key(q), "correct" if correct else "wrong")
         return correct
@@ -333,7 +376,7 @@ class Ros2Page(QWidget):
         progress.setRange(0, len(self.questions))
         progress.setValue(self.score)
         box.addWidget(progress)
-        self.missed = tuple(q for q, answer in zip(self.questions, self.answers) if answer != q.answer)
+        self.missed = tuple(q for q, answer in zip(self.questions, self.answers) if not q.matches(answer))
         if self.exam:
             self.exam = False
             self.exam_details(box)
@@ -349,7 +392,7 @@ class Ros2Page(QWidget):
         for q, answer in zip(self.questions, self.answers):
             lesson = tuple(q.source.split()[:2])
             correct, count = totals.get(lesson, (0, 0))
-            totals[lesson] = (correct + int(answer == q.answer), count + 1)
+            totals[lesson] = (correct + int(q.matches(answer)), count + 1)
         summary.addWidget(kit.label("차시별 정답 수", "headline"))
         table = LessonTable()
         table.fill([(group, unit, f"{group} {unit}", f"{correct} / {count}",
@@ -359,13 +402,18 @@ class Ros2Page(QWidget):
         for number, (q, answer) in enumerate(zip(self.questions, self.answers), 1):
             card, box = kit.card(spacing=12)
             self.body.addWidget(card)
-            correct = answer == q.answer
+            correct = q.matches(answer)
             box.addWidget(kit.label("%d번  ·  %s" % (number, "정답" if correct else "오답"), "label",
                                     "success" if correct else "danger", True))
             box.addWidget(rich(q.prompt, bold=True))
             answers, lines = kit.well(spacing=8)
-            lines.addWidget(rich("내 답  ·  " + q.choices[answer]))
-            lines.addWidget(rich("정답  ·  " + q.choices[q.answer]))
+            if q.choices:
+                lines.addWidget(rich("내 답  ·  " + q.choices[answer]))
+                lines.addWidget(rich("정답  ·  " + q.choices[q.answer]))
+            else:
+                # 직접 입력한 문자열을 HTML이나 마크다운으로 해석하지 않음.
+                lines.addWidget(kit.para("내 답  ·  " + answer, "body"))
+                lines.addWidget(kit.para("정답  ·  " + q.answer, "body"))
             box.addWidget(answers)
             box.addWidget(rich(q.explanation))
             box.addWidget(kit.para("출처  ·  " + q.source, "caption", "secondary"))

@@ -5,12 +5,12 @@
 
 ## Q1 (객관식 · 2점)
 
-PyQt6 에 대한 설명으로 옳지 **않은** 것은?
+`from PyQt6.QtWidgets import QWidget` 를 실행하자 `ModuleNotFoundError: No module named 'PyQt6'` 오류가 났습니다. 코드를 실행한 환경에서 설치된 패키지 목록을 확인하려고 합니다. 어떤 명령을 써야 하나요?
 
-1. 파이썬 표준 모듈이 아니어서 `pip install PyQt6` 로 설치해야 쓸 수 있다.
-2. 설치되어 있는 패키지 목록은 `pip list` 로 확인한다.
-3. `from PyQt6.QtWidgets import QWidget` 처럼 필요한 클래스만 골라 가져올 수 있다.
-4. 파이썬에 기본으로 들어 있는 라이브러리라서 설치 없이 `import PyQt6` 만 쓰면 바로 사용할 수 있다.
+1. `pip install PyQt6`
+2. `pip uninstall PyQt6`
+3. `import PyQt6`
+4. `pip list`
 
 ## Q2 (객관식 · 2점)
 
