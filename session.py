@@ -411,7 +411,7 @@ class Session:
             "ref": (it["q"] if it["kind"] == "quiz" else it["spec"]).get("ref", []),  # 참고 자료(강의·과제 쪽수 등). 은행에 없으면 빈 목록임
         }
         if it["kind"] == "quiz":
-            body = adaptive.quiz_section(it["set"], it["q"]["id"])
+            body, _ = adaptive.round_quiz(rnd, it["set"], it["q"])
             value = quiz_answers.get(name)
             if it["type"] != "choice" and value is not None and not isinstance(value, str):
                 value = clean_text(value)  # 터미널 방식으로 따옴표 없이 적은 숫자 답(Q14 = 3)은 글자로 바꿔 보여 줌
@@ -622,7 +622,7 @@ class Session:
         if not rnd.get("completed_at"):
             raise SessionError("회차를 제출한 뒤에 해설을 볼 수 있습니다.")
         if it["kind"] == "quiz":
-            q = it["q"]
+            _, q = adaptive.round_quiz(rnd, it["set"], it["q"])
             return {"kind": "quiz", "answer": answer_text(q), "explain": q.get("explain", ""), "markdown": False, "solution": ""}
         secrets, pid = it["set"]["secrets"], it["spec"]["id"]
         return {"kind": "code", "answer": "", "explain": secrets.get(pid + "/explain.md", "").strip(), "markdown": True,

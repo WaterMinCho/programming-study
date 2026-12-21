@@ -21,10 +21,9 @@ class PythonCollection(Collection):
         self.missed += 1
         self.error = "추가 학습 데이터를 저장하지 못했습니다. 기존 풀이 기록은 유지됩니다. %s" % error
 
-    def _question(self, item):
+    def _question(self, item, rnd):
         if item["kind"] == "quiz":
-            body = adaptive.quiz_section(item["set"], item["q"]["id"])
-            grading = item["q"]
+            body, grading = adaptive.round_quiz(rnd, item["set"], item["q"])
             extra = {}
         else:
             body = adaptive.problem_body(item["spec"])
@@ -40,7 +39,7 @@ class PythonCollection(Collection):
         if not context:
             return
         try:
-            shown = self._question(item)
+            shown = self._question(item, rnd)
             prediction_at = None
             with self._connect() as conn:
                 for revision, payload in conn.execute("SELECT item_revision, payload FROM events WHERE kind='question_returned' ORDER BY seq DESC"):
@@ -63,7 +62,7 @@ class PythonCollection(Collection):
         try:
             rnd, _, item = sess._find(rid, item_id)
             self.emit("question_returned", {"set": rnd["id"], "card": item["key"], "consent_epoch": context["epoch"]},
-                      self._question(item), observation_context=context)
+                      self._question(item, rnd), observation_context=context)
         except (OSError, ValueError, KeyError, TypeError, CollectionError) as error:
             self._failure(error)
 
@@ -141,7 +140,7 @@ class PythonCollection(Collection):
                     continue
                 if row["file_stamp"] != self._file_stamp(sess, rnd, key):
                     continue
-                shown = self._question(sess.cat[key])
+                shown = self._question(sess.cat[key], rnd)
                 if shown["revision"] != row["item_revision"]:
                     continue
                 selected.append((item, row, shown))
