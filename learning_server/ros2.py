@@ -33,7 +33,7 @@ def validate(row, consent):
     card = data["card"]
     if (not isinstance(card, str) or not re.fullmatch(r"[a-z0-9-]{1,64}", card)
             or not isinstance(item, dict) or not isinstance(row["item_revision"], str)
-            or not re.fullmatch(r"(기초|입문) [1-9][0-9]?(차시|주차)", str(item.get("lesson")))
+            or not re.fullmatch(r"(?:(?:기초|입문) [1-9][0-9]?(?:차시|주차)|실습 [1-8]차시)", str(item.get("lesson")))
             or item != {"card": card, "lesson": item["lesson"], "tags": [item["lesson"]]}):
         raise invalid
     if mock:
