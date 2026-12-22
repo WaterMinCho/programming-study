@@ -186,6 +186,16 @@ class Ros2Test(HubTest):
                     self.assertNotIn("예습", q.source)
                     self.assertRegex(q.source, r"과제 \d+번|교안 (?:.*쪽|\d+\.\d+)|강의 \d+:\d+")
 
+    def test_difficulty_mix_in_each_lesson_and_exam(self):
+        for group, levels in ((LESSONS, {3, 4}), (EXAMS, {4, 5, 6})):
+            totals = Counter(q.difficulty for lesson in group for q in lesson.questions)
+            self.assertLessEqual(max(totals.values()) - min(totals.values()), 1)
+            for lesson in group:
+                with self.subTest(title=lesson.title):
+                    counts = Counter(q.difficulty for q in lesson.questions)
+                    self.assertEqual(set(counts), levels)
+                    self.assertLessEqual(max(counts.values()) - min(counts.values()), 1)
+
     def test_exam_coverage_and_question_independence(self):
         practice = {tuple(sorted(q.choices)) + (q.prompt,) for lesson in LESSONS for q in lesson.questions}
         old_units = (UNITS[:5], UNITS[5:12], UNITS[:12]) * 2
@@ -202,6 +212,70 @@ class Ros2Test(HubTest):
                 for q in exam.questions:
                     self.assertNotIn(tuple(sorted(q.choices)) + (q.prompt,), practice)
                     self.assertNotRegex(q.prompt, r"(?:앞|이전|직전) 문제|위 (?:코드|그림)|\d+번 문제")
+
+    def test_rewritten_questions_keep_original_review_and_scores(self):
+        from ros2prep import PREVIOUS_QUESTIONS
+
+        win = self.boot()
+        page = win.ros2_page
+        originals = tuple(PREVIOUS_QUESTIONS.values())
+        current = {q.key: q for q in QUESTIONS}
+        self.assertTrue(originals)
+        self.assertTrue(PREVIOUS_QUESTIONS.keys() <= current.keys())
+        self.assertEqual(len({q.key for q in originals}), len(originals))
+        self.assertTrue({q.key for q in originals}.isdisjoint(q.key for q in QUESTIONS + RETIRED))
+        for old in originals:
+            self.assertNotRegex(old.source, r"입문 9차시|실습 [0-9]+차시|예습")
+            self.settings.setValue(page.key(old), "wrong")
+        for exam in EXAMS:
+            self.settings.setValue(page.score_key(exam.title), len(exam.questions) - 1)
+        self.settings.sync()
+        win.go_ros2()
+        self.assertCountEqual(page.wrong, originals)
+        self.assertEqual(page.counts(), (0, 248, len(originals)))
+        first = next(q for q in QUESTIONS if q.key in PREVIOUS_QUESTIONS)
+        saved = PREVIOUS_QUESTIONS[first.key]
+        self.assertNotEqual(first.prompt, saved.prompt)
+        self.assertEqual(page.status(first), "")
+        with mock.patch.object(win, "user", "second"):
+            win.go_ros2()
+            self.assertEqual(page.counts(), (0, 248, 0))
+            self.assertFalse(page.review.isEnabled())
+        win.go_ros2()
+        guikit.click(page.review)
+        self.assertCountEqual(page.questions, originals)
+        self.assertEqual(page.questions[0], saved)
+        self.assertIn("이전 문제", " ".join(w.text() for w in page.reading.findChildren(QLabel)))
+        guikit.click(page.choices.rows[page.order.index(saved.answer)])
+        guikit.click(page.action)
+        guikit.click(page.top.back)
+        self.assertEqual(page.status(saved), "correct")
+        self.assertEqual(page.status(first), "")
+        self.assertEqual(page.counts(), (1, 248, len(originals) - 1))
+        page.start("연습", (first,))
+        guikit.click(page.choices.rows[page.order.index((first.answer + 1) % 4)])
+        guikit.click(page.action)
+        guikit.click(page.top.back)
+        self.assertIn(first, page.wrong)
+        self.assertNotIn(saved, page.wrong)
+        self.assertEqual(page.counts(), (0, len(QUESTIONS), len(originals)))
+        second = next(q for q in QUESTIONS if q.key in PREVIOUS_QUESTIONS and q != first)
+        earlier = PREVIOUS_QUESTIONS[second.key]
+        self.settings.setValue(page.key(second), "wrong")
+        win.go_ros2()
+        self.assertIn(second, page.wrong)
+        self.assertIn(earlier, page.wrong)
+        self.assertEqual(page.counts(), (0, len(QUESTIONS), len(originals) + 1))
+        self.settings.setValue(page.key(second), "correct")
+        win.go_ros2()
+        self.assertNotIn(second, page.wrong)
+        self.assertIn(earlier, page.wrong)
+        self.assertEqual(page.counts(), (1, len(QUESTIONS), len(originals)))
+        copy = QSettings(self.settings.fileName(), QSettings.Format.IniFormat)
+        self.assertEqual(copy.value(page.key(saved)), "correct")
+        self.assertEqual(copy.value(page.key(first)), "wrong")
+        for exam in EXAMS:
+            self.assertEqual(copy.value(page.score_key(exam.title), type=int), len(exam.questions) - 1)
 
     def test_existing_progress_uses_the_same_keys(self):
         keys = """
@@ -645,7 +719,7 @@ class Ros2Test(HubTest):
         win.set_text("larger")
         win.go_ros2()
         page = win.ros2_page
-        question = next(q for q in QUESTIONS if q.key == "m8-i7")
+        question = EXAMS[7].questions[11]
         page.start("코드 읽기", (question,), exam=True)
         guikit.pump()
         self.assertTrue(page.entry.isVisible())

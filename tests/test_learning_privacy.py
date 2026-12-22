@@ -116,6 +116,7 @@ class PrivacyTest(unittest.TestCase):
         questions = [q for exam in EXAMS[6:] for q in exam.questions]
         self.assertEqual(len(records), 4 + len(questions))
         for row, q in zip(records[4:], questions):
+            self.assertEqual(row["item_revision"], digest(q[:6] if q.choices else q[:7]))
             self.assertEqual(row["item"]["lesson"], " ".join(q.source.split()[:2]))
             self.assertEqual(row["data"]["result"], "pass" if q.choices else "stuck")
             self.assertNotIn("answer", row["data"])
