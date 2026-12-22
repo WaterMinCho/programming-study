@@ -59,7 +59,8 @@ class Ros2Collection(Collection):
             for position, q, correct, ctx in entries:
                 section = " ".join(q.source.split()[:2])
                 item = {"card": q.key, "lesson": section, "tags": [section]}
-                revision = digest(q[:6] if q.choices else q)  # 기존 객관식 문항의 버전 값을 유지함.
+                # 출제 난이도는 기존 문항 버전 계산에 넣지 않음. 직접 입력 문항은 유형까지 포함함.
+                revision = digest(q[:6] if q.choices else q[:7])
                 data = {"mode": mode, "position": position, "card": q.key, "result": "pass" if correct else "stuck",
                         "answered": True, "prediction_at": ctx["observed_at"], "elapsed_ms": ctx["elapsed_ms"]}
                 if mode == "mock":

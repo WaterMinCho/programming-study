@@ -11,7 +11,7 @@ from gui.ai_mock import LessonTable
 from gui.section_browser import SectionBrowser
 from learning_data.collection import CollectionError
 from learning_data.ros2 import Attempt
-from ros2prep import EXAMS, LESSONS, PREVIOUS_EXAMS, RETIRED
+from ros2prep import EXAMS, LESSONS, PREVIOUS_EXAMS, PREVIOUS_QUESTIONS, RETIRED
 
 QUESTIONS = tuple(q for lesson in LESSONS + EXAMS for q in lesson.questions)
 GROUPS = ("기초", "입문", "주차별 복습", "모의고사")
@@ -96,13 +96,23 @@ class Ros2Page(QWidget):
     def status(self, question):
         return self.win.settings.value(self.key(question), "", type=str)
 
-    def recorded_bank(self):
-        # 교체 전 문제는 이 사용자가 실제로 풀었던 경우에만 집계·복습에 포함함.
+    def progress_bank(self):
+        # 기존에 별도로 집계하던 세 문제는 이미 푼 계정에만 유지함.
         return QUESTIONS + tuple(q for q in RETIRED if self.status(q) in ("wrong", "correct"))
 
+    def wrong_questions(self):
+        # 교체 전후로 모두 틀렸다면 당시 지문과 보기를 각각 다시 풀 수 있게 함.
+        bank = QUESTIONS + RETIRED + tuple(PREVIOUS_QUESTIONS.values())
+        return tuple(q for q in bank if self.status(q) == "wrong")
+
+    def practice_status(self, question):
+        status = self.status(question)
+        previous = PREVIOUS_QUESTIONS.get(question.key)
+        return self.status(previous) if previous and not status else status
+
     def counts(self):
-        states = [self.status(q) for q in self.recorded_bank()]
-        return states.count("correct"), len(states), states.count("wrong")
+        states = [self.practice_status(q) for q in self.progress_bank()]
+        return states.count("correct"), len(states), len(self.wrong_questions())
 
     def set_busy(self, busy, text=""):
         self.setEnabled(not busy)
@@ -171,7 +181,7 @@ class Ros2Page(QWidget):
         self.owner = self.win.user
         self.attempt = None
         self.top.title.setText("ROS 2")
-        self.wrong = tuple(q for q in self.recorded_bank() if self.status(q) == "wrong")
+        self.wrong = self.wrong_questions()
         self.review.setText("전체 오답 %d개 다시 풀기" % len(self.wrong))
         self.review.setEnabled(bool(self.wrong))
         self.switch_group(self.tabs.group.checkedId())
@@ -215,7 +225,7 @@ class Ros2Page(QWidget):
             section = "주차별 복습" if lesson.title.endswith("주차") else lesson.title.split()[0]
             if section != group:
                 continue
-            states = [self.status(q) for q in lesson.questions]
+            states = [self.practice_status(q) for q in lesson.questions]
             results.extend(states)
             line = "맞힌 문제 %d/%d" % (states.count("correct"), len(states))
             if "wrong" in states:
@@ -252,7 +262,8 @@ class Ros2Page(QWidget):
         self.body.addStretch()
         self.top.title.setText("%s   ·   %d / %d" % (self.title, self.index + 1, len(self.questions)))
         chips = kit.box(None, spacing=theme.GAP["detail"], horizontal=True)
-        chips.addWidget(kit.badge(q.kind, "accent"))
+        kind = "이전 문제 · " + q.kind if q in PREVIOUS_QUESTIONS.values() or q in RETIRED else q.kind
+        chips.addWidget(kit.badge(kind, "accent"))
         chips.addStretch()
         box.addLayout(chips)
         box.addWidget(rich(q.prompt, bold=True))
