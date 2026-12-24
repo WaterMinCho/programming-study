@@ -918,16 +918,18 @@ class Ros2Test(HubTest):
         bank = [q for lesson in LESSONS + EXAMS for q in lesson.questions if q.choices]
         longest = max(bank, key=lambda q: len(q.source))
         usual = sorted(bank, key=lambda q: len(q.source))[len(bank) * 3 // 4]
+        # 큰 글자로 넓은 창에서 채점한 뒤 창을 줄이는 순서도 봄. 넓을 때의 폭이 남으면 막대가 두 줄 배치로 바뀜.
         for q, sizes in ((usual, ((1280, 800, "normal"), (900, 650, "larger"), (760, 480, "larger"))),
-                         (longest, ((1280, 800, "normal"), (760, 480, "larger"), (1280, 800, "larger")))):
+                         (longest, ((1280, 800, "normal"), (1280, 800, "larger"), (760, 480, "larger"), (1280, 800, "larger")))):
             win.resize(1280, 800)
             page.start("확인", (q,))
             page.choices.rows[0].box.setChecked(True)
             guikit.click(page.action)
             for width, height, size in sizes:
                 with self.subTest(source=q.source, width=width, size=size):
-                    win.resize(width, height)
                     win.set_text(size)
+                    guikit.pump()
+                    win.resize(width, height)
                     guikit.pump()
                     self.assertEqual((win.width(), page.source.text()), (width, q.source))
                     line = page.source.fontMetrics().lineSpacing()

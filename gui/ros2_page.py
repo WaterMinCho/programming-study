@@ -1,7 +1,7 @@
 """ROS 2 연습과 모의고사. 오답·점수는 이 기기에 두고 연구 기록은 동의한 경우에만 별도로 저장함."""
 import random
 
-from PyQt6.QtCore import QPoint, QSettings, Qt, QTimer
+from PyQt6.QtCore import QPoint, QSettings, QSize, Qt, QTimer
 from PyQt6.QtWidgets import QLineEdit, QWidget
 
 from gui import kit, theme
@@ -31,6 +31,17 @@ class PlainPara(RichPara):
     """직접 쓴 답. 줄 높이는 RichPara 와 같고 글은 HTML 이나 마크다운으로 읽지 않음."""
     def markup(self, text):
         return Para.markup(self, text)
+
+
+class SourceNote(Para):
+    """단추 옆 출처. 줄바꿈하는 글은 자리가 남아도 좁은 폭을 권해 두 줄로 나뉘므로 room 까지는 한 줄 폭을 권함.
+    최소 폭으로 넓히면 QLabel 이 그 폭을 기억해, 창을 줄인 뒤에도 막대가 두 줄 배치로 남음."""
+    room = 0
+
+    def sizeHint(self):
+        size = super().sizeHint()
+        width = min(self.room, self.fontMetrics().horizontalAdvance(self.plain) + 2)
+        return QSize(width, self.heightForWidth(width)) if self.plain and width > size.width() else size
 
 
 class Ros2Page(QWidget):
@@ -84,7 +95,9 @@ class Ros2Page(QWidget):
         self.footer = kit.BottomBar(dense=True)
         _, top, right, bottom = self.footer.row.getContentsMargins()
         self.footer.row.setContentsMargins(kit.DENSE_MARGIN, top, right, bottom)  # 왼쪽이 글자 단추가 아닌 출처라 위 카드와 같은 선에 둠
-        self.source = self.footer.add_tool(kit.para("", "caption", "secondary"))
+        self.source = kit.typed(SourceNote(line=theme.TYPE["caption"][1], font=theme.font("caption")), "caption")
+        self.source.setProperty("tone", "secondary")
+        self.footer.add_tool(self.source)
         self.previous = self.footer.add_action(kit.button("이전 문제", "secondary", "m"))
         self.previous.clicked.connect(self.go_previous)
         self.action = self.footer.add_action(kit.button("정답 확인", "primary", "m"))
@@ -153,11 +166,10 @@ class Ros2Page(QWidget):
         self.fit_source()
 
     def fit_source(self):
-        """출처를 단추 옆에 남는 폭까지 씀. 줄바꿈하는 글은 자리가 남아도 좁은 폭을 권해 두 줄로 나뉨."""
+        """단추 옆에 남는 폭을 출처에 알려 줌. 막대의 폭은 창을 줄이기 전 값일 수 있어 폭이 같은 이 화면으로 셈함."""
         left, _, right, _ = self.footer.row.getContentsMargins()
-        room = self.footer.width() - left - right - theme.GAP["group"] - self.footer.action_row.natural_width()
-        need = self.source.fontMetrics().horizontalAdvance(self.source.text())
-        self.source.setMinimumWidth(max(0, min(need + 2, room)) if need else 0)
+        self.source.room = self.width() - left - right - theme.GAP["group"] - self.footer.action_row.natural_width()
+        self.source.updateGeometry()
 
     def restyle(self):
         self.tabs.refont()
