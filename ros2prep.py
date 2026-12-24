@@ -423,7 +423,7 @@ LESSONS = (
         Question(
             "i3-two-v2", "정지 위치를 지나서도 거북이가 계속 움직입니다. mover와 stop_at이 모두 /turtle1/cmd_vel에 명령을 보내고, 거북이만 이 토픽을 구독합니다. mover만 종료하면 발행자와 구독자 수는 어떻게 바뀌나요?",
             ("발행 2, 구독 0", "발행 1, 구독 1", "발행 1, 구독 2", "발행 0, 구독 1"), 1,
-            "mover를 종료하면 mover의 퍼블리셔만 사라집니다. stop_at의 퍼블리셔와 거북이의 구독은 남으므로 발행자와 구독자가 하나씩입니다. stop_at이 지금 명령을 보내지 않고 있어도, 퍼블리셔를 만들어 둔 채 켜져 있으면 발행자로 셉니다.",
+            "mover를 종료하면 mover의 발행자만 사라집니다. stop_at의 발행자와 거북이의 구독자는 남으므로 발행자와 구독자가 하나씩입니다. stop_at이 지금 명령을 보내지 않고 있어도, 발행자를 만들어 둔 채 켜져 있으면 발행자 수에 들어갑니다.",
             "입문 3차시 교안 105~106쪽 · 과제 8번 · 강의 6:39:44", difficulty=4,
         ),
     )),
@@ -481,7 +481,7 @@ LESSONS = (
         Question(
             "i5-accept", "액션 클라이언트에서 `send_goal_async(goal)`이 돌려준 Future가 완료됐습니다. 이때 받은 목표 핸들의 accepted 값으로 무엇을 판단할 수 있나요?",
             ("로봇이 목적지에 도착했는지", "서버가 목표를 접수했는지", "이동을 몇 초 만에 끝냈는지", "남은 거리가 몇 m인지"), 1,
-            "accepted가 True이면 서버가 목표를 접수해 맡은 것(수락)이고, False이면 돌려보낸 것(거절)입니다. 수락한 뒤에 이동을 시작하므로 실제로 도착했는지는 마지막 결과를 받아 확인합니다.",
+            "accepted가 True이면 서버가 목표를 접수해 맡은 것입니다. 이를 수락이라고 합니다. False이면 서버가 목표를 거절한 것입니다. 로봇은 서버가 수락한 뒤에 움직이기 시작하므로, 실제로 도착했는지는 마지막 결과를 받아 확인합니다.",
             "입문 5차시 교안 10, 79~85쪽 · 강의 7:09:55", difficulty=3,
         ),
         Question(
@@ -547,9 +547,9 @@ LESSONS = (
             "입문 6차시 교안 119~124쪽 · 강의 4:41:53", difficulty=4,
         ),
         Question(
-            "i6-avg-v2", "reporter.py는 운반량을 보고하고, tally.py는 요청받은 방식으로 계산해 답합니다. manager.py는 방식을 골라 요청하고, 방식의 번호는 TallyMode.srv에 있습니다. 새 방식 AVG를 더할 때 고칠 필요가 없는 파일은 무엇인가요?",
+            "i6-avg-v2", "reporter.py는 운반량을 보고하고, tally.py는 요청받은 방식으로 계산해 답합니다. manager.py는 방식 이름을 번호로 바꿔 요청하고, 그 번호는 TallyMode.srv에 적혀 있습니다. 새 방식 AVG를 추가할 때 고칠 필요가 없는 파일은 무엇인가요?",
             ("manager.py", "tally.py", "reporter.py", "TallyMode.srv"), 2,
-            "방식이 늘어도 reporter.py는 전과 같은 운반량을 보냅니다. AVG의 번호는 TallyMode.srv에, 평균 계산은 tally.py에, avg라는 이름과 번호를 짝짓는 줄은 manager.py에 더합니다.",
+            "tally.py가 어떤 방식으로 계산하든 reporter.py는 운반량만 보고하므로 고치지 않습니다. AVG의 번호는 TallyMode.srv에, 평균 계산은 tally.py에, 이름 avg와 번호를 짝짓는 줄은 manager.py에 추가합니다.",
             "입문 6차시 교안 128~131쪽", difficulty=4,
         ),
         Question(
@@ -680,30 +680,30 @@ LESSONS = (
     Lesson("입문 9차시", "인수 조건과 tour 노드", (
         Question(
             "i9-lap-rule", "운반 로봇을 넘겨받을 담당자와 함께 인수 조건을 정합니다. 로봇이 정류장을 한 바퀴 도는 시간은 노드 `tour`가 로그로 남깁니다. 누가 확인해도 같은 판정이 나오는 조건은 무엇인가요?",
-            ("한 바퀴의 시간을 `tour` 로그로 확인해 표에 적는다.", "한 바퀴가 15초 안팎인지 `tour` 로그로 확인한다.", "한 바퀴가 15초 이하인지 `tour` 로그로 확인한다.", "한 바퀴가 15초 이하이고 정류장마다 잘 멈춘다."), 2,
+            ("한 바퀴의 시간을 `tour` 로그로 확인해 표에 적습니다.", "한 바퀴가 15초 안팎인지 `tour` 로그로 확인합니다.", "한 바퀴가 15초 이하인지 `tour` 로그로 확인합니다.", "한 바퀴가 15초 이하이고 정류장마다 잘 멈춥니다."), 2,
             "기준 숫자와 확인 방법이 함께 있어야 판정이 사람마다 달라지지 않습니다. ‘15초 안팎’은 로그에 15.4초가 나왔을 때 통과인지 사람마다 다르게 판정할 수 있습니다.",
             "입문 9차시 과제 5번 · 교안 35, 45쪽 · 강의 1:17:20", difficulty=3,
         ),
         Question(
-            "i9-next-goal", "노드 `tour`는 거북이를 정류장마다 차례로 보냅니다. 거북이가 앞 정류장에 도착한 뒤에 다음 목표를 보내게 하려고 합니다. 다음 목표를 보내는 줄은 어디에 두어야 하나요?",
+            "i9-next-goal", "노드 `tour`는 거북이를 정류장마다 차례로 보냅니다. 거북이가 한 정류장에 도착한 뒤에 `tour`가 다음 목표를 보내게 하려고 합니다. 다음 목표를 보내는 줄은 어디에 두어야 하나요?",
             ("`main`에서 `send(STOPS[0])`을 부른 다음 줄", "`send`에서 `send_goal_async(goal)`을 부른 다음 줄", "`on_accept`에서 수락 로그를 낸 다음 줄", "`on_result`에서 번호 `i`를 올린 다음 줄"), 3,
-            "이동이 끝나야 결과가 오므로 결과 콜백 `on_result`에서 다음 목표를 보냅니다. `on_accept`는 서버가 목표를 맡았을 때 불리고 `send_goal_async`는 도착을 기다리지 않고 바로 돌아오므로, 그때 거북이는 아직 정류장에 도착하지 않았습니다.",
+            "이동이 끝나야 결과가 오므로 결과 콜백 `on_result`에서 다음 목표를 보냅니다. `on_accept`는 서버가 목표를 수락했을 때 불리고, `send_goal_async`는 도착을 기다리지 않고 바로 끝납니다. 그래서 나머지 세 곳에 두면 거북이가 도착하기 전에 다음 목표를 보내게 됩니다.",
             "입문 9차시 과제 6번 · 교안 58~59쪽 · 강의 4:54:20", difficulty=3,
         ),
         Question(
-            "i9-closer", "이동 서버 `move_server`와 도착 오차를 점검하는 `tour`에는 각각 파라미터 `tolerance`가 있습니다. 거북이가 정류장에 더 가까이 가서 멈추게 하려면 어느 노드의 값을 어떻게 바꿔 다시 켜야 하나요?",
+            "i9-closer", "이동 서버 `move_server`는 거북이를 정류장까지 보내고, `tour`는 거북이가 멈춘 자리의 오차를 점검합니다. 두 노드에는 각각 파라미터 `tolerance`가 있습니다. 거북이가 정류장에 더 가까이 가서 멈추게 하려면 어느 노드의 값을 어떻게 바꿔 다시 켜야 하나요?",
             ("`move_server`의 값을 줄입니다.", "`tour`의 값을 늘립니다.", "`tour`의 값을 줄입니다.", "`move_server`의 값을 늘립니다."), 0,
-            "`move_server`는 남은 거리가 자기 `tolerance` 안에 들면 멈추므로 이 값을 줄여야 더 가까이 갑니다. `tour`의 값을 줄이면 멈추는 자리는 같고 통과 기준만 엄격해집니다.",
+            "`move_server`는 남은 거리가 자기 `tolerance` 이하가 되면 거북이를 멈춥니다. 이 값을 줄여야 거북이가 정류장에 더 가까이 가서 멈춥니다. `tour`의 값을 줄이면 멈추는 자리는 같고 통과 기준만 엄격해집니다.",
             "입문 9차시 과제 7번 · 교안 72~74쪽 · 강의 2:56:00", difficulty=3,
         ),
         Question(
             "i9-cancel-line", "`tour`가 이동 목표를 보내 거북이가 가고 있습니다. 목표를 보내고 3초가 지나면 타이머가 콜백을 부릅니다. 이 콜백에서 이동 서버에 지금 목표를 취소해 달라고 요청하는 줄은 무엇인가요?",
             ("`self.cancel_timer.cancel()`", "`self.goal_handle.cancel_goal_async()`", "`self.goal_handle.get_result_async()`", "`self.goal_handle.canceled()`"), 1,
-            "`cancel_goal_async()`는 보낸 목표의 취소를 서버에 요청합니다. `cancel_timer.cancel()`은 타이머가 다시 울리지 않게 할 뿐이라 거북이는 계속 갑니다.",
+            "`cancel_goal_async()`는 보낸 목표를 취소해 달라고 서버에 요청합니다. `cancel_timer.cancel()`은 타이머가 콜백을 다시 부르지 않게 할 뿐이라 거북이는 계속 갑니다.",
             "입문 9차시 교안 78, 80쪽 · 강의 7:02:00", difficulty=3,
         ),
         Question(
-            "i9-no-return", "정류장을 도는 노드의 결과 콜백입니다. `main`은 콜백이 끝난 뒤에 `done`을 확인합니다. 첫 목표가 취소됐다는 결과를 받으면 이 콜백은 무엇을 하나요?\ndef on_result(self, future):\n    status = future.result().status\n    if status == GoalStatus.STATUS_CANCELED:\n        self.done = True\n    self.i += 1\n    self.send(STOPS[self.i])",
+            "i9-no-return", "아래는 거북이를 정류장마다 차례로 보내는 노드의 결과 콜백입니다. `main`은 콜백이 끝난 뒤에 `done`을 확인합니다. 첫 목표가 취소됐다는 결과를 받으면 이 콜백은 무엇을 하나요?\ndef on_result(self, future):\n    status = future.result().status\n    if status == GoalStatus.STATUS_CANCELED:\n        self.done = True\n    self.i += 1\n    self.send(STOPS[self.i])",
             ("`done`을 True로 바꾸고 다음 목표도 보냅니다.", "`done`을 True로 바꾸고 같은 목표를 다시 보냅니다.", "`done`을 바꾸지 않고 다음 목표를 보냅니다.", "`done`을 True로 바꾸고 바로 끝납니다."), 0,
             "`done`에 값을 넣어도 함수는 끝나지 않으므로 아래 두 줄이 이어서 실행됩니다. 수업 코드는 `if` 안에 `return`도 넣어, 취소됐을 때 다음 목표를 보내지 않고 함수를 끝냅니다.",
             "입문 9차시 교안 81~84쪽 · 강의 7:11:00", difficulty=4,
@@ -715,7 +715,7 @@ LESSONS = (
             "입문 9차시 교안 55, 59쪽 · 강의 2:46:41", "출력", difficulty=4,
         ),
         Question(
-            "i9-pass-count", "아래 함수는 통과한 정류장을 셉니다. 여기에 넘기는 오차는 멈춘 x에서 정류장 x를 뺀 뒤 부호를 떼지 않은 값이라 음수일 수도 있습니다. `count([0.04, -0.2, 0.05], 0.05)`의 반환값을 쓰세요.\ndef count(errors, tol):\n    passed = 0\n    for e in errors:\n        if abs(e) <= tol:\n            passed += 1\n    return passed",
+            "i9-pass-count", "아래 함수는 도착 오차가 기준 안에 든 정류장이 몇 곳인지 셉니다. 함수에 넘기는 오차는 거북이가 멈춘 x에서 정류장의 x를 뺀 값이라 음수일 수도 있습니다. `count([0.04, -0.2, 0.05], 0.05)`의 반환값을 쓰세요.\ndef count(errors, tol):\n    passed = 0\n    for e in errors:\n        if abs(e) <= tol:\n            passed += 1\n    return passed",
             (), "2",
             "0.04는 기준보다 작고 0.05는 기준과 같아 둘 다 통과합니다. -0.2는 `abs()`가 0.2로 바꾸므로 기준 0.05를 넘어 통과하지 못합니다. 부호를 떼지 않고 -0.2를 0.05와 비교하면 3으로 잘못 셉니다.",
             "입문 9차시 과제 6번 · 교안 38, 63쪽", "반환값", difficulty=4,
@@ -723,7 +723,7 @@ LESSONS = (
         Question(
             "i9-result-field", "이동 액션의 결과 콜백에서 도착 위치 `final_x`를 꺼냅니다. 빈칸에 들어갈 필드 이름을 쓰세요.\nresponse = future.result()\nx = response.____.final_x",
             (), "result",
-            "응답에는 끝난 상태 `status`와 결과 `result`가 따로 들어 있으므로 도착 위치는 `result`를 한 번 더 거쳐 꺼냅니다. `response.final_x`로 쓰면 그런 속성이 없다는 오류가 납니다.",
+            "응답에는 목표가 어떻게 끝났는지 알려 주는 `status`와 결과를 담은 `result`가 따로 들어 있습니다. 그래서 도착 위치는 `result`를 한 번 더 거쳐 꺼냅니다. `response.final_x`로 쓰면 그런 속성이 없다는 오류가 납니다.",
             "입문 9차시 교안 59, 83쪽 · 강의 2:49:34", "빈칸", difficulty=4,
         ),
     )),
@@ -736,7 +736,7 @@ LESSONS = (
         ),
         Question(
             "p1-mismatch", "`/cmd_vel`에 `Twist` 타입으로 속도를 보내니 구독자를 기다린다는 줄만 되풀이됩니다. 명령을 끄고 `ros2 topic info /cmd_vel`을 보니 아래와 같습니다. 원인은 무엇인가요?\nType: geometry_msgs/msg/TwistStamped\nPublisher count: 0\nSubscription count: 1",
-            ("받는 노드가 켜져 있지 않습니다.", "받는 노드가 다른 명령을 따릅니다.", "받는 노드와 메시지 타입이 다릅니다.", "받는 노드와 토픽 이름이 다릅니다."), 2,
+            ("받는 노드가 켜져 있지 않습니다.", "받는 노드가 다른 노드의 명령을 따릅니다.", "보낸 타입과 받는 노드의 타입이 다릅니다.", "보낸 토픽과 받는 노드의 토픽이 다릅니다."), 2,
             "`/cmd_vel`을 받는 노드는 하나 있지만 `TwistStamped`만 받으므로 `Twist` 명령과 이어지지 않습니다. 구독자를 기다린다는 말만 보고 노드가 꺼졌다고 하면 안 됩니다.",
             "실습 1차시 과제 1번 · 교안 22~24쪽 · 강의 2:35:25", difficulty=4,
         ),
@@ -747,15 +747,15 @@ LESSONS = (
             "실습 1차시 교안 29~30쪽 · 강의 4:34:00", difficulty=3,
         ),
         Question(
-            "p1-bridge-side", "다리 노드 `/ros_gz_bridge`는 가제보와 ROS 2 사이에서 토픽을 옮깁니다. `ros2 node info /ros_gz_bridge`에서 속도 명령 `/cmd_vel`과 라이다 값 `/scan`은 각각 어디에 나오나요?",
+            "p1-bridge-side", "노드 `/ros_gz_bridge`는 가제보와 ROS 2 사이에서 토픽을 옮깁니다. `ros2 node info /ros_gz_bridge`에서 속도 명령 `/cmd_vel`과 라이다 값 `/scan`은 각각 어디에 나오나요?",
             ("`/cmd_vel`과 `/scan` 모두 Publishers", "`/cmd_vel`과 `/scan` 모두 Subscribers", "`/cmd_vel`은 Publishers, `/scan`은 Subscribers", "`/cmd_vel`은 Subscribers, `/scan`은 Publishers"), 3,
-            "다리 노드는 ROS 2에서 `/cmd_vel`을 받아 가제보로 넘기고, 가제보의 라이다 값을 ROS 2에 `/scan`으로 냅니다. `ros2 node info`는 ROS 2 쪽에서 받고 내는 토픽을 보여 줍니다.",
+            "이 노드는 ROS 2에서 `/cmd_vel`을 받아 가제보로 넘기므로 `/cmd_vel`은 Subscribers에 나옵니다. 가제보의 라이다 값은 ROS 2에 `/scan`으로 내보내므로 `/scan`은 Publishers에 나옵니다.",
             "실습 1차시 교안 40~41쪽 · 강의 4:47:26", difficulty=4,
         ),
         Question(
             "p1-rviz-close", "조종 노드로 가제보의 터틀봇3를 몰면서 RViz에서 라이다 토픽 `/scan`의 점을 보고 있습니다. RViz 창만 닫으면 로봇과 `/scan`은 어떻게 되나요?",
             ("로봇은 계속 가지만 `/scan`은 끊깁니다.", "로봇은 멈추지만 `/scan`은 계속 나옵니다.", "로봇은 계속 가고 `/scan`도 계속 나옵니다.", "로봇도 멈추고 `/scan`도 끊깁니다."), 2,
-            "RViz는 받은 값을 그리는 도구라서 창을 닫아도 로봇과 토픽은 바뀌지 않습니다. 로봇과 라이다를 움직이는 것은 가제보이고, `/scan`을 ROS 2에 내는 것은 다리 노드입니다.",
+            "RViz는 받은 값을 그리는 도구라서 창을 닫아도 로봇과 토픽은 바뀌지 않습니다. 로봇을 움직이고 라이다 값을 만드는 것은 가제보이고, 그 값을 ROS 2에 `/scan`으로 내보내는 것은 노드 `/ros_gz_bridge`입니다.",
             "실습 1차시 교안 70~71쪽 · 강의 6:12:40", difficulty=3,
         ),
         Question(
@@ -767,7 +767,7 @@ LESSONS = (
         Question(
             "p1-line-count", "`a.txt`가 없는 폴더에서 아래 명령을 차례로 칩니다. `wc -l`은 줄 수를 냅니다. 마지막 명령이 내는 숫자를 쓰세요.\necho node > a.txt\necho topic >> a.txt\necho service > a.txt\necho param >> a.txt\ncat a.txt | wc -l",
             (), "2",
-            "셋째 줄의 `>`가 앞의 두 줄을 지우고 새로 쓰며, 넷째 줄의 `>>`가 한 줄을 덧붙여 두 줄이 남습니다. 네 줄이 남으려면 셋째 줄도 `>>`여야 합니다.",
+            "셋째 명령의 `>`가 `a.txt`에 있던 두 줄을 지우고 service 한 줄을 새로 씁니다. 넷째 명령의 `>>`는 param 한 줄을 덧붙이므로 두 줄이 남습니다. 네 줄이 남으려면 셋째 명령에도 `>>`를 써야 합니다.",
             "실습 1차시 교안 39, 45, 57쪽 · 강의 5:28:00", "출력", difficulty=4,
         ),
         Question(
@@ -905,8 +905,8 @@ LESSONS = (
             "입문 2주차 과제 4번 · 입문 5차시 교안 105, 111쪽", difficulty=4,
         ),
         Question(
-            "w3-guess-v3", "행맨 게임에서 CheckLetter 서비스로 글자 하나를 확인하고, 별도의 토픽으로 화면에 진행 상황을 알립니다. 화면 노드가 이 토픽의 구독을 중단한 뒤에도 계속 전달되는 정보는 무엇인가요?",
-            ("화면 노드가 받는 진행 상황만", "두 정보 모두", "두 정보 모두 전달되지 않음", "요청한 쪽이 받는 글자의 판정 결과만"), 3,
+            "w3-guess-v3", "행맨 게임은 글자 하나가 맞는지 CheckLetter 서비스로 판정하고, 진행 상황은 토픽으로 화면 노드에 알립니다. 화면 노드가 이 토픽의 구독을 중단한 뒤에도 계속 전달되는 정보는 무엇인가요?",
+            ("화면 노드가 받는 진행 상황만", "판정 결과와 진행 상황 모두", "아무 정보도 전달되지 않음", "요청한 쪽이 받는 글자의 판정 결과만"), 3,
             "글자 판정 결과는 서비스 응답이라 요청한 클라이언트에 돌아갑니다. 화면 노드가 토픽 구독을 중단해도 이 응답은 계속 전달됩니다.",
             "입문 2주차 과제 5번 · 요약 18쪽", difficulty=3,
         ),
@@ -973,7 +973,7 @@ EXAMS = (
         Question(
             "m1-remap-v2", "조종기가 발행하는 토픽은 /turtle1/cmd_vel이고, 새 거북이는 /turtle2/cmd_vel을 구독합니다. 위치를 읽는 토픽은 그대로 쓰려고 합니다. 조종기를 실행할 때 --ros-args 뒤에 어떤 규칙을 추가할까요?",
             ("-r /turtle1/pose:=/turtle2/pose", "-r /turtle2/cmd_vel:=/turtle1/cmd_vel", "-r /turtle1/cmd_vel:=/turtle2/cmd_vel", "-r /turtle2/pose:=/turtle1/pose"), 2,
-            "조종기가 쓰던 속도 토픽을 왼쪽에, 새 거북이가 구독하는 속도 토픽을 오른쪽에 적습니다. pose는 거북이가 위치를 내보내는 토픽이라, 조종기에 pose 규칙을 붙여도 속도 명령이 가는 곳은 바뀌지 않습니다.",
+            ":= 왼쪽에는 조종기가 쓰던 속도 토픽을, 오른쪽에는 새 거북이가 구독하는 속도 토픽을 적습니다. pose는 거북이가 위치를 내보내는 토픽이라, 조종기에 pose 규칙을 붙여도 속도 명령이 가는 곳은 바뀌지 않습니다.",
             "기초 5차시 교안 14~16쪽 · 강의 1:35:20", difficulty=6,
         ),
         Question(
@@ -1427,7 +1427,7 @@ EXAMS = (
         Question(
             "m6-restart", "합계가 12개일 때 기록을 저장하지 않고 집계 노드를 껐습니다. 꺼진 동안 4개가 보고됐습니다. 다시 켠 뒤에는 ‘1호 2개, 2호 1개’인 보고만 두 번 받았습니다. 지금 합계를 조회하면 몇 개인가요?",
             ("6개", "10개", "18개", "22개"), 0,
-            "집계 노드는 시작할 때 두 누적량을 0으로 설정합니다. 이전 합계와 꺼진 동안의 보고는 들어 있지 않습니다. 다시 켠 뒤 받은 두 건을 더하면 한 건에 3개씩 총 6개입니다.",
+            "집계 노드는 시작할 때 두 누적량을 0으로 설정하므로, 저장하지 않은 이전 합계 12개는 남지 않습니다. 꺼진 동안 보고된 4개도 이 노드가 받지 못했습니다. 다시 켠 뒤 받은 두 건을 더하면 한 건에 3개씩 총 6개입니다.",
             "입문 6차시 교안 28~31, 132~135쪽 · 과제 8번 · 강의 5:13:36", difficulty=5,
         ),
         Question(
@@ -1591,7 +1591,7 @@ EXAMS = (
     )),
     Lesson("종합 4회", "기초 1~5차시 · 입문 1~8차시 · 13문제 · 권장 13분", (
         Question(
-            "m8-b1-v3", "패키지 목록을 갱신한 뒤에도 tree를 실행할 수 없습니다. 설치부터 확인까지 이어지도록 가운데 줄의 빈칸에 두 단어를 쓰세요. 첫 줄과 같은 apt 명령을 쓰고, 두 단어 사이는 한 칸만 띄웁니다.\n\nsudo apt update\nsudo ____ tree\ntree ~/practice",
+            "m8-b1-v3", "패키지 목록을 갱신한 뒤에도 tree를 실행할 수 없습니다. 설치부터 확인까지 이어지도록 가운데 줄의 빈칸에 두 단어를 쓰세요. 첫 단어는 첫 줄처럼 apt로 쓰고, 두 단어 사이는 한 칸만 띄웁니다.\n\nsudo apt update\nsudo ____ tree\ntree ~/practice",
             (), "apt install",
             "apt update는 설치할 수 있는 패키지 목록만 새로 받습니다. sudo apt install tree로 설치한 뒤에 tree 명령을 쓸 수 있습니다. apt-get install도 같은 일을 하지만 여기서는 첫 줄과 같은 apt를 쓰라고 했습니다.",
             "기초 1차시 교안 88~90쪽 · 강의 6:56:53 · 기초 3차시 교안 66쪽", "빈칸", difficulty=5,
@@ -1677,7 +1677,7 @@ EXAMS = (
             "기초 1차시 교안 81, 84쪽", "출력", difficulty=5,
         ),
         Question(
-            "m9-b1-ctrlc", "우분투 터미널에서 프로그램이 글을 계속 내고 있습니다. 그 가운데 한 줄을 복사하려고 마우스로 고른 뒤 Ctrl+C를 눌렀습니다. 어떻게 되나요?",
+            "m9-b1-ctrlc", "우분투 터미널에서 실행 중인 프로그램이 화면에 글을 계속 출력하고 있습니다. 그 가운데 한 줄을 복사하려고 마우스로 고른 뒤 Ctrl+C를 눌렀습니다. 어떻게 되나요?",
             ("실행 중이던 프로그램이 꺼집니다.", "마우스로 고른 줄이 복사됩니다.", "실행 중이던 프로그램이 잠시 멈춥니다.", "마우스로 고른 줄이 화면에서 지워집니다."), 0,
             "터미널에서 Ctrl+C는 실행 중인 프로그램을 끄는 키입니다. 다른 프로그램에서는 복사할 때 쓰지만, 터미널에서 글을 복사하려면 Ctrl+Shift+C를 눌러야 합니다.",
             "기초 1차시 교안 55쪽 · 기초 2차시 교안 35쪽", difficulty=4,
@@ -1685,7 +1685,7 @@ EXAMS = (
         Question(
             "m9-b2-history", "명령 기록의 마지막 세 줄이 아래와 같습니다. 이어서 `history | grep cd`를 쳤습니다. 41번부터 살펴볼 때 화면에 나오는 줄의 번호는 무엇인가요?\n41  cd day1\n42  ls\n43  cat memo.txt",
             ("41번, 43번, 44번", "41번과 44번", "41번과 43번", "41번"), 1,
-            "방금 친 `history | grep cd`도 44번으로 기록되고 그 줄에 cd가 들어 있어 함께 나옵니다. 43번의 cat은 c로 시작하지만 cd라는 글자가 이어져 있지 않아 빠집니다.",
+            "방금 친 `history | grep cd`도 44번으로 기록되고 그 줄에 cd가 들어 있어 함께 나옵니다. 43번의 `cat memo.txt`는 c로 시작하지만 cd가 들어 있지 않아 나오지 않습니다.",
             "기초 2차시 교안 6, 8쪽 · 강의 1:38:12", difficulty=5,
         ),
         Question(
@@ -1696,14 +1696,14 @@ EXAMS = (
         ),
         Question(
             "m9-b3-slip", "로봇의 바퀴가 바닥에서 헛돌아 로봇은 제자리에 있습니다. 바퀴에는 엔코더가, 몸체에는 앞쪽 벽을 보는 라이다가 달려 있습니다. 헛도는 동안 두 센서의 값은 어떻게 되나요?",
-            ("엔코더의 회전량은 늘고 벽까지의 거리는 줄어듭니다.", "엔코더의 회전량은 늘고 벽까지의 거리는 변하지 않습니다.", "엔코더의 회전량과 벽까지의 거리가 모두 변하지 않습니다.", "엔코더의 회전량은 변하지 않고 벽까지의 거리는 줄어듭니다."), 1,
-            "엔코더는 바퀴가 돈 양을 측정하므로 헛돌아도 값이 늘어납니다. 라이다는 벽까지의 거리를 측정하는데 로봇이 제자리에 있으므로 같은 값이 나옵니다.",
+            ("엔코더의 회전량은 늘고 벽까지의 거리는 줄어듭니다.", "엔코더의 회전량은 늘고 벽까지의 거리는 변하지 않습니다.", "엔코더의 회전량도 벽까지의 거리도 변하지 않습니다.", "엔코더의 회전량은 변하지 않고 벽까지의 거리는 줄어듭니다."), 1,
+            "엔코더는 바퀴의 회전량을 측정하므로 바퀴가 헛돌아도 값이 늘어납니다. 라이다는 벽까지의 거리를 측정하는데 로봇이 제자리에 있으므로 같은 값이 나옵니다.",
             "기초 3차시 교안 18쪽", difficulty=5,
         ),
         Question(
             "m9-b3-bashrc", "`~/.bashrc`에 도메인 번호 7을 넣은 뒤 터미널 A를 열었습니다. 이 파일의 번호를 8로 고쳐 저장하고 새 탭 B를 열었습니다. A에서는 아무것도 치지 않았습니다. A와 B에서 `printenv ROS_DOMAIN_ID`를 치면 각각 무엇이 나오나요?",
             ("A는 8, B는 8", "A는 빈 출력, B는 8", "A는 7, B는 7", "A는 7, B는 8"), 3,
-            "`.bashrc`는 터미널이 열릴 때 읽습니다. A는 7일 때 읽었고 그 뒤 파일을 고쳐도 다시 읽지 않으므로 7이 남습니다. A도 8로 바꾸려면 A에서 이 파일을 `source`로 다시 읽거나 `export ROS_DOMAIN_ID=8`을 칩니다.",
+            "터미널은 열릴 때 `.bashrc`를 한 번 읽습니다. A는 번호가 7일 때 이 파일을 읽었고, 그 뒤 파일을 고쳐도 다시 읽지 않으므로 7이 남습니다. A도 8로 바꾸려면 A에서 이 파일을 `source`로 다시 읽거나 `export ROS_DOMAIN_ID=8`을 칩니다.",
             "기초 3차시 교안 87, 90, 92쪽 · 강의 5:25:30", difficulty=6,
         ),
         Question(
@@ -1713,7 +1713,7 @@ EXAMS = (
             "기초 4차시 교안 36~37, 81쪽", "빈칸", difficulty=4,
         ),
         Question(
-            "m9-b4-tflag", "아래 두 명령에 모두 `-t`가 있습니다. 받는 노드가 있을 때 두 `-t`는 각각 무슨 일을 하나요?\nros2 topic list -t\nros2 topic pub -t 20 -r 10 /chatter \\\n    std_msgs/msg/String \"{data: hi}\"",
+            "m9-b4-tflag", "아래 두 명령에 모두 `-t`가 있습니다. `/chatter`를 받는 노드는 켜져 있습니다. 두 `-t`는 각각 무슨 일을 하나요?\nros2 topic list -t\nros2 topic pub -t 20 -r 10 /chatter \\\n    std_msgs/msg/String \"{data: hi}\"",
             ("시각을 함께 보여 주고, 20번 보냅니다.", "시각을 함께 보여 주고, 20초 동안 보냅니다.", "타입을 함께 보여 주고, 20번 보냅니다.", "타입을 함께 보여 주고, 20초 동안 보냅니다."), 2,
             "`topic list`의 `-t`는 이름 옆에 메시지 타입을 붙이고, `topic pub`의 `-t 20`은 보낼 횟수를 정합니다. 1초에 10번 보내도록 `-r 10`을 붙였으므로 20번을 보내는 데는 약 2초가 걸립니다.",
             "기초 4차시 교안 18, 90~91쪽", difficulty=5,
@@ -1721,13 +1721,13 @@ EXAMS = (
         Question(
             "m9-b5-param", "거북이 노드 `turtlesim`을 `--ros-args -r __ns:=/robot2`를 붙여 켰습니다. 이 노드의 배경색 값을 읽으려고 합니다. 빈칸에 들어갈 노드의 전체 이름을 맨 앞 빗금까지 쓰세요.\nros2 param get ____ background_r",
             (), "/robot2/turtlesim",
-            "네임스페이스는 토픽 이름뿐 아니라 노드 이름 앞에도 붙습니다. 그래서 이 노드의 전체 이름은 `/robot2/turtlesim`이고 `/turtlesim`이라는 노드는 없습니다. `/robot2`는 앞에 붙는 이름일 뿐이라 이것만 쓰면 노드를 가리키지 못합니다.",
+            "`__ns:=/robot2`로 준 네임스페이스는 토픽 이름뿐 아니라 노드 이름 앞에도 붙습니다. 그래서 이 노드의 전체 이름은 `/robot2/turtlesim`이고 `/turtlesim`이라는 노드는 없습니다. `/robot2`는 앞에 붙는 이름일 뿐이라 이것만 쓰면 노드를 가리키지 못합니다.",
             "기초 5차시 교안 23, 26, 55, 57쪽", "빈칸", difficulty=4,
         ),
         Question(
-            "m9-b5-replay", "거북이가 x 1.0에서 3.0까지 직진하는 동안 속도 명령만 `run1`에 기록했습니다. 거북이를 같은 방향으로 x 4.0에 놓고 아래처럼 칩니다. 재생할 때마다 기록할 때와 같은 거리를 가고, 멈춘 뒤 다음 줄을 칩니다. 마지막 줄이 보여 줄 x를 소수 첫째 자리까지 쓰세요.\nros2 bag play -d 4 run1\nros2 bag play -d 4 run1\nros2 topic echo --once --field x /turtle1/pose",
+            "m9-b5-replay", "거북이가 x 1.0에서 3.0까지 직진하는 동안 속도 명령만 `run1`에 기록했습니다. 거북이를 같은 방향으로 x 4.0에 놓고 아래 명령을 차례로 칩니다. 거북이는 재생할 때마다 기록할 때와 같은 거리를 가고, 다음 명령은 거북이가 멈춘 뒤에 칩니다. 마지막 명령이 보여 줄 x를 소수 첫째 자리까지 쓰세요.\nros2 bag play -d 4 run1\nros2 bag play -d 4 run1\nros2 topic echo --once --field x /turtle1/pose",
             (), "8.0",
-            "bag에는 속도 명령만 있어 재생하면 지금 있는 자리에서 2.0씩 더 갑니다. 4.0에서 두 번 가면 8.0입니다. 재생은 출발점으로 되돌리지 않으므로 기록할 때 멈춘 3.0이나 한 번만 더한 6.0이 되지 않습니다.",
+            "bag에는 속도 명령만 있어 재생하면 거북이가 지금 있는 자리에서 2.0씩 더 갑니다. 4.0에서 두 번 가면 8.0입니다. 재생해도 거북이가 기록을 시작한 1.0으로 돌아가지는 않으므로 3.0은 나오지 않습니다. 6.0은 한 번만 재생했을 때의 값입니다.",
             "기초 5차시 교안 69~70, 72쪽 · 강의 6:09:35", "출력", difficulty=6,
         ),
         Question(
@@ -1737,7 +1737,7 @@ EXAMS = (
             "입문 1차시 교안 58, 69~72, 78쪽", "출력", difficulty=5,
         ),
         Question(
-            "m9-i1-xml", "패키지 carrier를 package.xml과 setup.py의 설명이 둘 다 A일 때 옵션 없이 `colcon build`로 빌드했습니다. 그 뒤 src에서 package.xml의 설명은 B, setup.py의 설명은 C로 고쳐 저장했습니다. 아래 명령은 다시 빌드하기 전과 빌드하고 source한 뒤에 각각 무엇을 보여 주나요?\nros2 pkg xml carrier -t description",
+            "m9-i1-xml", "패키지 carrier의 package.xml과 setup.py에 설명이 둘 다 A로 적혀 있을 때 옵션 없이 `colcon build`로 빌드했습니다. 그 뒤 src에서 package.xml의 설명은 B, setup.py의 설명은 C로 고쳐 저장했습니다. 아래 명령은 다시 빌드하기 전과, 다시 빌드하고 source한 뒤에 각각 무엇을 보여 주나요?\nros2 pkg xml carrier -t description",
             ("빌드 전 B, 빌드 뒤 B", "빌드 전 A, 빌드 뒤 C", "빌드 전 A, 빌드 뒤 B", "빌드 전 B, 빌드 뒤 C"), 2,
             "`ros2 pkg xml`은 설치된 package.xml을 읽습니다. 그래서 빌드 전에는 옛 설명 A가, 빌드한 뒤에는 package.xml에 새로 쓴 B가 나옵니다. setup.py의 C는 이 명령이 읽는 파일에 들어 있지 않습니다.",
             "입문 1차시 교안 53, 70, 76쪽", difficulty=6,
@@ -1745,7 +1745,7 @@ EXAMS = (
         Question(
             "m9-i2-notfound", "새 패키지 my_interfaces에 RobotStatus.msg와 SetWorking.srv를 저장했습니다. ㄱ은 이 패키지를 한 번도 빌드하지 않은 때, ㄴ은 CMakeLists.txt 목록에서 SetWorking.srv만 빠뜨린 채 빌드하고 source한 때입니다. `ros2 interface show`로 SetWorking을 찾으면 각각 무엇이 나오나요?\nA: Unknown package 'my_interfaces'\nB: Interface 'srv/SetWorking' not found\n   in package 'my_interfaces'",
             ("ㄱ은 A, ㄴ은 B", "ㄱ과 ㄴ 모두 B", "ㄱ과 ㄴ 모두 A", "ㄱ은 B, ㄴ은 A"), 0,
-            "A는 패키지를 모른다는 뜻이라 패키지를 한 번도 빌드하지 않은 ㄱ에서 나옵니다. B는 패키지는 찾았지만 그 안에서 SetWorking을 찾지 못했을 때 나옵니다. 목록에서 파일을 빠뜨려도 빌드는 끝나므로 ㄴ에서 패키지까지 사라지지는 않습니다.",
+            "A는 패키지를 모른다는 뜻이라 패키지를 한 번도 빌드하지 않은 ㄱ에서 나옵니다. B는 패키지는 찾았지만 그 안에서 SetWorking을 찾지 못했을 때 나옵니다. 목록에서 파일을 빠뜨려도 빌드는 오류 없이 끝나고 패키지가 설치되므로, ㄴ에서는 B가 나옵니다.",
             "입문 2차시 교안 38~39, 73~74쪽", difficulty=5,
         ),
         Question(
@@ -1761,51 +1761,51 @@ EXAMS = (
             "입문 3차시 교안 94~95, 98~99쪽", "반환값", difficulty=6,
         ),
         Question(
-            "m9-i3-finish", "거북이를 켜 두고, 수업에서 만든 노드 넷을 터미널 넷에서 `ros2 run`으로 하나씩 켰습니다. 네 노드 모두 정상으로 동작합니다. Ctrl+C를 누르지 않아도 할 일을 마치고 프롬프트로 돌아오는 노드는 무엇인가요?",
-            ("위치를 받아 상태를 보내는 `status`", "켜기 요청을 받고 답하는 `work_server`", "거북이에게 속도를 보내는 `mover`", "켜기를 요청하고 답을 받는 `work_client`"), 3,
+            "m9-i3-finish", "거북이를 켜 두고, 수업에서 만든 노드 넷을 터미널 넷에서 `ros2 run`으로 하나씩 켰습니다. 네 노드 모두 정상으로 동작합니다. Ctrl+C를 누르지 않아도 할 일을 마치고 스스로 끝나는 노드는 무엇인가요?",
+            ("위치를 받아 상태를 보내는 `status`", "켜기 요청을 받고 답하는 `work_server`", "거북이에게 속도를 계속 보내는 `mover`", "켜기를 요청하고 답을 받는 `work_client`"), 3,
             "`work_client`는 답이 오면 로그를 내고 main이 끝납니다. `work_server`는 한 번 답한 뒤에도 다음 요청을 기다리고, `status`와 `mover`도 spin으로 계속 돌아 Ctrl+C를 눌러야 꺼집니다.",
             "입문 3차시 교안 12, 39, 53, 62, 65쪽", difficulty=4,
         ),
         Question(
-            "m9-i4-over", "멈춤 명령이 늦은 동안 거북이가 더 가는 거리를 어림하는 코드입니다. turtlesim은 마지막 속도 명령을 1초까지만 따릅니다. 화면에 나오는 두 값을 공백 하나로 띄워 쓰세요.\ndef over(speed, wait):\n    return speed * min(wait, 1.0)\n\nprint(over(2.0, 0.3), over(0.5, 3.0))",
+            "m9-i4-over", "아래는 멈춤 명령이 늦게 나갔을 때 거북이가 더 가는 거리를 어림하는 코드입니다. turtlesim은 마지막 속도 명령을 1초까지만 따릅니다. 화면에 나오는 두 값을 공백 하나로 띄워 쓰세요.\ndef over(speed, wait):\n    return speed * min(wait, 1.0)\n\nprint(over(2.0, 0.3), over(0.5, 3.0))",
             (), "0.6 0.5",
             "0.3초 늦으면 그 시간만큼만 더 가므로 2.0 × 0.3 = 0.6입니다. 3초 늦어도 마지막 명령은 1초까지만 따르므로 0.5 × 1.0 = 0.5입니다. 0.5에 3.0을 그대로 곱한 1.5는 거북이가 멈춰 있던 뒤쪽 2초에도 움직였다고 계산한 값입니다.",
             "입문 4차시 교안 42, 45쪽", "출력", difficulty=4,
         ),
         Question(
-            "m9-i4-sleep", "노드 stop_at은 스레드를 여러 개 쓰고, 보고 콜백만 새 배타 콜백 그룹에 넣었습니다. 위치 콜백 `on_pose`는 거북이를 멈출 때를 판정합니다. 1.15초 쉬는 줄을 보고 콜백에 넣은 노드가 A, `on_pose` 맨 앞에 넣은 노드가 B입니다. 이 줄 때문에 멈춤이 크게 늦어질 수 있는 것은 무엇인가요?",
-            ("A와 B 모두", "B만", "A만", "A와 B 모두 아님"), 1,
-            "B에서는 판정하는 콜백 자신이 쉬므로 그동안 멈춤을 정하지 못합니다. A는 보고가 쉬어도 다른 스레드가 다른 그룹의 `on_pose`를 부릅니다. 그룹을 나눠도 `on_pose` 안에서 쉬는 시간은 없어지지 않습니다.",
+            "m9-i4-sleep", "노드 stop_at은 스레드를 여러 개 쓰고, 보고용 콜백만 새 배타 콜백 그룹에 들어 있습니다. 위치 콜백 `on_pose`는 거북이를 언제 멈출지 판정합니다. 1.15초 쉬는 코드를 A에서는 보고용 콜백에, B에서는 `on_pose` 맨 앞에 넣었습니다. 이 코드 때문에 거북이가 멈추는 때가 크게 늦어질 수 있는 것은 어느 쪽인가요?",
+            ("A와 B 모두", "B만", "A만", "A도 B도 아님"), 1,
+            "B에서는 `on_pose`가 쉬므로 그동안 거북이를 언제 멈출지 판정하지 못합니다. A에서는 보고용 콜백이 쉬는 동안에도 다른 스레드가 다른 그룹의 `on_pose`를 부릅니다. 그룹을 나눠도 `on_pose` 안에서 쉬는 시간은 없어지지 않습니다.",
             "입문 4차시 교안 55, 59, 61, 84~85쪽", difficulty=6,
         ),
         Question(
             "m9-i5-passed", "거북이가 7.0에서 출발해 목표 2.0으로 가다가 지금 x가 1.75입니다. `remaining(2.0, 7.0, 1.75)`가 반환하는 값을 파이썬이 출력하는 그대로 쓰세요.\ndef remaining(target, start, x):\n    d = 1.0 if target > start else -1.0\n    return (target - x) * d",
             (), "-0.25",
-            "목표가 출발점보다 작아 d는 -1.0이고, (2.0 - 1.75)에 -1.0을 곱해 -0.25가 됩니다. 0.25는 방향 d를 곱하지 않은 값입니다. 목표를 지나치면 남은 거리가 음수가 되어 이동 반복이 끝납니다.",
+            "목표가 출발점보다 작아 d는 -1.0이고, (2.0 - 1.75)에 -1.0을 곱해 -0.25가 됩니다. 0.25는 방향 d를 곱하지 않은 값입니다. 거북이가 목표를 지나치면 남은 거리가 음수가 되므로, 남은 거리를 보며 거북이를 움직이던 반복문이 끝납니다.",
             "입문 5차시 교안 40~42, 55쪽", "반환값", difficulty=5,
         ),
         Question(
-            "m9-i5-midway", "1초에 가는 거리 `speed`가 1.0일 때 x 2.0에서 목표 8.0으로 출발했습니다. 5.0을 지날 때 `ros2 param set`으로 `speed`를 2.0으로 바꿨고, 도착한 뒤 목표 2.0을 보냈습니다. 허용 오차와 가감속을 무시하면 갈 때와 올 때 몇 초가 걸리나요?\n# 목표를 받을 때마다 실행\nspeed = self.get_parameter('speed').value\nwhile (target - self.x) * d > tol:\n    self.drive(speed * d)\n    time.sleep(0.05)",
+            "m9-i5-midway", "`speed`는 거북이가 1초에 가는 거리입니다. `speed`가 1.0일 때 거북이가 x 2.0에서 목표 8.0으로 출발했습니다. 거북이가 5.0을 지날 때 `ros2 param set`으로 `speed`를 2.0으로 바꿨고, 도착한 뒤 목표 2.0을 보냈습니다. 허용 오차와 가감속을 무시하면 갈 때와 올 때 각각 몇 초가 걸리나요?\n# 목표를 받을 때마다 실행\nspeed = self.get_parameter('speed').value\nwhile (target - self.x) * d > tol:\n    self.drive(speed * d)\n    time.sleep(0.05)",
             ("4.5초, 6초", "4.5초, 3초", "6초, 3초", "6초, 6초"), 2,
-            "`speed`는 반복에 들어가기 전에 한 번 읽습니다. 갈 때는 거리 6을 끝까지 1.0으로 달려 6초, 다음 목표에서는 2.0을 읽어 3초가 걸립니다. 4.5초는 바꾼 순간부터 빨라진다고 본 값입니다.",
+            "코드는 `speed`를 반복에 들어가기 전에 한 번만 읽습니다. 갈 때는 거리 6을 끝까지 1.0으로 달려 6초, 다음 목표에서는 2.0을 읽어 3초가 걸립니다. 4.5초는 바꾼 순간부터 빨라진다고 본 값입니다.",
             "입문 5차시 교안 104, 111, 117~119쪽", difficulty=6,
         ),
         Question(
-            "m9-i6-zero", "집계 노드 `tally`는 두 로봇의 누적으로 비율을 아래처럼 계산합니다. `total_1`은 1호, `total_2`는 2호의 누적이고 둘 다 0 이상입니다. 비율 응답은 0.0이고, 1호에서 2호를 뺀 차의 응답은 5.0입니다. 그 사이 새 보고가 없었다면 두 로봇의 누적은 각각 얼마인가요?\nif self.total_2 == 0.0:\n    response.result = 0.0\nelse:\n    response.result = self.total_1 / self.total_2",
+            "m9-i6-zero", "집계 노드 `tally`는 두 로봇의 누적으로 비율을 아래처럼 계산합니다. `total_1`은 1호, `total_2`는 2호의 누적이고 둘 다 0 이상입니다. 비율을 요청하자 0.0이 돌아왔고, 이어서 1호에서 2호를 뺀 차를 요청하자 5.0이 돌아왔습니다. 두 요청 사이에 새 보고가 없었다면 두 로봇의 누적은 각각 얼마인가요?\nif self.total_2 == 0.0:\n    response.result = 0.0\nelse:\n    response.result = self.total_1 / self.total_2",
             ("1호 5.0, 2호 0.0", "1호 10.0, 2호 5.0", "1호 0.0, 2호 0.0", "1호 0.0, 2호 5.0"), 0,
-            "비율은 1호가 0일 때도, 2호가 0이라 나누지 않을 때도 0.0입니다. 차가 5.0이면 1호가 5.0만큼 많으므로 2호가 0.0이고 1호가 5.0입니다. 1호가 0.0이고 2호가 5.0이면 차는 -5.0입니다.",
+            "차가 5.0이면 1호가 2호보다 5.0 많으므로 1호는 0이 아닙니다. 그런데도 비율이 0.0인 것은 2호가 0이라 나누지 않았기 때문입니다. 그래서 2호는 0.0, 1호는 5.0입니다. 1호가 10.0, 2호가 5.0이면 차는 같지만 비율이 2.0으로 나옵니다.",
             "입문 6차시 교안 36, 38~39쪽", difficulty=5,
         ),
         Question(
             "m9-i6-late", "`manager`는 아래 반복을 지난 뒤 `tally`에 요청을 보내고 받은 답을 출력합니다. `tally`를 끈 채 `manager`를 켜고 5초 뒤에 `tally`를 켰습니다. `manager` 화면은 어떻게 되나요?\nwhile not self.client.wait_for_service(\n        timeout_sec=1.0):\n    self.get_logger().info('tally를 기다리는 중')",
             ("기다린다는 로그가 여러 줄 나온 뒤 오류로 끝납니다.", "기다린다는 로그가 여러 줄 나온 뒤 답이 나옵니다.", "기다린다는 로그가 한 줄만 나온 뒤 답이 나옵니다.", "기다린다는 로그 없이 5초쯤 뒤에 답만 나옵니다."), 1,
-            "1초 안에 서비스가 보이지 않을 때마다 로그를 한 줄 내고 다시 기다립니다. `tally`가 켜지면 반복을 빠져나와 요청을 보냅니다. `timeout_sec=1.0`은 한 번 기다리는 시간이라, 1초가 지났다고 프로그램이 끝나지는 않습니다.",
+            "`manager`는 1초 안에 서비스가 보이지 않을 때마다 로그를 한 줄 내고 다시 기다립니다. `tally`가 켜지면 `manager`가 반복을 빠져나와 요청을 보내고, 받은 답을 출력합니다. `timeout_sec=1.0`은 한 번 기다리는 시간이라, 1초가 지났다고 프로그램이 끝나지는 않습니다.",
             "입문 6차시 교안 43, 45, 49쪽", difficulty=4,
         ),
         Question(
-            "m9-i7-halt", "주문한 품목 cup과 pen을 스캔하며 검수하는 코드입니다. 화면에 나오는 한 줄을 공백까지 똑같이 쓰세요.\nleft, wrong, status = ['cup', 'pen'], 0, 'checking'\nfor item in ['mug', 'cup', 'mug', 'pen']:\n    if status == 'checking' and item in left:\n        left.remove(item)\n    elif status == 'checking':\n        wrong += 1\n        if wrong > 1: status = 'aborted'\nprint(len(left), wrong, status)",
+            "m9-i7-halt", "주문한 품목은 cup과 pen입니다. 아래는 스캔한 물건을 하나씩 주문과 비교하는 코드입니다. 화면에 나오는 한 줄을 공백까지 똑같이 쓰세요.\nleft, wrong, status = ['cup', 'pen'], 0, 'checking'\nfor item in ['mug', 'cup', 'mug', 'pen']:\n    if status == 'checking' and item in left:\n        left.remove(item)\n    elif status == 'checking':\n        wrong += 1\n        if wrong > 1: status = 'aborted'\nprint(len(left), wrong, status)",
             (), "1 2 aborted",
-            "둘째 mug에서 틀린 횟수가 2가 되어 aborted로 바뀝니다. 그 뒤의 pen은 주문에 있어도 처리하지 않으므로 남은 품목은 pen 1개입니다. pen까지 채웠다고 보면 남은 수를 0으로 잘못 쓰게 됩니다.",
+            "둘째 mug에서 틀린 횟수가 2가 되어 `status`가 aborted로 바뀝니다. 그 뒤에 스캔한 pen은 주문에 있어도 `left`에서 지우지 않으므로 남은 품목은 pen 1개입니다. pen까지 채웠다고 보면 남은 수를 0으로 잘못 쓰게 됩니다.",
             "입문 7차시 교안 51, 53~54, 59~60쪽 · 강의 4:36:30", "출력", difficulty=6,
         ),
         Question(
@@ -1815,19 +1815,19 @@ EXAMS = (
             "입문 7차시 교안 30, 34, 116쪽", difficulty=5,
         ),
         Question(
-            "m9-i8-type", "bag을 읽어 위치의 x좌표는 `px`에, 거북이에게 보낸 전진 속도는 `v`에 모읍니다. 기록에는 토픽 `/turtle1/pose`와 `/turtle1/cmd_vel`만 있습니다. 빈칸에 들어갈 필드를 가운데 점까지 쓰세요.\nif topic == '/turtle1/pose':\n    px.append(deserialize_message(data, Pose).x)\nelse:\n    v.append(deserialize_message(data, Twist).____)",
+            "m9-i8-type", "bag을 읽어 위치의 x좌표는 `px`에, 거북이에게 보낸 전진 속도는 `v`에 모읍니다. 기록에는 토픽 `/turtle1/pose`와 `/turtle1/cmd_vel`만 있습니다. 빈칸에 들어갈 필드를 필드 사이의 점(.)까지 넣어 쓰세요.\nif topic == '/turtle1/pose':\n    px.append(deserialize_message(data, Pose).x)\nelse:\n    v.append(deserialize_message(data, Twist).____)",
             (), "linear.x",
             "Pose에는 x좌표가 바로 들어 있어 `.x`로 읽습니다. Twist는 속도를 linear와 angular로 나눠 담으므로 전진 속도는 `linear.x`로 읽습니다. 위치 줄처럼 x만 쓰면 Twist에 그런 필드가 없어 오류가 납니다.",
             "입문 8차시 교안 21, 48, 79~80쪽 · 강의 6:10:00", "빈칸", difficulty=4,
         ),
         Question(
-            "m9-i8-length", "`/turtle1/pose` 기록을 켜고 50초 뒤에 이동 목표를 보냈습니다. 거북이는 8초 동안 움직여 멈췄고, 2초 뒤 기록을 껐습니다. 위치는 내내 들어왔습니다. `ros2 bag info`의 Duration과 기록에서 x가 변한 시간은 각각 얼마에 가까운가요?",
+            "m9-i8-length", "`/turtle1/pose` 기록을 켜고 50초 뒤에 이동 목표를 보냈습니다. 거북이는 8초 동안 움직인 뒤 멈췄습니다. 기록은 거북이가 멈추고 2초 뒤에 껐습니다. 위치 메시지는 내내 들어왔습니다. `ros2 bag info`의 Duration과 기록에서 x가 변한 시간은 각각 얼마에 가까운가요?",
             ("58초, 8초", "8초, 8초", "60초, 8초", "60초, 10초"), 2,
             "Duration은 기록의 길이라 기다린 50초, 움직인 8초, 멈춘 뒤 2초를 더한 60초입니다. x는 움직인 8초 동안만 변합니다. 58초는 거북이가 멈출 때 기록도 끝난다고 본 값입니다.",
             "입문 8차시 교안 20, 44, 72쪽 · 강의 2:39:40", difficulty=6,
         ),
         Question(
-            "m9-i9-last-goal", "정류장이 넷인 노드가 `i`를 1로 두고 `STOPS[0]`을 보낸 뒤, `done`이 True가 될 때까지 `spin_once`를 되풀이합니다. 목표는 모두 정상 도착합니다. 보낸 목표와 도착 로그는 각각 몇 번인가요?\ndef on_result(self, future):\n    self.get_logger().info('도착')\n    self.send(STOPS[self.i])\n    self.i += 1\n    if self.i >= len(STOPS):\n        self.done = True",
+            "m9-i9-last-goal", "정류장이 넷인 노드가 `i`를 1로 두고 `STOPS[0]`을 보낸 뒤, `done`이 True가 될 때까지 `spin_once`를 되풀이합니다. 목표로 가는 이동은 모두 정상으로 끝납니다. 목표를 보낸 횟수와 도착 로그가 나온 횟수는 각각 몇 번인가요?\ndef on_result(self, future):\n    self.get_logger().info('도착')\n    self.send(STOPS[self.i])\n    self.i += 1\n    if self.i >= len(STOPS):\n        self.done = True",
             ("목표 3번, 도착 로그 3번", "목표 4번, 도착 로그 3번", "목표 3번, 도착 로그 2번", "목표 4번, 도착 로그 4번"), 1,
             "셋째 결과를 받았을 때 넷째 목표를 보내고 `i`가 4가 되어 `done`이 True가 됩니다. 반복이 여기서 끝나 넷째 결과를 받지 않으므로 도착 로그는 세 번입니다.",
             "입문 9차시 교안 58~59, 99~100쪽 · 강의 3:05:51", difficulty=6,
@@ -1835,17 +1835,17 @@ EXAMS = (
         Question(
             "m9-i9-own-param", "이동 서버 `/move_server`와 점검 노드 `/tour`는 각자 `tolerance`를 0.05로 선언했습니다. 둘을 켠 채 아래 명령을 차례로 쳤습니다. 빈칸에 나올 숫자를 쓰세요.\n$ ros2 param set /move_server tolerance 0.2\nSet parameter successful\n$ ros2 param get /tour tolerance\nDouble value is: ____",
             (), "0.05",
-            "파라미터는 노드마다 따로 있으므로 `/move_server`의 값을 바꿔도 `/tour`의 값은 0.05입니다. 이름이 같다고 함께 바뀌지 않습니다.",
+            "파라미터는 이름이 같아도 노드마다 따로 있습니다. `/move_server`의 값을 0.2로 바꿔도 `/tour`의 값은 0.05로 남습니다.",
             "입문 9차시 교안 17~18, 72~73쪽 · 강의 2:54:29", "빈칸", difficulty=4,
         ),
         Question(
-            "m9-p1-bridge-only", "ROS 2에 라이다 값이 오지 않습니다. 정상일 때 노드는 `/robot_state_publisher`와 다리 노드 `/ros_gz_bridge`였습니다. 지금 출력이 아래와 같다면 어떤 상태인가요?\n$ gz topic -l | grep scan\n/scan\n/scan/points\n$ ros2 node list\n/robot_state_publisher",
-            ("가제보가 꺼졌고 다리 노드는 돌고 있습니다.", "가제보와 다리 노드가 모두 꺼졌습니다.", "둘 다 돌지만 이 터미널의 도메인 번호가 다릅니다.", "가제보는 돌고 있고 다리 노드가 꺼졌습니다."), 3,
-            "가제보 쪽 목록에 `/scan`이 있으므로 가제보는 돌고 있습니다. 노드 목록에는 다리 노드 `/ros_gz_bridge`만 없습니다. 도메인 번호가 달랐다면 `/robot_state_publisher`도 보이지 않습니다.",
+            "m9-p1-bridge-only", "가제보의 라이다 값이 ROS 2에 오지 않습니다. 정상일 때 노드는 `/robot_state_publisher`와, 가제보의 토픽을 ROS 2로 옮기는 다리 노드 `/ros_gz_bridge`였습니다. 지금 출력이 아래와 같다면 어떤 상태인가요?\n$ gz topic -l | grep scan\n/scan\n/scan/points\n$ ros2 node list\n/robot_state_publisher",
+            ("가제보가 꺼졌고 다리 노드는 돌고 있습니다.", "가제보와 다리 노드가 모두 꺼졌습니다.", "가제보와 다리 노드는 돌지만 이 터미널의 도메인 번호가 다릅니다.", "가제보는 돌고 있고 다리 노드가 꺼졌습니다."), 3,
+            "가제보 쪽 목록에 `/scan`이 있으므로 가제보는 돌고 있습니다. 노드 목록에는 다리 노드 `/ros_gz_bridge`만 없습니다. 도메인 번호가 달랐다면 `/robot_state_publisher`도 보이지 않았을 것입니다.",
             "실습 1차시 과제 5번 · 교안 78, 102~103쪽", difficulty=5,
         ),
         Question(
-            "m9-p1-right-side", "터틀봇3의 라이다 거리 배열 `ranges`는 0번이 로봇의 정면이고, 번호가 하나 늘 때마다 반시계 방향으로 1도씩 갑니다. 로봇 오른쪽의 거리는 어느 값인가요?",
+            "m9-p1-right-side", "터틀봇3의 라이다 거리 배열 `ranges`에서 0번은 로봇 정면의 거리입니다. 위에서 내려다볼 때, 번호가 하나 늘면 반시계 방향으로 1도 돌아간 쪽의 거리가 들어 있습니다. 로봇 오른쪽의 거리는 어느 값인가요?",
             ("`ranges[270]`", "`ranges[90]`", "`ranges[180]`", "`ranges[0]`"), 0,
             "위에서 볼 때 반시계 방향으로 돌면 90번이 왼쪽, 180번이 뒤, 270번이 오른쪽입니다. 시계 방향으로 돈다고 생각하면 90번을 오른쪽으로 잘못 고릅니다.",
             "실습 1차시 교안 51쪽 · 강의 5:17:40", difficulty=4,
@@ -1855,7 +1855,7 @@ EXAMS = (
         Question(
             "m10-b1-prompt", "우분투 터미널의 프롬프트가 아래와 같습니다. 사용자의 홈 폴더는 `/home` 바로 아래에 있고 폴더 이름은 사용자 이름과 같습니다. `pwd`가 보여 줄 경로를 맨 앞 빗금부터 쓰세요.\nkim@lab:~/work$ pwd\n____",
             (), "/home/kim/work",
-            "프롬프트에서 @ 앞의 kim이 사용자 이름이고 뒤의 lab은 컴퓨터 이름입니다. ~는 kim의 홈 폴더 `/home/kim`을 줄여 쓴 것이므로 lab을 넣은 `/home/lab/work`는 틀립니다.",
+            "프롬프트에서 @ 앞의 kim이 사용자 이름이고 뒤의 lab은 컴퓨터 이름입니다. `~`는 kim의 홈 폴더 `/home/kim`을 줄여 쓴 기호이므로 `~/work`는 `/home/kim/work`입니다. 컴퓨터 이름을 넣은 `/home/lab/work`는 틀립니다.",
             "기초 1차시 교안 54, 62, 73쪽", "빈칸", difficulty=4,
         ),
         Question(
@@ -1885,7 +1885,7 @@ EXAMS = (
         Question(
             "m10-b3-late", "데모 talker가 5번 글까지 보낸 뒤 다른 터미널에서 데모 listener를 켰습니다. talker는 계속 보내고 있고 토픽 이름, 타입, 도메인 번호는 모두 같습니다. listener 화면에는 무엇이 나오나요?",
             ("늦게 켰으므로 아무 글도 나오지 않습니다.", "마지막에 보낸 5번 글만 되풀이됩니다.", "켠 뒤에 새로 보낸 글부터 나옵니다.", "앞서 보낸 1번 글부터 모두 나옵니다."), 2,
-            "데모 listener는 켜져서 연결된 뒤에 talker가 보내는 글을 받습니다. 앞서 보낸 글을 1번부터 다시 보내 주지는 않습니다. 늦게 켰더라도 이름과 타입, 도메인이 같으면 연결됩니다.",
+            "데모 listener는 켜져서 연결된 뒤에 talker가 보내는 글부터 받습니다. talker는 앞서 보낸 글을 1번부터 다시 보내 주지 않습니다. 늦게 켰더라도 이름과 타입, 도메인이 같으면 연결됩니다.",
             "기초 3차시 교안 77, 82, 86쪽", difficulty=4,
         ),
         Question(
@@ -1895,19 +1895,19 @@ EXAMS = (
             "기초 4차시 교안 20, 72, 77쪽", difficulty=4,
         ),
         Question(
-            "m10-b4-wait", "터미널 두 개에서 아래 명령을 하나씩 쳤습니다. 데모 talker는 `/chatter`로 보냅니다. `/chatter`와 `/hello`를 받는 노드는 하나도 없습니다. 두 화면은 어떻게 되나요?\nros2 run demo_nodes_cpp talker\n\nros2 topic pub -t 11 -r 10 /hello \\\n    std_msgs/msg/String \"{data: hi}\"",
+            "m10-b4-wait", "터미널 두 개에서 아래 명령을 하나씩 쳤습니다. 데모 talker는 `/chatter`로 보냅니다. `/chatter`와 `/hello`를 받는 노드는 하나도 없습니다. talker와 `ros2 topic pub`은 각각 어떻게 되나요?\nros2 run demo_nodes_cpp talker\n\nros2 topic pub -t 11 -r 10 /hello \\\n    std_msgs/msg/String \"{data: hi}\"",
             ("talker와 pub 모두 보내지 않고 기다립니다.", "talker는 보내지 않고 기다리고, pub은 11번 보내고 끝납니다.", "talker는 계속 보내고, pub은 보내지 않고 기다립니다.", "talker는 계속 보내고, pub은 11번 보내고 끝납니다."), 2,
-            "데모 talker는 받는 노드가 없어도 글을 계속 보내고, 화면에 Publishing으로 시작하는 로그를 냅니다. `ros2 topic pub`에 `-t`로 횟수를 정하면 받는 노드가 하나 연결될 때까지 기다립니다. 그동안 화면에는 Waiting으로 시작하는 줄이 나오고 글은 하나도 보내지 않습니다.",
+            "데모 talker는 받는 노드가 없어도 글을 계속 보내고, 보낼 때마다 화면에 Publishing이 적힌 로그를 냅니다. `ros2 topic pub`에 `-t`로 횟수를 정하면 받는 노드가 하나 연결될 때까지 기다립니다. 그동안 화면에는 Waiting으로 시작하는 줄이 나오고 글은 하나도 보내지 않습니다.",
             "기초 4차시 교안 74, 97쪽", difficulty=6,
         ),
         Question(
-            "m10-b5-create", "아래처럼 패키지를 만들고 빌드한 뒤 `install/setup.bash`까지 읽었습니다. 함께 만든 노드를 켜는 명령의 두 빈칸을 순서대로, 사이를 한 칸 띄워 쓰세요.\nros2 pkg create --build-type ament_python \\\n    --node-name patrol guard_bot\nros2 run ____ ____",
+            "m10-b5-create", "아래처럼 패키지를 만들고 빌드한 뒤 `source install/setup.bash`까지 쳤습니다. 함께 만든 노드를 켜는 명령의 두 빈칸에 들어갈 이름을 차례로, 사이를 한 칸 띄워 쓰세요.\nros2 pkg create --build-type ament_python \\\n    --node-name patrol guard_bot\nros2 run ____ ____",
             (), "guard_bot patrol",
             "만드는 명령에서 patrol은 `--node-name`에 준 실행 파일 이름이고, 맨 뒤의 guard_bot이 패키지 이름입니다. `ros2 run`에는 패키지 이름을 먼저 쓰므로 만들 때 적은 순서와 반대가 됩니다.",
             "기초 5차시 교안 77, 81쪽", "빈칸", difficulty=5,
         ),
         Question(
-            "m10-b5-echo", "robot1이 5초 동안 전진 명령을 받고, 그동안 벽에는 닿지 않습니다. 위치 토픽 `/robot1/turtle1/pose`는 다른 터미널의 `ros2 topic echo`만 받고 있었습니다. 2초가 지났을 때 이 `echo`를 Ctrl+C로 껐습니다. 3초째에 robot1의 움직임과 위치 토픽의 구독자 수는 어떤가요?",
+            "m10-b5-echo", "robot1이 5초 동안 전진 명령을 받고, 그동안 벽에는 닿지 않습니다. 위치 토픽 `/robot1/turtle1/pose`를 받는 것은 다른 터미널의 `ros2 topic echo`뿐입니다. 2초가 지났을 때 이 `echo`를 Ctrl+C로 껐습니다. 3초째에 robot1의 움직임과 위치 토픽의 구독자 수는 어떤가요?",
             ("robot1은 멈춰 있고 구독자는 1개입니다.", "robot1은 계속 가고 구독자는 1개입니다.", "robot1은 멈춰 있고 구독자는 0개입니다.", "robot1은 계속 가고 구독자는 0개입니다."), 3,
             "`echo`는 위치를 받아 보기만 하므로 꺼도 robot1은 속도 명령을 따라 계속 갑니다. `echo`도 구독자 하나로 세기 때문에 끄면 1개에서 0개가 됩니다. robot1은 이 토픽에 위치를 보내는 쪽이라 구독자로 세지 않습니다.",
             "기초 5차시 교안 84, 86, 91쪽", difficulty=6,
@@ -1920,12 +1920,12 @@ EXAMS = (
         ),
         Question(
             "m10-i1-logname", "어떤 노드가 `node.get_logger().info()`로 아래 로그를 남겼습니다. 켤 때 친 명령과 소스 코드는 보지 못했습니다. 이 한 줄만 보고 확실히 알 수 있는 것은 무엇인가요?\n[INFO] [1796060285.213525403] [gate]: carrier ready",
-            ("노드 이름이 gate입니다.", "실행 이름이 gate입니다.", "소스 파일이 gate.py입니다.", "패키지 이름이 carrier입니다."), 0,
-            "로그에는 수준, 시각, 노드 이름, 메시지가 차례로 나오므로 gate는 노드 이름입니다. 실행 이름은 노드 이름과 다를 수 있고, carrier는 메시지에 적힌 글이라 패키지 이름이라고 단정할 수 없습니다.",
+            ("노드 이름이 gate입니다.", "실행 파일 이름이 gate입니다.", "소스 파일이 gate.py입니다.", "패키지 이름이 carrier입니다."), 0,
+            "로그에는 수준, 시각, 노드 이름, 메시지가 차례로 나오므로 gate는 노드 이름입니다. 실행 파일 이름은 노드 이름과 다를 수 있고, carrier는 메시지에 적힌 글이라 패키지 이름이라고 단정할 수 없습니다.",
             "입문 1차시 교안 64~65, 83쪽", difficulty=4,
         ),
         Question(
-            "m10-i2-default", "작업 서버 `work_server`가 켜져 있습니다. 다른 터미널의 파이썬 창에서 SetWorking을 불러온 뒤 아래 두 줄을 쳤더니 False가 나왔습니다. 이 False는 무슨 뜻인가요?\n>>> r = SetWorking.Response()\n>>> r.ok\nFalse",
+            "m10-i2-default", "작업 서버 `work_server`가 켜져 있습니다. 다른 터미널의 파이썬 창에서 서비스 타입 SetWorking을 import한 뒤 아래 두 줄을 쳤더니 False가 나왔습니다. 이 False는 무슨 뜻인가요?\n>>> r = SetWorking.Response()\n>>> r.ok\nFalse",
             ("이미 같은 상태라고 알리는 값입니다.", "아직 아무도 채우지 않은 기본값입니다.", "서버를 찾지 못했다고 알리는 값입니다.", "서버가 요청을 거절하고 보낸 값입니다."), 1,
             "응답 객체를 새로 만들면 bool 필드에는 기본값 False가 들어 있습니다. 이 두 줄은 서버가 켜져 있어도 요청을 보내지 않습니다. 거절이나 같은 상태를 뜻하는 False는 서버가 응답을 채워 보냈을 때만 나옵니다.",
             "입문 2차시 교안 67, 78쪽", difficulty=4,
@@ -1937,15 +1937,15 @@ EXAMS = (
             "입문 2차시 교안 17, 24쪽", "반환값", difficulty=5,
         ),
         Question(
-            "m10-i3-restart", "켜기(True) 요청을 처리한 서버를 Ctrl+C로 끄고 다시 켰습니다. 다시 켠 서버가 처음 받은 요청은 끄기(False)입니다. 이때 `on_set(False)`의 반환값을 따옴표 없이 쓰세요.\nclass WorkServer:\n    def __init__(self):\n        self.working = False\n    def on_set(self, want):\n        if want == self.working:\n            return 'no change'\n        self.working = want\n        return f'working={want}'",
+            "m10-i3-restart", "작업을 켜라는 요청(True)을 처리한 서버를 Ctrl+C로 종료하고 다시 실행했습니다. 다시 실행한 서버가 처음 받은 요청은 작업을 끄라는 요청(False)입니다. 이때 `on_set(False)`의 반환값을 따옴표 없이 쓰세요.\nclass WorkServer:\n    def __init__(self):\n        self.working = False\n    def on_set(self, want):\n        if want == self.working:\n            return 'no change'\n        self.working = want\n        return f'working={want}'",
             (), "no change",
-            "다시 켠 서버는 `__init__`부터 실행해 `working`이 False로 시작합니다. 끄기 요청과 지금 상태가 같으므로 no change가 나옵니다. working=False는 다시 켜기 전 서버가 갖고 있던 True가 남아 있다고 잘못 볼 때 나오는 답입니다.",
+            "다시 실행한 서버는 `__init__`부터 실행하므로 `working`이 False로 시작합니다. 끄라는 요청과 지금 상태가 같으므로 no change가 나옵니다. working=False는 종료하기 전 서버의 True가 남아 있다고 잘못 볼 때 나오는 답입니다.",
             "입문 3차시 교안 51, 55~57, 64쪽", "반환값", difficulty=6,
         ),
         Question(
-            "m10-i3-offlog", "거북이를 세우는 노드의 콜백 on_pose에서 멈춤을 판정하는 부분입니다. 끄기 요청을 받으면 이 노드는 `working`을 False로 바꾸고 멈춤 명령을 보냅니다. 노드를 두 번 돌렸습니다. A 때는 9.0에 닿기 전에 끄기 요청을 받아 멈췄고, B 때는 끄기 요청 없이 9.0을 넘어 멈췄습니다. 멈춘 뒤의 상태로 맞는 것은 무엇인가요?\nif not self.working:\n    return\nif msg.x >= 9.0:\n    self.working = False\n    self.get_logger().info(f'stop x={msg.x:.3f}')",
+            "m10-i3-offlog", "아래는 거북이를 세우는 노드의 콜백 on_pose에서 멈춤을 판정하는 부분입니다. 끄기 요청을 받으면 이 노드는 `working`을 False로 바꾸고 멈춤 명령을 보냅니다. 이 노드를 A와 B 두 번 돌렸습니다. A에서는 거북이의 x가 9.0에 닿기 전에 노드가 끄기 요청을 받아 거북이를 세웠고, B에서는 끄기 요청 없이 x가 9.0을 넘자 노드가 거북이를 세웠습니다. 멈춘 뒤의 상태로 맞는 것은 무엇인가요?\nif not self.working:\n    return\nif msg.x >= 9.0:\n    self.working = False\n    self.get_logger().info(f'stop x={msg.x:.3f}')",
             ("stop 로그는 둘 다, working=False는 A만", "stop 로그는 둘 다, working=False도 둘 다", "stop 로그는 B만, working=False는 둘 다", "stop 로그는 B만, working=False는 A만"), 2,
-            "A는 요청으로 `working`이 False가 되어 다음 위치부터 맨 앞의 return에서 끝나므로 stop 로그가 없습니다. B는 끄기 요청이 없었지만 9.0을 넘은 위치를 받았을 때 `working`을 False로 바꾸고 로그를 남깁니다.",
+            "A에서는 끄기 요청으로 `working`이 False가 됩니다. 그 뒤로는 위치를 받아도 맨 앞의 return에서 끝나므로 stop 로그가 없습니다. B에서는 끄기 요청이 없었지만, 9.0을 넘은 위치를 받았을 때 `working`을 False로 바꾸고 로그를 남깁니다.",
             "입문 3차시 교안 94, 98~99, 110~111쪽", difficulty=6,
         ),
         Question(
@@ -1957,43 +1957,43 @@ EXAMS = (
         Question(
             "m10-i4-count", "콜백 A와 B는 각각 count를 읽고 1을 더해 다시 씁니다. 앞의 네 줄은 A와 B가 겹쳐 불렸을 때, 그 아래는 하나씩 불렸을 때 실행되는 순서대로 적은 코드입니다. 화면에 나오는 두 값은 무엇인가요?\ncount = 0\na = count; b = count\ncount = a + 1; count = b + 1\nx = count\ncount = 0\na = count; count = a + 1\nb = count; count = b + 1\nprint(x, count)",
             ("2 1", "1 2", "2 2", "1 1"), 1,
-            "겹쳐 불리면 A와 B가 모두 0을 읽고 각각 1을 쓰므로 두 번 더해도 1입니다. 하나씩 불리면 A가 먼저 1을 쓰고, B는 그 1을 읽어 2를 씁니다. 같은 변수를 고치는 콜백을 같은 배타 그룹에 두면 하나씩 불립니다.",
+            "겹쳐 불리면 A와 B가 모두 0을 읽고 각각 1을 쓰므로 두 번 더해도 1입니다. 하나씩 불리면 A가 먼저 1을 쓰고, B는 그 1을 읽어 2를 씁니다. 같은 변수를 고치는 콜백을 같은 배타 콜백 그룹에 넣으면 겹치지 않고 한 번에 하나씩만 불립니다.",
             "입문 4차시 교안 54, 65~66쪽", difficulty=6,
         ),
         Question(
             "m10-i5-field", "클라이언트가 보낸 목표를 서버가 읽는 코드입니다. 서버의 `goal`은 받은 목표를 가리키는 목표 핸들(goal handle)입니다. 빈칸에 들어갈 낱말을 쓰세요.\n# 클라이언트\ngoal = MoveTo.Goal()\ngoal.target_x = 7.0\n# 서버\ndef execute(self, goal):\n    target = goal.____.target_x",
             (), "request",
-            "목표 핸들의 request에 클라이언트가 보낸 목표가 들어 있습니다. 두 코드의 변수 이름은 같은 goal이지만, 클라이언트 쪽은 목표 메시지이고 서버 쪽은 목표 핸들입니다. feedback과 result는 서버가 돌려줄 때 쓰는 이름입니다.",
+            "목표 핸들의 request에 클라이언트가 보낸 목표가 들어 있습니다. 두 코드의 변수 이름은 같은 goal이지만, 클라이언트 쪽은 목표 메시지이고 서버 쪽은 목표 핸들입니다. 헷갈리기 쉬운 feedback과 result는 서버가 클라이언트에 돌려주는 값의 이름입니다.",
             "입문 5차시 교안 36, 41~42, 80쪽", "빈칸", difficulty=4,
         ),
         Question(
-            "m10-i5-left", "x 2.0에 있는 거북이에게 목표 7.0을 보냈습니다. 이 클라이언트는 수락 응답을 받으면 결과를 기다리지 않고 종료합니다. 취소는 요청하지 않았고 이동 서버는 계속 켜져 있습니다. 클라이언트가 종료된 뒤 거북이는 어떻게 되나요?",
+            "m10-i5-left", "거북이는 x 2.0에 있습니다. 클라이언트가 이동 서버에 목표 7.0을 보내고, 수락 응답을 받자 결과를 기다리지 않고 종료했습니다. 취소는 요청하지 않았고 이동 서버는 계속 켜져 있습니다. 클라이언트가 종료된 뒤 거북이는 어떻게 되나요?",
             ("7.0 근처까지 가서 멈춥니다.", "7.0을 지나 벽까지 계속 갑니다.", "출발하지 않고 2.0에 머뭅니다.", "종료된 순간 그 자리에 멈춥니다."), 0,
             "이동과 정지는 목표를 수락한 서버가 맡습니다. 클라이언트가 먼저 끝나도 서버는 거북이를 목표 근처까지 보낸 뒤 멈춰 세웁니다. 도중에 멈추게 하려면 취소를 요청해야 하고, 클라이언트 종료가 취소를 대신하지는 않습니다.",
             "입문 5차시 교안 79~82쪽", difficulty=5,
         ),
         Question(
-            "m10-i6-beyond", "지금부터 20개를 더 나르면 끝나는 목표의 진행량을 1초마다 `sent`에 담습니다. 시작할 때 누적은 30개였습니다. 화면에 나오는 두 값을 공백 한 칸으로 띄워 쓰세요.\nstart, goal, sent = 30.0, 20.0, []\nfor total in [38.0, 45.0, 56.0, 60.0]:\n    sent.append(total - start)\n    if sent[-1] >= goal:\n        break\nprint(len(sent), sent[-1])",
+            "m10-i6-beyond", "시작할 때 누적은 30개이고, 목표는 그때부터 20개를 더 나르는 것입니다. 아래 코드는 1초마다 진행량을 `sent`에 담습니다. 화면에 나오는 두 값을 공백 한 칸으로 띄워 쓰세요.\nstart, goal, sent = 30.0, 20.0, []\nfor total in [38.0, 45.0, 56.0, 60.0]:\n    sent.append(total - start)\n    if sent[-1] >= goal:\n        break\nprint(len(sent), sent[-1])",
             (), "3 26.0",
             "진행량은 8.0, 15.0, 26.0 순서로 담기고 셋째에서 20.0을 넘어 끝납니다. 누적이 11.0만큼 한 번에 늘어서 마지막 값은 목표와 같은 20.0이 아니라 26.0입니다.",
             "입문 6차시 교안 57~58, 66쪽 · 강의 6:52:13", "출력", difficulty=6,
         ),
         Question(
-            "m10-i6-rerun", "노드 `reporter`는 `count_min` 이상 `count_max` 이하의 수를 골라 보고합니다. 두 값은 코드 기본값이 1과 9, 설정 파일이 10과 20입니다. 설정 파일을 launch로 넘겨 켠 뒤 `ros2 param set`을 써서 두 값을 5와 8로 바꿨습니다. 노드를 끄고 아래 명령으로 다시 켜면 어떤 수를 보고하나요?\nros2 run ex_calculator reporter \\\n    --ros-args -p count_max:=15",
+            "m10-i6-rerun", "노드 `reporter`는 `count_min` 이상 `count_max` 이하의 수를 골라 보고합니다. 두 값은 코드에 기본값 1과 9로, 설정 파일에 10과 20으로 적혀 있습니다. 설정 파일을 launch로 넘겨 켠 뒤 `ros2 param set`을 써서 두 값을 5와 8로 바꿨습니다. 노드를 끄고 아래 명령으로 다시 켜면 어떤 수를 보고하나요?\nros2 run ex_calculator reporter \\\n    --ros-args -p count_max:=15",
             ("10 이상 20 이하", "10 이상 15 이하", "5 이상 15 이하", "1 이상 15 이하"), 3,
-            "이 명령은 `count_max`만 15로 주므로 `count_min`은 코드 기본값 1로 시작합니다. 설정 파일은 launch가 넘길 때 들어가고, `ros2 param set`으로 바꾼 값은 노드를 끄면 남지 않습니다.",
+            "이 명령은 `count_max`만 15로 주므로 `count_min`은 코드 기본값 1로 시작합니다. 설정 파일의 10과 20은 launch로 켤 때 넘긴 값이라 이 명령에는 들어가지 않습니다. `ros2 param set`으로 바꾼 5와 8은 노드를 끌 때 사라집니다.",
             "입문 6차시 교안 108~114, 119, 126쪽 · 실습 1차시 강의 5:25:38", difficulty=6,
         ),
         Question(
             "m10-i7-last", "검수 서버는 틀린 횟수가 `max_wrong` 2를 넘으면 주문을 중단합니다. 지금 진행판에는 `wrong_left`가 0, `status`가 checking으로 나옵니다. `wrong_left`는 남은 허용 횟수입니다. 이 주문은 어떤 상태인가요?",
             ("검수 중이고 두 번 더 틀려야 중단됩니다.", "검수 중이고 한 번 더 틀리면 중단됩니다.", "검수 중이고 세 번 더 틀려야 중단됩니다.", "허용 횟수를 다 써서 이미 중단됐습니다."), 1,
-            "두 번 틀려 남은 허용 횟수가 0이지만, 2를 넘지는 않아 checking입니다. 한 번 더 틀려 3회가 되면 중단됩니다. 세 번 더 틀려야 중단된다는 답은 `max_wrong` 2를 지금부터 더 틀릴 수 있는 횟수로 잘못 읽은 것입니다. 이미 중단됐다면 `status`가 aborted로 나옵니다.",
+            "두 번 틀려 남은 허용 횟수가 0이지만, 틀린 횟수가 2를 넘지는 않아 `status`는 아직 checking입니다. 한 번 더 틀려 3회가 되면 중단됩니다. 세 번 더 틀려야 중단된다는 답은 `max_wrong` 2를 지금부터 더 틀릴 수 있는 횟수로 잘못 읽은 것입니다. 이미 중단됐다면 `status`가 aborted로 나옵니다.",
             "입문 7차시 교안 53~54, 75, 78~80쪽 · 강의 4:36:30", difficulty=4,
         ),
         Question(
-            "m10-i7-why", "검수 서버의 `max_wrong`은 2이고, 품목이 없는 빈 주문은 시작하자마자 중단합니다. 두 주문의 결과가 아래와 같을 때 A와 B가 끝난 까닭은 무엇인가요?\nA  complete: false  wrong: 0  status: ABORTED\nB  complete: false  wrong: 3  status: ABORTED",
+            "m10-i7-why", "검수 서버는 틀린 횟수가 `max_wrong` 2를 넘으면 주문을 중단하고, 품목이 없는 빈 주문은 시작하자마자 중단합니다. 두 주문의 결과가 아래와 같을 때 A와 B가 끝난 까닭은 무엇인가요?\nA  complete: false  wrong: 0  status: ABORTED\nB  complete: false  wrong: 3  status: ABORTED",
             ("A는 빈 주문, B는 허용 횟수 초과", "A는 취소 요청, B는 허용 횟수 초과", "A는 검수 완료, B는 허용 횟수 초과", "A는 허용 횟수 초과, B는 빈 주문"), 0,
-            "B는 틀린 횟수 3이 2를 넘어 중단됐습니다. A는 한 번도 틀리지 않고 중단됐으니 빈 주문입니다. 취소로 끝난 목표라면 상태가 ABORTED가 아니라 CANCELED로 나옵니다. 품목을 다 채운 주문은 complete가 true인 SUCCEEDED로 끝납니다.",
+            "B는 틀린 횟수 3이 2를 넘어 중단됐습니다. A는 한 번도 틀리지 않고 중단됐으니 빈 주문입니다. 취소로 끝난 목표라면 상태가 ABORTED가 아니라 CANCELED로 나옵니다. 품목을 다 채운 주문은 complete가 true, status가 SUCCEEDED로 나옵니다.",
             "입문 7차시 교안 87~88, 101~102, 121~122쪽 · 입문 5차시 교안 11쪽", difficulty=5,
         ),
         Question(
@@ -2003,27 +2003,27 @@ EXAMS = (
             "입문 8차시 교안 82쪽 · 강의 6:47:03", "반환값", difficulty=5,
         ),
         Question(
-            "m10-i8-axis", "위치는 10초부터, 속도 명령은 12초부터 기록됐고 정지 명령은 17초에 나왔습니다. 시각 목록 `pt`(위치)와 `ct`(속도 명령)를 아래처럼 바꿔 두 그래프를 한 시간축에 겹쳤습니다. 위치 그래프를 기준으로 보면 정지 명령은 실제로 나온 때와 비교해 어디에 그려지나요?\ns = [t - pt[0] for t in pt]\ncs = [t - ct[0] for t in ct]",
+            "m10-i8-axis", "위치는 10초부터, 속도 명령은 12초부터 기록됐습니다. 속도 명령 가운데 정지 명령은 17초에 나왔습니다. 시각 목록 `pt`(위치)와 `ct`(속도 명령)를 아래처럼 바꿔 두 그래프를 한 시간축에 겹쳤습니다. 위치 그래프를 기준으로 보면 정지 명령은 실제로 나온 때와 비교해 어디에 그려지나요?\ns = [t - pt[0] for t in pt]\ncs = [t - ct[0] for t in ct]",
             ("실제로 나온 때와 같은 곳", "실제로 나온 때보다 2초 늦은 곳", "실제로 나온 때보다 10초 이른 곳", "실제로 나온 때보다 2초 이른 곳"), 3,
             "위치 그래프에서 17초는 17 - 10으로 7초 자리입니다. 정지 명령은 17 - 12로 5초에 그려져 2초 이릅니다. 두 그래프의 시각을 맞추려면 `ct`에서도 같은 `pt[0]`을 빼야 합니다.",
             "입문 8차시 교안 68, 82쪽 · 강의 6:16:00", difficulty=6,
         ),
         Question(
-            "m10-i9-start-time", "정류장을 도는 `tour`는 켜지고 2초 뒤에 이동 서버와 이어져 첫 목표를 보냈고, 10초를 더 돌아 한 바퀴를 마쳤습니다. 시작 시각을 A는 `__init__`에서, B는 첫 목표를 보낼 때 담습니다. 두 방식이 내는 한 바퀴의 시간은 얼마쯤인가요?",
+            "m10-i9-start-time", "`tour`는 거북이를 정류장마다 차례로 보냅니다. `tour`는 켜지고 2초 뒤에 이동 서버와 이어져 첫 목표를 보냈습니다. 첫 목표를 보내고 10초 뒤에 거북이가 한 바퀴를 마쳤습니다. 한 바퀴의 시간을 A와 B 두 방식으로 구합니다. A는 시작 시각을 `__init__`에서 담고, B는 첫 목표를 보낼 때 담습니다. 두 방식이 낸 시간은 각각 얼마쯤인가요?",
             ("A는 10초, B는 12초", "A와 B 모두 10초", "A는 12초, B는 10초", "A와 B 모두 12초"), 2,
-            "A는 노드를 만들 때부터 세므로 서버를 기다린 2초가 더 들어갑니다. 끝난 시각은 같아도 뺄 시작 시각이 다르며, 실제로 돈 시간은 B가 낸 10초입니다.",
+            "A는 노드를 만들 때부터 세므로 서버를 기다린 2초가 더 들어갑니다. 끝난 시각은 같아도 뺄 시작 시각이 다르며, 거북이가 실제로 움직인 시간은 B가 낸 10초입니다.",
             "입문 9차시 교안 62~63쪽 · 강의 5:00:20", difficulty=5,
         ),
         Question(
-            "m10-i9-cancel-proof", "거북이가 x=2.0으로 가는 도중에 취소를 요청했습니다. 그 뒤 1초 간격으로 x를 두 번 읽었더니 모두 2.50입니다. 취소가 처리되어 멈췄는지 알려면 무엇을 더 확인해야 하나요?",
+            "m10-i9-cancel-proof", "거북이가 x=2.0으로 가는 도중에 취소를 요청했습니다. 그 뒤 1초 간격으로 x를 두 번 읽었더니 모두 2.50입니다. 취소 때문에 멈춘 것인지 알려면 무엇을 더 확인해야 하나요?",
             ("10초 뒤에 다시 읽은 x도 2.50인지", "액션 결과의 상태가 `CANCELED`인지", "취소 요청을 보냈다는 로그가 있는지", "목표의 `accepted`가 True인지"), 1,
-            "turtlesim의 거북이는 취소하지 않았어도 속도 명령이 1초 넘게 끊기면 스스로 멈춥니다. 그래서 x가 같다는 것만으로는 취소가 처리되어 멈췄는지 알 수 없습니다. 요청 로그는 보냈다는 뜻일 뿐이고, 처리된 결과는 상태에 나옵니다.",
+            "turtlesim의 거북이는 취소하지 않았어도 속도 명령이 1초 넘게 끊기면 스스로 멈춥니다. 그래서 x가 같다는 것만으로는 취소 때문에 멈췄는지 알 수 없습니다. 요청 로그는 취소를 요청했다는 뜻일 뿐이고, 목표가 취소로 끝났는지는 액션 결과의 상태에 나옵니다.",
             "입문 9차시 과제 8번 · 교안 42, 110쪽", difficulty=4,
         ),
         Question(
-            "m10-p1-domain-steps", "터틀봇3를 켠 터미널과 새 터미널 모두 `ROS_DOMAIN_ID`가 비어 있습니다. 새 터미널에서 아래를 차례로 칩니다. `ros2 node list` 네 번 가운데 로봇의 노드가 나오는 것은 몇 번인지 숫자로 쓰세요.\nros2 node list\nexport ROS_DOMAIN_ID=8\nros2 node list\nROS_DOMAIN_ID=0 ros2 node list\nros2 node list",
+            "m10-p1-domain-steps", "터틀봇3를 켠 터미널과 새 터미널 모두 `ROS_DOMAIN_ID`가 비어 있습니다. 새 터미널에서 아래를 차례로 칩니다. `ros2 node list`를 네 번 치는 동안 로봇의 노드가 목록에 나오는 횟수를 숫자로 쓰세요.\nros2 node list\nexport ROS_DOMAIN_ID=8\nros2 node list\nROS_DOMAIN_ID=0 ros2 node list\nros2 node list",
             (), "2",
-            "값이 비어 있으면 0번을 쓰므로 첫째와 셋째에서만 로봇과 번호가 같습니다. 명령 앞에 붙인 값은 그 한 번에만 쓰여 넷째에서는 다시 8번입니다.",
+            "값이 비어 있으면 0번을 쓰므로 첫 번째와 세 번째 `ros2 node list`에서만 로봇과 번호가 같습니다. 명령 앞에 붙인 값은 그 한 번에만 쓰여, 네 번째 `ros2 node list`에서는 다시 8번입니다.",
             "실습 1차시 교안 76~79쪽 · 강의 6:18:40, 6:34:06", "출력", difficulty=6,
         ),
         Question(

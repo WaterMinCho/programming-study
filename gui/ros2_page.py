@@ -28,15 +28,15 @@ def add_prompt(box, prompt):
 
 
 class PlainPara(RichPara):
-    """직접 쓴 답. 줄 높이는 RichPara 와 같고 글은 HTML 이나 마크다운으로 읽지 않음."""
+    """직접 쓰는 문제의 내 답과 정답에 씀. 줄 높이는 RichPara 와 같고 글은 HTML 이나 마크다운으로 읽지 않음."""
     def markup(self, text):
         return Para.markup(self, text)
 
 
 class SourceNote(Para):
-    """단추 옆 출처. 한 줄 폭을 권하되 단추 옆에 남는 폭(room)을 넘지 않음.
-    Para 가 권하는 폭은 글꼴 엔진마다 달라 쓰지 않음. 같은 출처에 맥은 320px, FreeType(리눅스)은 한 줄 폭 614px 을 권했음.
-    최소 폭으로 넓히면 QLabel 이 그 폭을 기억해, 창을 줄인 뒤에도 막대가 두 줄 배치로 남음."""
+    """단추 옆에 출처를 보여 줌. sizeHint 는 글 한 줄의 폭이고, 단추 옆에 남는 폭(room)을 넘지 않음.
+    Para 의 sizeHint 는 글꼴 엔진마다 달라 쓰지 않음. 같은 출처가 맥에서는 320px, FreeType(리눅스)에서는 한 줄 폭인 614px 로 나왔음.
+    setMinimumWidth 로 넓히면 QLabel 이 그 폭을 기억해, 창을 줄인 뒤에도 막대가 두 줄 배치로 남음."""
     room = 0
 
     def sizeHint(self):
@@ -94,7 +94,7 @@ class Ros2Page(QWidget):
         column.addWidget(self.answer_row)
         self.footer = kit.BottomBar(dense=True)
         _, top, right, bottom = self.footer.row.getContentsMargins()
-        self.footer.row.setContentsMargins(kit.DENSE_MARGIN, top, right, bottom)  # 왼쪽이 글자 단추가 아닌 출처라 위 카드와 같은 선에 둠
+        self.footer.row.setContentsMargins(kit.DENSE_MARGIN, top, right, bottom)  # 왼쪽에 글자 단추 대신 출처가 있어, 출처의 왼쪽 끝을 위 카드에 맞춤
         self.source = kit.typed(SourceNote(line=theme.TYPE["caption"][1], font=theme.font("caption")), "caption")
         self.source.setProperty("tone", "secondary")
         self.footer.add_tool(self.source)
@@ -166,7 +166,7 @@ class Ros2Page(QWidget):
         self.fit_source()
 
     def fit_source(self):
-        """단추 옆에 남는 폭을 출처에 알려 줌. 막대의 폭은 창을 줄이기 전 값일 수 있어 폭이 같은 이 화면으로 셈함."""
+        """단추 옆에 남는 폭을 출처에 알려 줌. 막대의 폭은 창을 줄이기 전 값일 수 있어, 막대와 폭이 같은 이 화면의 폭으로 셈함."""
         left, _, right, _ = self.footer.row.getContentsMargins()
         self.source.room = self.width() - left - right - theme.GAP["group"] - self.footer.action_row.natural_width()
         self.source.updateGeometry()
@@ -408,7 +408,8 @@ class Ros2Page(QWidget):
         QTimer.singleShot(0, self.reveal_feedback)
 
     def confirm_submit(self):
-        # 앞 문제에서 [다음 문제]를 빠르게 두 번 누르면 같은 자리의 [제출하고 채점]도 눌려, AI 모의고사처럼 먼저 물음.
+        # 마지막 문제까지 답한 뒤 그 앞 문제로 돌아가 [다음 문제]를 빠르게 두 번 누르면 같은 자리의 [제출하고 채점]도 눌림.
+        # AI 모의고사처럼 제출할지 먼저 물음.
         dialog = self.win.ask("모의고사 제출", "모의고사를 제출하고 결과를 확인합니다.",
                               (("계속 풀기", "stay"), ("제출", "submit")),
                               lambda choice: self.finish() if choice == "submit" else self.attempt.resume())
