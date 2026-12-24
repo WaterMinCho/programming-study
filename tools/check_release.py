@@ -94,6 +94,10 @@ CASES = (
     "tests.test_gui_submission.DirectSubmissionTest.test_pending_submission_and_result_fit_small_window_largest_text_both_themes",
     "tests.test_gui_submission.DirectSubmissionTest.test_file_preview_is_optional_and_server_connection_requires_verified_team",
     "tests.test_gui_auto_submission.AutomaticSubmissionTest.test_notice_keeps_existing_consent_and_fits_small_window_max_text_both_themes",
+    "tests.test_gui_ros2.Ros2Test.test_tab_names_fit_the_smallest_window_and_share_a_wide_one_equally",
+    "tests.test_gui_ros2.Ros2Test.test_verdict_is_visible_even_when_the_explanation_is_longer_than_the_window",
+    "tests.test_gui_ros2.Ros2Test.test_no_question_needs_sideways_scrolling_in_the_smallest_window",
+    "tests.test_gui_ros2.Ros2Test.test_source_uses_the_free_width_beside_the_button",
 )
 CLOSED_CASES = frozenset(name for name in CASES if ".HomeAndGitTest." in name)
 

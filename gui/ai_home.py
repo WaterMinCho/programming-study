@@ -4,7 +4,10 @@
 읽던 단계, 단원 연습, 날짜를 띄운 복습 기록을 구분해 표시함.
 분류 선택을 고정하고 현재 과정의 목록과 공개 준비 상태를 표시함.
 모의고사 탭은 개론 세션으로 화면을 그리며 개론·응용 회차를 한 목록에 보임."""
+import math
+
 from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtGui import QFontMetricsF
 from PyQt6.QtWidgets import QBoxLayout, QWidget
 
 from aiprep import bank
@@ -17,7 +20,7 @@ from session import SessionError
 
 class CourseTabs(kit.NavigationTabs):
     """AI 개론·응용 과정 탭과 모의고사 탭. 공통 탭 동작은 그대로 두고 surface_alt 바탕(모서리 8, 안쪽 4) 위에 세 탭을 둠.
-    고른 탭만 흰 면과 주 색 글자로 띄우고 안 고른 탭은 바탕 없이 muted 글자로 둠.
+    고른 탭만 흰 면과 파란 글자(link)로 띄우고 안 고른 탭은 바탕 없이 muted 글자로 둠.
     어두운 테마에서는 surface 가 surface_alt 보다 어두워 고른 탭이 꺼져 보이므로 틀을 surface, 고른 탭을 hover,
     안 고른 탭에 마우스를 올린 바탕을 surface_alt 로 두어 틀 < 올림 < 고름 순으로 밝게 함."""
     def __init__(self, names, deferred=False):
@@ -34,6 +37,10 @@ class CourseTabs(kit.NavigationTabs):
         color = lambda key: theme.qcolor(key).name()
         dark = theme.state["scheme"] == "dark"
         frame, over, picked = ("surface", "surface_alt", "hover") if dark else ("surface_alt", "hover", "surface")
+        # 앱 스타일의 min-width: 0 때문에 작은 창에서 긴 이름이 잘려, 글자 폭을 탭마다 최소 폭으로 둠
+        text = QFontMetricsF(theme.font("headline", True))
+        widths = "".join(f'QPushButton#tab[text="{tab.text()}"] {{ min-width: {math.ceil(text.horizontalAdvance(tab.text())) + 1}px; }}\n'
+                         for tab in self.buttons)
         self.setStyleSheet(f"""
             QWidget#course_tabs {{ background: {color(frame)}; border-radius: {theme.RADIUS['dense_card']}px; }}
             QPushButton#tab {{ background: transparent; color: {color('muted')};
@@ -41,11 +48,12 @@ class CourseTabs(kit.NavigationTabs):
                 min-height: {height}px; max-height: {height}px; padding: 1px 17px;
                 border: 1px solid transparent; border-radius: {theme.RADIUS['dense_control']}px; }}
             QPushButton#tab:hover {{ background: {color(over)}; }}
-            QPushButton#tab:checked {{ background: {color(picked)}; color: {color('primary')};
+            QPushButton#tab:checked {{ background: {color(picked)}; color: {color('link')};
                 border-color: {color('line')}; }}
             QPushButton#tab:focus {{ border: 2px dashed {color('focus')}; padding: 0 16px; }}
             QPushButton#tab:disabled {{ color: {color('faint')}; }}
             QPushButton#tab:checked:disabled {{ background: {color(picked)}; }}
+            {widths}
         """)
 
 
