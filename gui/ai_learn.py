@@ -65,7 +65,9 @@ def reading_heading(title, description):
 
 
 def code_span(text):
-    """인라인 코드 조각을 코드 글꼴과 code_bg 바탕의 span 으로. QLabel 리치 텍스트는 문서 CSS 를 받지 않아 style 을 직접 씀."""
+    """인라인 코드 조각을 코드 글꼴과 code_bg 바탕의 span 으로. QLabel 리치 텍스트는 문서 CSS 를 받지 않아 style 을 직접 씀.
+    `/scan` 이나 `~/lab` 이 / 뒤에서 두 줄로 나뉘지 않게 그 자리에 폭이 없는 붙임 문자(U+2060, D2Coding 에 있음)를 넣음."""
+    text = re.sub(r"(?<!\S)(~?/)(?=\w)", "\\1\u2060", text)
     families = ", ".join("'%s'" % name for name in theme.code_families())
     return '<span style="font-family: %s; background-color: %s;">%s</span>' % (families, theme.color("code_bg"), html.escape(text, quote=False))
 
