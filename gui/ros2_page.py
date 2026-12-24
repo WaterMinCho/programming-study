@@ -34,14 +34,14 @@ class PlainPara(RichPara):
 
 
 class SourceNote(Para):
-    """단추 옆 출처. 줄바꿈하는 글은 자리가 남아도 좁은 폭을 권해 두 줄로 나뉘므로 room 까지는 한 줄 폭을 권함.
+    """단추 옆 출처. 한 줄 폭을 권하되 단추 옆에 남는 폭(room)을 넘지 않음.
+    Para 가 권하는 폭은 글꼴 엔진마다 달라 쓰지 않음. 같은 출처에 맥은 320px, FreeType(리눅스)은 한 줄 폭 614px 을 권했음.
     최소 폭으로 넓히면 QLabel 이 그 폭을 기억해, 창을 줄인 뒤에도 막대가 두 줄 배치로 남음."""
     room = 0
 
     def sizeHint(self):
-        size = super().sizeHint()
         width = min(self.room, self.fontMetrics().horizontalAdvance(self.plain) + 2)
-        return QSize(width, self.heightForWidth(width)) if self.plain and width > size.width() else size
+        return QSize(width, self.heightForWidth(width)) if self.plain and width > 0 else super().sizeHint()
 
 
 class Ros2Page(QWidget):
