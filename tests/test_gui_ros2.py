@@ -919,8 +919,9 @@ class Ros2Test(HubTest):
         longest = max(bank, key=lambda q: len(q.source))
         usual = sorted(bank, key=lambda q: len(q.source))[len(bank) * 3 // 4]
         # 큰 글자로 넓은 창에서 채점한 뒤 창을 줄이는 순서도 봄. 넓을 때의 폭이 남으면 막대가 두 줄 배치로 바뀜.
-        for q, sizes in ((usual, ((1280, 800, "normal"), (900, 650, "larger"), (760, 480, "larger"))),
-                         (longest, ((1280, 800, "normal"), (1280, 800, "larger"), (760, 480, "larger"), (1280, 800, "larger")))):
+        # 윈도우 검사(tools/check_release.py)는 시험이 끝난 창이 화면 안에 있어야 하므로 작은 창으로 끝냄.
+        for q, sizes in ((longest, ((1280, 800, "normal"), (1280, 800, "larger"), (760, 480, "larger"), (1280, 800, "larger"))),
+                         (usual, ((1280, 800, "normal"), (900, 650, "larger"), (760, 480, "larger")))):
             win.resize(1280, 800)
             page.start("확인", (q,))
             page.choices.rows[0].box.setChecked(True)
