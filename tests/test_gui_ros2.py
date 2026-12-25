@@ -623,7 +623,7 @@ class Ros2Test(HubTest):
             guikit.click(page.lessons[1])
             self.assertEqual(page.questions, EXAMS[1].questions)
             self.assertFalse(page.previous.isEnabled())
-            self.assertFalse(page.action.isEnabled())
+            self.assertTrue(page.action.isEnabled())
             guikit.click(page.choices.rows[1])
             guikit.click(page.action)
             guikit.click(page.choices.rows[2])
@@ -670,7 +670,7 @@ class Ros2Test(HubTest):
             self.assertEqual(page.choices.picked(), [wrong])
             for i, q in enumerate(exam.questions[1:], 1):
                 if i > 1:
-                    self.assertFalse(page.action.isEnabled())
+                    self.assertIsNone(page.answers[i])
                     guikit.click(page.choices.rows[page.order.index(q.answer)])
                 self.assertFalse(page.feedback.isVisible())
                 self.assertFalse(page.source.text())
@@ -735,6 +735,178 @@ class Ros2Test(HubTest):
             self.open_exams()
             self.assertTrue(all(row.end.text() == "미응시" for row in page.lessons))
             self.assertEqual(page.counts(), (0, len(QUESTIONS), 0))
+
+    def answer(self, page, q):
+        if q.choices:
+            page.choices.rows[page.order.index(q.answer)].box.setChecked(True)
+        else:
+            page.entry.setText(q.answer)
+
+    def test_exam_questions_can_be_skipped_and_filled_in_before_submitting(self):
+        win = self.boot()
+        page = self.open_exams()
+        exam = EXAMS[6]
+        store = win.privacy.consent.collections["ros2"]
+        third, last = exam.questions[2], exam.questions[-1]
+        self.assertEqual([bool(exam.questions[n].choices) for n in (0, 2, -1)], [False, True, True])
+        guikit.click(page.lessons[6])
+        for number, q in enumerate(exam.questions, 1):
+            self.assertTrue(page.action.isEnabled())
+            if number not in (1, 3, 13):
+                self.answer(page, q)
+            guikit.click(page.action)
+        self.assertEqual(win.dialog.text.text(), "모의고사를 제출하고 결과를 확인합니다.\n비운 문제가 3개 있습니다(1, 3, 13번).\n"
+                                                 "지금 제출하면 비운 문제는 오답으로 처리합니다.")
+        self.assertEqual(win.dialog.buttons["blank"].objectName(), "primary")
+        self.choose("blank")
+        self.assertEqual((page.index, page.entry.text()), (0, ""))
+        self.assertIsNotNone(page.attempt.started)
+        self.answer(page, exam.questions[0])
+        for index, text in ((2, "다음 비운 문제"), (12, "제출하고 채점")):
+            guikit.click(page.action)
+            self.assertEqual((page.index, page.action.text()), (index, text))
+        guikit.click(page.action)
+        self.assertIn("비운 문제가 2개 있습니다(3, 13번).", win.dialog.text.text())
+        self.choose("stay")
+        guikit.click(page.previous)
+        self.assertEqual((page.index, page.action.text()), (11, "다음 문제"))
+        guikit.click(page.action)
+        self.assertEqual((page.index, page.action.text()), (12, "제출하고 채점"))
+        self.assertFalse(any(key.startswith("ros2/") for key in self.settings.allKeys()))
+        self.assertEqual(store.status()["events"], 0)
+        guikit.click(page.action)
+        self.choose("submit")
+        self.assertEqual((page.score, page.missed), (11, (third, last)))
+        self.assertEqual(page.retry.text(), "틀리거나 비운 2문제 다시 풀기")
+        for number, q in ((3, third), (13, last)):
+            labels = {label.text(): label for label in page.body.itemAt(number).widget().findChildren(QLabel) if label.isVisible()}
+            self.assertEqual(labels["%d번  ·  비움" % number].property("tone"), "secondary")
+            self.assertIn("정답  ·  " + q.choices[q.answer], labels)
+            self.assertFalse(any(text.startswith("내 답") for text in labels))
+        grades = [r["data"] for r in store.snapshot(include_answers=True) if r["kind"] == "mock_answer"]
+        self.assertEqual([grade["position"] for grade in grades], [1, 2, *range(4, 13)])
+        self.assertEqual({grade["result"] for grade in grades}, {"pass"})
+        self.assertEqual((store.missed, store.error), (0, ""))
+        guikit.click(page.retry)
+        self.assertEqual(page.questions, (third, last))
+        self.assertFalse(page.action.isEnabled())
+        guikit.click(page.top.back)
+        self.assertEqual(page.wrong, (third, last))
+        self.assertEqual(page.lessons[6].end.text(), "최근 제출 11/13")
+
+    def test_double_click_does_not_pass_over_an_unanswered_question(self):
+        win = self.boot()
+        page = self.open_exams()
+        left = Qt.MouseButton.LeftButton
+
+        def double_click():
+            QTest.mouseClick(page.action, left)
+            QTest.mouseDClick(page.action, left)
+            QTest.mouseRelease(page.action, left)
+            guikit.pump()
+
+        guikit.click(page.lessons[0])
+        self.answer(page, page.questions[0])
+        double_click()
+        self.assertEqual(page.index, 1)
+        self.answer(page, page.questions[1])
+        guikit.click(page.previous)
+        double_click()  # 이미 답한 문제는 빠르게 넘길 수 있음
+        self.assertEqual(page.index, 2)
+        while page.index < 8:
+            page.action.click()
+        double_click()
+        self.assertEqual(page.index, 9)
+        self.assertIsNone(win.dialog)
+        self.assertEqual(page.action.text(), "제출하고 채점")
+
+    def test_staying_after_going_to_skipped_questions_opens_every_question_again(self):
+        win = self.boot()
+        page = self.open_exams()
+        for close in (lambda: self.choose("stay"), lambda: QTest.keyClick(win.dialog, Qt.Key.Key_Escape)):
+            guikit.click(page.lessons[0])
+            for q in page.questions:
+                if page.index:
+                    self.answer(page, q)
+                page.action.click()
+            self.choose("blank")
+            self.assertEqual((page.index, page.action.text()), (0, "제출하고 채점"))
+            choices = page.choices
+            guikit.click(page.action)
+            close()
+            guikit.pump()
+            self.assertEqual((page.index, page.action.text()), (0, "다음 문제"))
+            self.assertIs(page.choices, choices)
+            self.assertIsNotNone(page.attempt.started)
+            for index in range(1, 10):
+                page.action.click()
+                self.assertEqual(page.index, index)
+            page.action.click()
+            self.choose("blank")
+            guikit.click(page.top.back)
+            self.choose("leave")
+        guikit.click(page.lessons[1])
+        self.assertEqual(page.action.text(), "다음 문제")
+
+    def test_exam_submitted_without_any_answer_is_not_counted_as_study(self):
+        win = self.boot()
+        page = self.open_exams()
+        exam = EXAMS[6]
+        store = win.privacy.consent.collections["ros2"]
+        guikit.click(page.lessons[6])
+        with mock.patch.object(win.privacy, "activity_mark") as mark:
+            for _ in exam.questions:
+                page.action.click()
+            self.choose("submit")
+            mark.assert_not_called()
+        self.assertEqual((page.score, page.missed), (0, exam.questions))
+        self.assertEqual((store.status()["events"], store.missed, store.error), (0, 0, ""))
+        guikit.click(page.done)
+        self.assertEqual(page.wrong, exam.questions)
+        self.assertEqual(page.lessons[6].end.text(), "최근 제출 0/13")
+
+    def skip_whole_exam(self):
+        """가장 작은 창과 가장 큰 글자에서 30문제를 모두 비우고 제출 창을 띄움."""
+        self.addCleanup(theme.set_text, theme.state["text"])
+        win = self.boot()
+        win.resize(760, 480)
+        win.set_text("larger")
+        page = self.open_exams()
+        guikit.click(page.lessons[8])
+        for _ in page.questions:
+            page.action.click()
+        guikit.pump()
+        return win, page
+
+    def buttons_fit(self, holder, buttons):
+        from PyQt6.QtCore import QPoint, QRect
+
+        spots = [QRect(button.mapTo(holder, QPoint()), button.size()) for button in buttons]
+        for button, spot in zip(buttons, spots):
+            self.assertGreaterEqual(button.width(), button.sizeHint().width(), button.text())
+            self.assertTrue(holder.rect().contains(spot), button.text())
+        self.assertFalse(any(a.intersects(b) for n, a in enumerate(spots) for b in spots[:n]))
+
+    def test_submit_dialog_shows_every_skipped_number_in_the_smallest_window(self):
+        win, page = self.skip_whole_exam()
+        dialog = win.dialog
+        if win.screen().availableGeometry().width() < win.width():
+            self.skipTest("가상 화면이 창보다 작으면 제출 창도 화면에 맞춰 줄어듦")
+        self.assertIn("비운 문제가 30개 있습니다(%s번)." % ", ".join(str(n) for n in range(1, 31)), dialog.text.text())
+        self.assertLessEqual(dialog.width(), win.width())
+        self.assertLessEqual(dialog.height(), win.height())
+        self.assertGreaterEqual(dialog.text.height(), dialog.text.heightForWidth(dialog.text.width()))
+        self.assertEqual(dialog.shell.scroll.horizontalScrollBar().maximum(), 0)
+        self.assertEqual(dialog.shell.scroll.verticalScrollBar().maximum(), 0)
+        self.buttons_fit(dialog, list(dialog.buttons.values()))
+
+    def test_results_with_skipped_questions_fit_the_smallest_window(self):
+        win, page = self.skip_whole_exam()
+        self.choose("submit")
+        guikit.pump()
+        self.assertEqual(page.retry.text(), "틀리거나 비운 30문제 다시 풀기")
+        self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
+        self.buttons_fit(page, [page.done, page.retry])
 
     def test_multiline_question_keeps_the_input_visible_while_scrolling(self):
         self.addCleanup(theme.set_text, theme.state["text"])
@@ -1019,10 +1191,10 @@ class Ros2Test(HubTest):
         def open_first_entry():
             guikit.click(page.lessons[7])
             self.assertEqual(page.questions, EXAMS[7].questions)
-            for q in page.questions:
+            for i, q in enumerate(page.questions):
                 if not q.choices:
                     self.assertEqual(page.entry.text(), "")
-                    self.assertFalse(page.action.isEnabled())
+                    self.assertIsNone(page.answers[i])
                     return
                 page.choices.rows[0].box.setChecked(True)
                 guikit.click(page.action)
@@ -1062,7 +1234,7 @@ class Ros2Test(HubTest):
         missed = exam.questions[written]
         wrong = "직접 쓴 오답"
         for i, q in enumerate(exam.questions):
-            self.assertFalse(page.action.isEnabled())
+            self.assertIsNone(page.answers[i])
             if q.choices:
                 page.choices.rows[page.order.index(q.answer)].box.setChecked(True)
                 self.assertFalse(any(row.tag.text() for row in page.choices.rows))
@@ -1079,11 +1251,9 @@ class Ros2Test(HubTest):
                         guikit.click(page.previous)
                     self.assertEqual(page.index, i)
                     self.assertEqual(page.entry.text(), f"  {q.answer}  ")
-                    self.assertTrue(page.action.isEnabled())
                     page.entry.setText("   ")
-                    self.assertFalse(page.action.isEnabled())
-                    page.action.click()
-                    self.assertEqual(page.index, i)
+                    self.assertIsNone(page.answers[i])
+                    self.assertTrue(page.action.isEnabled())
                     page.entry.setText(wrong)
             self.assertTrue(page.action.isEnabled())
             self.assertFalse(page.feedback.isVisible())

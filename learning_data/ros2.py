@@ -104,7 +104,8 @@ class Attempt:
 
     def save(self, consent, questions, answers, index):
         store = consent.collections["ros2"]
-        indices = range(len(questions)) if self.mode == "mock" else (index,)
+        # record 는 모든 문제를 답한 것으로 적음. 비운 문제를 넣으면 서버에 답하고 틀린 문제로 남아서 뺌.
+        indices = [i for i, answer in enumerate(answers) if answer is not None] if self.mode == "mock" else (index,)
         entries = [(i+1, questions[i], questions[i].matches(answers[i]), self.contexts.get(i)) for i in indices]
         try:
             store.record(self.run, self.mode, entries)
