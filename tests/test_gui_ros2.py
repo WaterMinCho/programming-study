@@ -844,6 +844,7 @@ class Ros2Test(HubTest):
             page.action.click()
             self.choose("blank")
             guikit.click(page.top.back)
+            self.choose("leave")
         guikit.click(page.lessons[1])
         self.assertEqual(page.action.text(), "다음 문제")
 
