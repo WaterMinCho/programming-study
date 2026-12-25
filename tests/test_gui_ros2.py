@@ -820,6 +820,33 @@ class Ros2Test(HubTest):
         self.assertIsNone(win.dialog)
         self.assertEqual(page.action.text(), "제출하고 채점")
 
+    def test_staying_after_going_to_skipped_questions_opens_every_question_again(self):
+        win = self.boot()
+        page = self.open_exams()
+        for close in (lambda: self.choose("stay"), lambda: QTest.keyClick(win.dialog, Qt.Key.Key_Escape)):
+            guikit.click(page.lessons[0])
+            for q in page.questions:
+                if page.index:
+                    self.answer(page, q)
+                page.action.click()
+            self.choose("blank")
+            self.assertEqual((page.index, page.action.text()), (0, "제출하고 채점"))
+            choices = page.choices
+            guikit.click(page.action)
+            close()
+            guikit.pump()
+            self.assertEqual((page.index, page.action.text()), (0, "다음 문제"))
+            self.assertIs(page.choices, choices)
+            self.assertIsNotNone(page.attempt.started)
+            for index in range(1, 10):
+                page.action.click()
+                self.assertEqual(page.index, index)
+            page.action.click()
+            self.choose("blank")
+            guikit.click(page.top.back)
+        guikit.click(page.lessons[1])
+        self.assertEqual(page.action.text(), "다음 문제")
+
     def test_exam_submitted_without_any_answer_is_not_counted_as_study(self):
         win = self.boot()
         page = self.open_exams()

@@ -334,8 +334,7 @@ class Ros2Page(QWidget):
         self.previous.setVisible(self.exam)
         self.previous.setEnabled(self.index > 0)
         if self.exam:
-            self.action.setText("제출하고 채점" if self.following() is None else
-                                "다음 비운 문제" if self.filling else "다음 문제")
+            self.name_action()
         else:
             self.action.setText("정답 확인")
         self.action.setEnabled(self.exam)
@@ -375,6 +374,10 @@ class Ros2Page(QWidget):
         """다음에 열 문제의 위치. 더 열 문제가 없으면 None."""
         rest = range(self.index + 1, len(self.questions))
         return next((i for i in rest if not self.filling or self.answers[i] is None), None)
+
+    def name_action(self):
+        self.action.setText("제출하고 채점" if self.following() is None else
+                            "다음 비운 문제" if self.filling else "다음 문제")
 
     def eventFilter(self, target, event):
         # 답을 넣고 [다음 문제]를 더블클릭하면 두 번째 클릭이 방금 열린 문제를 비운 채 넘김. 그 클릭을 버림.
@@ -436,6 +439,11 @@ class Ros2Page(QWidget):
                 len(blank), ", ".join(str(i + 1) for i in blank))
             buttons = (("비운 문제로 가기", "blank"), *buttons)
 
+        def stay():
+            self.filling = False  # 끄지 않으면 1번만 비웠을 때 다른 문제로 갈 단추가 없음
+            self.name_action()
+            self.attempt.resume()
+
         def choose(choice):
             if choice == "submit":
                 self.finish()
@@ -443,9 +451,9 @@ class Ros2Page(QWidget):
                 self.index, self.filling = blank[0], True
                 self.show_question()
             else:
-                self.attempt.resume()
+                stay()
         dialog = self.win.ask("모의고사 제출", text, buttons, choose)
-        dialog.rejected.connect(self.attempt.resume)
+        dialog.rejected.connect(stay)
 
     def grade(self, q, answer):
         correct = q.matches(answer)
