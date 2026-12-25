@@ -1,7 +1,7 @@
 """ROS 2 연습과 모의고사. 오답·점수는 이 기기에 두고 연구 기록은 동의한 경우에만 별도로 저장함."""
 import random
 
-from PyQt6.QtCore import QPoint, QSettings, QSize, Qt, QTimer
+from PyQt6.QtCore import QEvent, QPoint, QSettings, QSize, Qt, QTimer
 from PyQt6.QtWidgets import QLineEdit, QWidget
 
 from gui import kit, theme
@@ -102,6 +102,7 @@ class Ros2Page(QWidget):
         self.previous.clicked.connect(self.go_previous)
         self.action = self.footer.add_action(kit.button("정답 확인", "primary", "m"))
         self.action.clicked.connect(self.advance)
+        self.action.installEventFilter(self)
         column.addWidget(self.footer)
         self.result_bar = kit.BottomBar(dense=True)
         self.done = self.result_bar.add_action(kit.button("문제 목록으로"))
@@ -242,7 +243,8 @@ class Ros2Page(QWidget):
         rows.clear()
         if exam:
             total = sum(len(item.questions) for item in EXAMS)
-            self.summary.setText("모의고사 %d회  ·  총 %d문제  ·  마지막 문제에서 제출하면 한 번에 채점합니다. "
+            self.summary.setText("모의고사 %d회  ·  총 %d문제  ·  모르는 문제는 비워 두고 넘어갈 수 있습니다. "
+                                 "마지막 문제에서 제출하면 한 번에 채점합니다. "
                                  "오답을 다시 풀어도 제출 점수는 바뀌지 않습니다." % (len(EXAMS), total))
             for item in EXAMS:
                 score = self.win.settings.value(self.score_key(item.title))
@@ -295,6 +297,7 @@ class Ros2Page(QWidget):
             random.shuffle(order)
             self.orders.append(order)
         self.index = self.score = 0
+        self.filling = False  # [비운 문제로 가기]를 누른 뒤에는 비운 문제만 차례로 엶
         self.show_question()
 
     def show_question(self):
@@ -331,10 +334,11 @@ class Ros2Page(QWidget):
         self.previous.setVisible(self.exam)
         self.previous.setEnabled(self.index > 0)
         if self.exam:
-            self.action.setText("제출하고 채점" if self.index + 1 == len(self.questions) else "다음 문제")
+            self.action.setText("제출하고 채점" if self.following() is None else
+                                "다음 비운 문제" if self.filling else "다음 문제")
         else:
             self.action.setText("정답 확인")
-        self.action.setEnabled(False)
+        self.action.setEnabled(self.exam)
         self.graded = False
         answer = self.answers[self.index]
         if q.choices:
@@ -353,7 +357,7 @@ class Ros2Page(QWidget):
     def remember_text(self, text):
         if self.sender() is self.entry and not self.graded:
             self.answers[self.index] = text if text.strip() else None
-            self.action.setEnabled(bool(text.strip()))
+            self.action.setEnabled(self.exam or bool(text.strip()))
 
     def remember_choice(self):
         picked = self.choices.picked()
@@ -364,17 +368,31 @@ class Ros2Page(QWidget):
         if self.exam and self.index:
             self.attempt.leave(self.index)
             self.index -= 1
+            self.filling = False
             self.show_question()
+
+    def following(self):
+        """다음에 열 문제의 위치. 더 열 문제가 없으면 None."""
+        rest = range(self.index + 1, len(self.questions))
+        return next((i for i in rest if not self.filling or self.answers[i] is None), None)
+
+    def eventFilter(self, target, event):
+        # 답을 넣고 [다음 문제]를 더블클릭하면 두 번째 클릭이 방금 열린 문제를 비운 채 넘김. 그 클릭을 버림.
+        if (event.type() == QEvent.Type.MouseButtonDblClick and target is self.action and self.exam
+                and self.answers[self.index] is None):
+            return True
+        return super().eventFilter(target, event)
 
     def advance(self):
         answer = self.answers[self.index]
-        if answer is None:
+        if answer is None and not self.exam:
             return
         if not self.graded:
             self.attempt.leave(self.index)
         if self.exam or self.graded:
-            if self.index + 1 < len(self.questions):
-                self.index += 1
+            following = self.following()
+            if following is not None:
+                self.index = following
                 self.show_question()
             elif self.exam:
                 self.confirm_submit()
@@ -410,9 +428,23 @@ class Ros2Page(QWidget):
     def confirm_submit(self):
         # 마지막 문제까지 답한 뒤 그 앞 문제로 돌아가 [다음 문제]를 빠르게 두 번 누르면 같은 자리의 [제출하고 채점]도 눌림.
         # AI 모의고사처럼 제출할지 먼저 물음.
-        dialog = self.win.ask("모의고사 제출", "모의고사를 제출하고 결과를 확인합니다.",
-                              (("계속 풀기", "stay"), ("제출", "submit")),
-                              lambda choice: self.finish() if choice == "submit" else self.attempt.resume())
+        text = "모의고사를 제출하고 결과를 확인합니다."
+        buttons = (("계속 풀기", "stay"), ("제출", "submit"))
+        blank = [i for i, answer in enumerate(self.answers) if answer is None]
+        if blank:
+            text += "\n비운 문제가 %d개 있습니다(%s번).\n지금 제출하면 비운 문제는 오답으로 처리합니다." % (
+                len(blank), ", ".join(str(i + 1) for i in blank))
+            buttons = (("비운 문제로 가기", "blank"), *buttons)
+
+        def choose(choice):
+            if choice == "submit":
+                self.finish()
+            elif choice == "blank":
+                self.index, self.filling = blank[0], True
+                self.show_question()
+            else:
+                self.attempt.resume()
+        dialog = self.win.ask("모의고사 제출", text, buttons, choose)
         dialog.rejected.connect(self.attempt.resume)
 
     def grade(self, q, answer):
@@ -427,6 +459,8 @@ class Ros2Page(QWidget):
             box.addWidget(kit.para("이 기기에 채점 결과를 저장하지 못했습니다. 저장 공간과 쓰기 권한을 확인해 주세요.",
                                    "body", "danger"))
         self.attempt.save(self.win.privacy.consent, self.questions, self.answers, self.index)
+        if all(answer is None for answer in self.answers):
+            return  # 한 문제도 답하지 않은 시험은 AI 모의고사처럼 오늘 학습한 계정에 넣지 않음
         try:
             self.win.privacy.activity_mark()
         except (CollectionError, OSError):
@@ -461,7 +495,7 @@ class Ros2Page(QWidget):
         if self.exam:
             self.exam = False
             self.exam_details(box)
-        self.retry.setText("틀린 %d문제 다시 풀기" % len(self.missed))
+        self.retry.setText("%s %d문제 다시 풀기" % ("틀리거나 비운" if None in self.answers else "틀린", len(self.missed)))
         self.retry.setVisible(bool(self.missed))
         self.done.setObjectName("" if self.missed else "primary")
         kit.repolish(self.done)
@@ -485,17 +519,19 @@ class Ros2Page(QWidget):
         for number, (q, answer) in enumerate(zip(self.questions, self.answers), 1):
             card, box = kit.card(spacing=12)
             self.body.addWidget(card)
-            correct = q.matches(answer)
-            box.addWidget(kit.label("%d번  ·  %s" % (number, "정답" if correct else "오답"), "label",
-                                    "success" if correct else "danger", True))
+            state, tone = (("비움", "secondary") if answer is None else
+                           ("정답", "success") if q.matches(answer) else ("오답", "danger"))
+            box.addWidget(kit.label("%d번  ·  %s" % (number, state), "label", tone, True))
             add_prompt(box, q.prompt)
             answers, lines = kit.well(spacing=8)
-            if q.choices:
-                lines.addWidget(rich("내 답  ·  " + q.choices[answer]))
-                lines.addWidget(rich("정답  ·  " + q.choices[q.answer]))
-            else:
-                for text in ("내 답  ·  " + answer, "정답  ·  " + q.answer):
-                    lines.addWidget(kit.typed(PlainPara(text, line=theme.TYPE["learn_body"][1], font=theme.font("learn_body")), "learn_body"))
+            for name, value in (("내 답", answer), ("정답", q.answer)):
+                if value is None:
+                    continue
+                if q.choices:
+                    lines.addWidget(rich(name + "  ·  " + q.choices[value]))
+                else:
+                    lines.addWidget(kit.typed(PlainPara(name + "  ·  " + value, line=theme.TYPE["learn_body"][1],
+                                                        font=theme.font("learn_body")), "learn_body"))
             box.addWidget(answers)
             box.addWidget(rich(q.explanation))
             box.addWidget(kit.para("출처  ·  " + q.source, "caption", "secondary"))

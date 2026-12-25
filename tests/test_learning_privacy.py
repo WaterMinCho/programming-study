@@ -122,6 +122,34 @@ class PrivacyTest(unittest.TestCase):
             self.assertNotIn("answer", row["data"])
             self.assertNotIn(q.prompt, packed(row))
 
+    def test_ros2_exam_keeps_blank_answers_out_of_the_records(self):
+        from learning_data.ros2 import Attempt, Ros2Collection
+        from learning_server.dataset import prepare
+        from ros2prep import EXAMS
+
+        self.consent.choose(True)
+        ros = self.collections["ros2"] = Ros2Collection(self.collections["python"])
+        questions = EXAMS[6].questions
+        for blank in ((1, 3, 13), range(1, 14)):  # 뒤의 것은 한 문제도 답하지 않은 시험
+            run = Attempt("mock")
+            answers = []
+            for index, q in enumerate(questions):
+                run.show(self.consent, index)
+                run.leave(index)
+                answers.append(None if index + 1 in blank else q.answer)
+            run.save(self.consent, questions, answers, index)
+            self.assertEqual((ros.missed, ros.error), (0, ""))
+        self.assertEqual(self.consent.synchronize()["errors"], [])
+        with self.db.connect() as db:
+            rows = [json.loads(r[0]) for r in db.execute(
+                "SELECT payload FROM events WHERE track='ros2' ORDER BY sequence")]
+        answered = [n for n in range(1, 14) if n not in (1, 3, 13)]
+        data = [r["data"] for r in rows if r["kind"] == "mock_answer"]
+        self.assertEqual([d["position"] for d in data], answered)
+        self.assertEqual({d["result"] for d in data}, {"pass"})
+        self.assertEqual([e["question_id"] for e in prepare(rows, synthetic=False)],
+                         [questions[n - 1].key for n in answered])
+
     def test_ros2_pending_submission_from_previous_scope_still_syncs(self):
         from learning_data.ros2 import Ros2Collection
         from ros2prep import EXAMS

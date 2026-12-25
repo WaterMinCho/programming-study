@@ -98,6 +98,8 @@ CASES = (
     "tests.test_gui_ros2.Ros2Test.test_verdict_is_visible_even_when_the_explanation_is_longer_than_the_window",
     "tests.test_gui_ros2.Ros2Test.test_no_question_needs_sideways_scrolling_in_the_smallest_window",
     "tests.test_gui_ros2.Ros2Test.test_source_uses_the_free_width_beside_the_button",
+    "tests.test_gui_ros2.Ros2Test.test_submit_dialog_shows_every_skipped_number_in_the_smallest_window",
+    "tests.test_gui_ros2.Ros2Test.test_results_with_skipped_questions_fit_the_smallest_window",
 )
 CLOSED_CASES = frozenset(name for name in CASES if ".HomeAndGitTest." in name)
 
