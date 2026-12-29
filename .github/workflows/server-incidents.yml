@@ -1,7 +1,9 @@
 name: 수집 서버 장애 알림
 on:
+  # GitHub는 이 예약 실행을 하루에 몇 번만 실행하기도 함.
   schedule:
     - cron: '2-59/5 * * * *'
+  # 장애 중에는 운영자 Mac의 복구 작업자가 상태 페이지를 보고 이 이벤트로 실행시킴.
   workflow_dispatch:
 
 permissions:
