@@ -8,6 +8,7 @@ from gui import kit, theme
 from gui.ai_home import CourseTabs
 from gui.ai_learn import CARD_PAD, ChoiceList, CodeLines, RichPara, reading_column, reading_width, rich
 from gui.ai_mock import LessonTable
+from gui.ros2_replay import add_replay
 from gui.section_browser import SectionBrowser
 from gui.widgets import Para
 from learning_data.collection import CollectionError
@@ -421,6 +422,7 @@ class Ros2Page(QWidget):
         if not q.choices:
             self.feedback_box.addWidget(kit.para("정답  ·  " + q.answer, "learn_caption"))
         self.feedback_box.addWidget(rich(q.explanation))
+        add_replay(self.feedback_box, q.key)
         self.source.setText(q.source)
         self.feedback.show()
         self.action.setText("결과 보기" if self.index + 1 == len(self.questions) else "다음 문제")
@@ -542,4 +544,5 @@ class Ros2Page(QWidget):
                                                         font=theme.font("learn_body")), "learn_body"))
             box.addWidget(answers)
             box.addWidget(rich(q.explanation))
+            add_replay(box, q.key)
             box.addWidget(kit.para("출처  ·  " + q.source, "caption", "secondary"))

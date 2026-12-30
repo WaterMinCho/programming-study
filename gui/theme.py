@@ -271,6 +271,8 @@ QWidget[ui="2"] QFrame#card[next_action="true"] {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %(hero)s, stop:1 %(hero_alt)s);
     border: 1px solid %(hero_edge)s; border-radius: 16px; }
 QWidget[ui="2"] QFrame#well { background: %(surface_alt)s; border: 0; border-radius: 12px; }
+QWidget[ui="2"] QLabel[executing="true"] { color: %(selection_ink)s; background: %(selection)s; border-left: 3px solid %(link)s; padding-left: 6px; }
+QWidget[ui="2"] QLabel[executing="false"] { color: %(muted)s; border-left: 3px solid transparent; padding-left: 6px; }
 QWidget[ui="2"] QFrame#team_metric, QWidget[ui="2"] QFrame#team_plot { background: %(surface)s; border: 1px solid %(line)s; border-radius: 16px; }
 QWidget[ui="2"] QFrame#team_breakdown, QWidget[ui="2"] QFrame#team_periods { background: %(surface_alt)s; border: 0; border-radius: 12px; }
 QWidget[ui="2"] QFrame#team_today { background: %(surface_alt)s; border: 0; border-radius: 12px; }
