@@ -272,6 +272,8 @@ class Ros2Test(HubTest):
                         active = {n for n, label in enumerate(replay.code.labels, 1) if label.property("executing")}
                         self.assertEqual(active, set(replay.steps[i][1]))
                         self.assertIn(replay.values.text(), replay.view.accessibleDescription())
+                        self.assertLessEqual(replay.values.fontMetrics().horizontalAdvance(replay.values.text()),
+                                             replay.values.contentsRect().width())
                         self.assertTrue(replay.view.frames.rect().contains(replay.view.source))
                         self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0)
                         self.assertGreaterEqual(button.width(), button.sizeHint().width())

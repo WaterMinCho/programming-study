@@ -38,8 +38,8 @@ CLIPS = {
 STEPS = {
     "twist": (
         ("직진", (3,), "linear.x = 1.0   ·   angular.z = 0"),
-        ("곡선", (3, 5), "linear.x = 1.0   ·   angular.z = π/4"),
-        ("제자리 회전", (5,), "linear.x = 0   ·   angular.z = π/4"),
+        ("곡선", (3, 5), "linear.x = 1.0   ·   angular.z = pi / 4"),
+        ("제자리 회전", (5,), "linear.x = 0   ·   angular.z = pi / 4"),
         ("정지", (1,), "linear.x = 0   ·   angular.z = 0"),
     ),
     "lifecycle": (
@@ -131,7 +131,7 @@ class MotionReplay(QWidget):
         self.show_frame(0)
 
     def refont(self):
-        # π를 다른 글꼴로 표시해도 재생 중에 장면 버튼이 밀리지 않게 함.
+        # 수치가 바뀔 때 장면 버튼이 움직이지 않도록 한 줄 높이를 유지함.
         self.values.setFixedHeight(theme.TYPE["learn_caption"][1])
 
     def show_frame(self, index):
