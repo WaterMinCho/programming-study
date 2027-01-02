@@ -157,11 +157,11 @@ class Ros2Test(HubTest):
             "기초 모의고사", "입문 모의고사", "종합 모의고사",
             "기초 모의고사 2회", "입문 모의고사 2회", "종합 모의고사 2회",
         ])
-        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24] * 2 + [13, 13, 30, 30, 18, 18])
+        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24] * 2 + [13, 13, 30, 30, 18, 18, 40])
         for number, exam in enumerate(EXAMS[6:10], 3):
             self.assertRegex(exam.title, rf"^종합(?: 모의고사)? {number}회$")
-        self.assertEqual([item.title for item in EXAMS[10:]], ["실습 모의고사", "실습 모의고사 2회"])
-        self.assertEqual(len(QUESTIONS), 412)
+        self.assertEqual([item.title for item in EXAMS[10:]], ["실습 모의고사", "실습 모의고사 2회", "종합 7회"])
+        self.assertEqual(len(QUESTIONS), 452)
         for q in QUESTIONS + RETIRED:
             self.assertNotRegex(q.source, r"실습 (?:[7-9]|[1-9][0-9]+)차시|예습", q.key)
         self.assertEqual(len({q.key for q in QUESTIONS}), len(QUESTIONS))
@@ -191,7 +191,7 @@ class Ros2Test(HubTest):
                     elif lesson in LESSONS:
                         self.assertEqual(unit, lesson.title)
                     self.assertNotIn("예습", q.source)
-                    self.assertRegex(q.source, r"과제 \d+번|교안 (?:.*쪽|\d+\.\d+)|강의 \d+:\d+")
+                    self.assertRegex(q.source, r"과제 \d+번|교안 (?:.*쪽|\d+\.\d+)|\d주차 요약 .*쪽|강의 \d+:\d+")
 
     def test_difficulty_mix_in_each_lesson_and_exam(self):
         for group, levels in ((LESSONS, {3, 4}), (EXAMS, {4, 5, 6})):
@@ -221,8 +221,10 @@ class Ros2Test(HubTest):
                         self.assertEqual(sources, Counter({title: 2 for title in UNITS[:15]}))
                     elif i == 10:
                         self.assertEqual(sources, Counter({title: 6 for title in UNITS[15:18]}))
-                    else:
+                    elif i == 11:
                         self.assertEqual(sources, Counter({title: 9 for title in UNITS[18:]}))
+                    else:
+                        self.assertEqual(sources, Counter({title: 2 for title in UNITS}))
                     self.assertEqual({q.kind for q in exam.questions}, {"객관식", "빈칸", "출력", "반환값"})
                 for q in exam.questions:
                     self.assertNotIn(tuple(sorted(q.choices)) + (q.prompt,), practice)
@@ -1370,7 +1372,7 @@ class Ros2Test(HubTest):
         win = self.boot()
         page = self.open_exams()
         self.assertEqual(len(page.lessons), len(EXAMS))
-        self.assertIn("총 218문제", page.summary.text())
+        self.assertIn("총 258문제", page.summary.text())
         exam = EXAMS[6]
         store = win.privacy.consent.collections["ros2"]
         old_scores = [7, 0, 18, 9, 13, 24]
@@ -1465,7 +1467,7 @@ class Ros2Test(HubTest):
         win = self.boot()
         page = self.open_exams()
         before = [f"최근 제출 {score}/{len(exam.questions)}" for exam, score in zip(EXAMS, scores)]
-        self.assertEqual([row.end.text() for row in page.lessons], before + ["미응시"] * 4)
+        self.assertEqual([row.end.text() for row in page.lessons], before + ["미응시"] * 5)
         self.assertEqual({q.key for q in page.wrong}, {"i8-where", "m7-i8"})
         guikit.click(page.tabs.buttons[TABS.index("실습")])
         self.assertEqual([row.title.text() for row in page.lessons],
@@ -1489,13 +1491,39 @@ class Ros2Test(HubTest):
         table = page.body.itemAt(0).widget().findChild(LessonTable)
         self.assertEqual([row.accessibleName() for row in table.rows], UNITS[:15])
         guikit.click(page.done)
-        self.assertEqual([row.end.text() for row in page.lessons], before + ["최근 제출 29/30"] + ["미응시"] * 3)
+        self.assertEqual([row.end.text() for row in page.lessons], before + ["최근 제출 29/30"] + ["미응시"] * 4)
         self.assertEqual({q.key for q in page.wrong}, {"i8-where", "m7-i8", missed.key})
         saved = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
         for exam, score in zip(EXAMS, scores):
             self.assertEqual(saved.value(f"{prefix}exams/{exam.title}", type=int), score)
         for key, value in records.items():
             self.assertEqual(saved.value(prefix + key), value)
+
+    def test_last_mixed_exam_counts_every_lesson_after_submit(self):
+        from gui.ai_mock import LessonTable
+
+        win = self.boot()
+        page = self.open_exams()
+        exam = EXAMS[12]
+        guikit.click(page.lessons[12])
+        self.assertEqual(page.questions, exam.questions)
+        missed = [next(q for q in exam.questions if bool(q.choices) is kind) for kind in (True, False)]
+        for q in exam.questions:
+            if q.choices:
+                answer = (q.answer + (q in missed)) % 4
+                page.choices.rows[page.order.index(answer)].box.setChecked(True)
+            else:
+                page.entry.setText("틀린 답" if q in missed else q.answer)
+            page.action.click()
+            guikit.pump(1)
+        self.choose("submit")
+        self.assertEqual(page.score, len(exam.questions) - 2)
+        table = page.body.itemAt(0).widget().findChild(LessonTable)
+        self.assertEqual([row.accessibleName() for row in table.rows], UNITS)
+        guikit.click(page.done)
+        self.assertEqual({q.key for q in page.wrong}, {q.key for q in missed})
+        saved = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
+        self.assertEqual(saved.value(page.score_key(exam.title), type=int), len(exam.questions) - 2)
 
     def test_exam_small_window_and_failed_save_keep_results_readable(self):
         self.addCleanup(theme.set_mode, theme.state["mode"])
