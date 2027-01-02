@@ -14,7 +14,7 @@ from gui.ros2_page import QUESTIONS
 from ros2prep import EXAMS, LESSONS, PREVIOUS_QUESTIONS, RETIRED
 
 TABS = ["기초", "입문", "실습", "주차별 복습", "모의고사"]
-UNITS = [f"{course} {i}차시" for course, count in (("기초", 5), ("입문", 9), ("실습", 4))
+UNITS = [f"{course} {i}차시" for course, count in (("기초", 5), ("입문", 9), ("실습", 6))
          for i in range(1, count + 1)]
 
 
@@ -150,19 +150,20 @@ class Ros2Test(HubTest):
 
     def test_bank(self):
         self.assertEqual([item.title for item in LESSONS[:len(UNITS)]], UNITS)
-        self.assertEqual([len(item.questions) for item in LESSONS], [8] * len(UNITS) + [4, 5, 7, 6])
-        self.assertEqual([item.title for item in LESSONS[len(UNITS):]], ["기초 1주차", "기초 2주차", "입문 1주차", "입문 2주차"])
+        self.assertEqual([len(item.questions) for item in LESSONS], [8] * len(UNITS) + [4, 5, 7, 6, 6, 6])
+        self.assertEqual([item.title for item in LESSONS[len(UNITS):]], [
+            "기초 1주차", "기초 2주차", "입문 1주차", "입문 2주차", "입문 3주차", "실습 1주차"])
         self.assertEqual([item.title for item in EXAMS[:6]], [
             "기초 모의고사", "입문 모의고사", "종합 모의고사",
             "기초 모의고사 2회", "입문 모의고사 2회", "종합 모의고사 2회",
         ])
-        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24] * 2 + [13, 13, 30, 30, 18])
+        self.assertEqual([len(item.questions) for item in EXAMS], [10, 14, 24] * 2 + [13, 13, 30, 30, 18, 18])
         for number, exam in enumerate(EXAMS[6:10], 3):
             self.assertRegex(exam.title, rf"^종합(?: 모의고사)? {number}회$")
-        self.assertEqual(EXAMS[10].title, "실습 모의고사")
-        self.assertEqual(len(QUESTIONS), 366)
+        self.assertEqual([item.title for item in EXAMS[10:]], ["실습 모의고사", "실습 모의고사 2회"])
+        self.assertEqual(len(QUESTIONS), 412)
         for q in QUESTIONS + RETIRED:
-            self.assertNotRegex(q.source, r"실습 (?:[5-9]|[1-9][0-9]+)차시|예습", q.key)
+            self.assertNotRegex(q.source, r"실습 (?:[7-9]|[1-9][0-9]+)차시|예습", q.key)
         self.assertEqual(len({q.key for q in QUESTIONS}), len(QUESTIONS))
         self.assertEqual(len({q.prompt for q in QUESTIONS}), len(QUESTIONS))
         for lesson in LESSONS[12:len(UNITS)]:
@@ -184,7 +185,10 @@ class Ros2Test(HubTest):
                         self.assertFalse(q.matches("   "))
                     self.assertTrue(q.explanation)
                     unit = " ".join(q.source.split()[:2])
-                    if lesson in LESSONS:
+                    if lesson.title == "실습 1주차":
+                        # 기록 서버는 '실습 N주차'로 시작하는 출처를 받지 않음.
+                        self.assertRegex(q.source, r"^실습 [12]차시 .*실습 1주차 요약 .*쪽")
+                    elif lesson in LESSONS:
                         self.assertEqual(unit, lesson.title)
                     self.assertNotIn("예습", q.source)
                     self.assertRegex(q.source, r"과제 \d+번|교안 (?:.*쪽|\d+\.\d+)|강의 \d+:\d+")
@@ -215,8 +219,10 @@ class Ros2Test(HubTest):
                 else:
                     if i < 10:
                         self.assertEqual(sources, Counter({title: 2 for title in UNITS[:15]}))
+                    elif i == 10:
+                        self.assertEqual(sources, Counter({title: 6 for title in UNITS[15:18]}))
                     else:
-                        self.assertEqual(sources, Counter({title: 6 for title in UNITS[15:]}))
+                        self.assertEqual(sources, Counter({title: 9 for title in UNITS[18:]}))
                     self.assertEqual({q.kind for q in exam.questions}, {"객관식", "빈칸", "출력", "반환값"})
                 for q in exam.questions:
                     self.assertNotIn(tuple(sorted(q.choices)) + (q.prompt,), practice)
@@ -228,6 +234,8 @@ class Ros2Test(HubTest):
             2: "offer late warn race observe sub last gate",
             3: "graph plot service widget settings title field serial",
             4: "fixed hinge axis state lookup child offset limit",
+            5: "bridge frame mapping result save scan wait width",
+            6: "bridge edge gap hsv mask offset publish roi",
         }
         old = {f"p{unit}-{word}" for unit, names in unused.items() for word in names.split()}
         self.assertTrue(old.isdisjoint(q.key for q in QUESTIONS))
@@ -238,6 +246,14 @@ class Ros2Test(HubTest):
                 for q in group:
                     self.assertRegex(q.source, rf"^실습 {unit}차시 과제 [1-5]번 · 교안 .*쪽", q.key)
                     self.assertTrue(q.key.startswith(f"p{unit}-" if q in lesson.questions else "m11-"))
+                self.assertTrue(any("강의 " in q.source for q in group))
+        for unit, lesson in enumerate(LESSONS[18:20], 5):
+            exam = [q for q in EXAMS[11].questions if q.source.startswith(lesson.title)]
+            self.assertEqual(Counter(q.difficulty for q in exam), {4: 3, 5: 3, 6: 3})
+            for group in (lesson.questions, exam):
+                for q in group:
+                    self.assertRegex(q.source, rf"^실습 {unit}차시 (?:과제 [1-5]번 · )?교안 .*쪽", q.key)
+                    self.assertTrue(q.key.startswith(f"p{unit}-" if q in lesson.questions else "m12-"), q.key)
                 self.assertTrue(any("강의 " in q.source for q in group))
 
     def test_replay_after_grading_shows_frames_and_code_without_changing_the_answer(self):
@@ -300,7 +316,7 @@ class Ros2Test(HubTest):
         page = win.ros2_page
         before = {page.score_key(exam.title): i for i, exam in enumerate(EXAMS[:10])}
         before.update({page.score_key("종합 모의고사 3회"): 19, page.score_key("종합 모의고사 4회"): 0})
-        for key in ("p2-gate", "p3-plot", "p4-state", "m7-p3", "p1-mismatch", "b1-pid"):
+        for key in ("p2-gate", "p3-plot", "p4-state", "p5-scan", "p6-mask", "m7-p3", "p1-mismatch", "b1-pid"):
             before[f"ros2/{USER}/{key}"] = "wrong"
         for key, value in before.items():
             self.settings.setValue(key, value)
@@ -526,7 +542,7 @@ class Ros2Test(HubTest):
         win.go_ros2()
         page = win.ros2_page
         guikit.click(page.tabs.buttons[TABS.index("주차별 복습")])
-        self.assertEqual(len(page.lessons), 4)
+        self.assertEqual(len(page.lessons), 6)
         guikit.click(page.lessons[-1])
         q = LESSONS[-1].questions[0]
         self.assertEqual(page.questions[0], q)
@@ -579,7 +595,7 @@ class Ros2Test(HubTest):
         self.assertEqual(page.tabs.group.checkedId(), 1)
         self.assertIn("오답 1개", page.summary.text())
         guikit.click(page.tabs.buttons[TABS.index("주차별 복습")])
-        self.assertIn("주차별 복습 22문제", page.summary.text())
+        self.assertIn("주차별 복습 34문제", page.summary.text())
         self.assertIn("오답 0개", page.summary.text())
         self.assertIn("전체 오답 1개", page.review.text())
         guikit.click(page.review)
@@ -1354,7 +1370,7 @@ class Ros2Test(HubTest):
         win = self.boot()
         page = self.open_exams()
         self.assertEqual(len(page.lessons), len(EXAMS))
-        self.assertIn("총 200문제", page.summary.text())
+        self.assertIn("총 218문제", page.summary.text())
         exam = EXAMS[6]
         store = win.privacy.consent.collections["ros2"]
         old_scores = [7, 0, 18, 9, 13, 24]
@@ -1449,12 +1465,12 @@ class Ros2Test(HubTest):
         win = self.boot()
         page = self.open_exams()
         before = [f"최근 제출 {score}/{len(exam.questions)}" for exam, score in zip(EXAMS, scores)]
-        self.assertEqual([row.end.text() for row in page.lessons], before + ["미응시"] * 3)
+        self.assertEqual([row.end.text() for row in page.lessons], before + ["미응시"] * 4)
         self.assertEqual({q.key for q in page.wrong}, {"i8-where", "m7-i8"})
         guikit.click(page.tabs.buttons[TABS.index("실습")])
         self.assertEqual([row.title.text() for row in page.lessons],
-                         [f"{item.title}  ·  {item.topic}" for item in LESSONS[14:18]])
-        self.assertIn("실습 32문제", page.summary.text())
+                         [f"{item.title}  ·  {item.topic}" for item in LESSONS[14:20]])
+        self.assertIn("실습 48문제", page.summary.text())
         guikit.click(page.tabs.buttons[TABS.index("모의고사")])
         guikit.click(page.lessons[8])
         exam = EXAMS[8]
@@ -1473,7 +1489,7 @@ class Ros2Test(HubTest):
         table = page.body.itemAt(0).widget().findChild(LessonTable)
         self.assertEqual([row.accessibleName() for row in table.rows], UNITS[:15])
         guikit.click(page.done)
-        self.assertEqual([row.end.text() for row in page.lessons], before + ["최근 제출 29/30", "미응시", "미응시"])
+        self.assertEqual([row.end.text() for row in page.lessons], before + ["최근 제출 29/30"] + ["미응시"] * 3)
         self.assertEqual({q.key for q in page.wrong}, {"i8-where", "m7-i8", missed.key})
         saved = QSettings(win.settings.fileName(), QSettings.Format.IniFormat)
         for exam, score in zip(EXAMS, scores):
